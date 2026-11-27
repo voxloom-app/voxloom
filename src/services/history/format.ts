@@ -7,13 +7,15 @@ import {
 } from './cleanupMetadata';
 
 /** On-disk schema version for `history.json`. */
-export const HISTORY_FILE_VERSION = 2 as const;
+export const HISTORY_FILE_VERSION = 3 as const;
 
 /**
- * Accepted schema versions. Version 1 predates cleanup provenance; older
- * files are rewritten only after the store backs up the original (BUS-42).
+ * Accepted schema versions. Version 1 predates cleanup provenance; version 2
+ * predates the `pasted` status, which v1/v2-only builds would drop, so they
+ * must refuse v3 instead. Older files are rewritten only after the store
+ * backs up the original (BUS-42).
  */
-export const READABLE_HISTORY_VERSIONS: readonly number[] = [1, 2];
+export const READABLE_HISTORY_VERSIONS: readonly number[] = [1, 2, 3];
 
 export type TranscriptRetention = '30-days' | 'forever' | 'off';
 

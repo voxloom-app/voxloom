@@ -2338,3 +2338,26 @@ fn whole_document_round_trip_without_plaintext_artifacts() {
     assert!(envelope.get("version").is_none());
     assert!(envelope.get("records").is_none());
 }
+
+#[test]
+fn history_v3_round_trips_and_a_newer_version_is_refused_untouched() {
+    // v3 adds the frontend's "pasted" status; v1/v2-only builds refuse it.
+    let f = Fixture::new();
+    let keys = FakeKeys::default();
+    let store = Store::new(&f.0, &keys);
+    let v3 = r#"{"version":3,"records":[{"status":"pasted","text":"FINAL-CANARY-BUS207"}]}"#;
+    store.save(v3).unwrap();
+    assert_eq!(store.load().unwrap().as_deref(), Some(v3));
+    f.assert_no_canaries();
+
+    let newer = seal(
+        &keys.0.borrow().as_ref().unwrap(),
+        br#"{"version":4,"records":[]}"#,
+    )
+    .unwrap();
+    fs::write(f.0.join("history.json"), &newer).unwrap();
+    assert!(store.load().is_err());
+    assert!(store.save(v3).is_err());
+    assert!(store.save(r#"{"version":4,"records":[]}"#).is_err());
+    assert_eq!(fs::read(f.0.join("history.json")).unwrap(), newer);
+}

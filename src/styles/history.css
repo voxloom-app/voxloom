@@ -19,6 +19,8 @@
 }
 
 .history-tools .search { min-width: 220px; }
+/* Six filters fill a 640px window at Large text: wrap rather than overflow. */
+.history-tools .seg { flex-wrap: wrap; max-width: 100%; }
 
 .history-list.card { border-radius: var(--r-win); gap: 0; padding: 0; }
 
