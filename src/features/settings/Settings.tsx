@@ -13,9 +13,6 @@ interface SettingsProps {
   onTabTitle?: (title: string) => void;
 }
 
-const prefersReducedMotion = () =>
-  typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 /**
  * Settings, laid out as the Console Settings window. The header is the voice
  * path (ui-iter-04), and since ui-iter-13 it is also the navigation: each stop
@@ -25,23 +22,13 @@ const prefersReducedMotion = () =>
 export function Settings({ onSetup, initialTab = 'shortcut', focusOnOpen, onTabTitle }: SettingsProps) {
   const [tab, setTab] = useState<SettingsTab>(initialTab);
   const section = useRef<HTMLElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
   const index = settingsPanes.findIndex((pane) => pane.value === tab);
   const { intro, title } = settingsPanes[index];
   const onPath = index < PATH_LENGTH;
-  const previous = onPath && index > 0 ? settingsPanes[index - 1] : null;
-  const next = onPath && index < PATH_LENGTH - 1 ? settingsPanes[index + 1] : null;
   useEffect(() => { onTabTitle?.(title); }, [title, onTabTitle]);
   useEffect(() => {
     if (focusOnOpen) section.current?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')?.focus();
   }, [focusOnOpen]);
-
-  /** Walk to a neighbouring stop from the pane's foot: keep focus in the pane, show the path. */
-  function walk(to: SettingsTab) {
-    panel.current?.focus({ preventScroll: true });
-    setTab(to);
-    section.current?.scrollIntoView?.({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
-  }
 
   return (
     <section aria-labelledby="settings-title" className="settings-window" ref={section}>
@@ -57,7 +44,6 @@ export function Settings({ onSetup, initialTab = 'shortcut', focusOnOpen, onTabT
         className="settings-panel"
         data-pane={tab}
         id={`settings-panel-${tab}`}
-        ref={panel}
         role="tabpanel"
         style={{ '--stop': index } as CSSProperties}
         tabIndex={0}
@@ -74,36 +60,6 @@ export function Settings({ onSetup, initialTab = 'shortcut', focusOnOpen, onTabT
         {tab === 'output' && <OutputPane />}
         {tab === 'transcripts' && <PrivacyTab />}
         {tab === 'appearance' && <AppearanceTab />}
-        {(previous || next) && (
-          <div className="settings-pane__walk">
-            {previous && (
-              <button
-                aria-label={`Previous stop: ${previous.title}`}
-                className="settings-pane__step"
-                data-dir="previous"
-                onClick={() => walk(previous.value)}
-                type="button"
-              >
-                <span aria-hidden="true" className="settings-pane__arrow">←</span>
-                <small>Previous stop</small>
-                <span className="settings-pane__to">{previous.title}</span>
-              </button>
-            )}
-            {next && (
-              <button
-                aria-label={`Next stop: ${next.title}`}
-                className="settings-pane__step"
-                data-dir="next"
-                onClick={() => walk(next.value)}
-                type="button"
-              >
-                <span aria-hidden="true" className="settings-pane__arrow">→</span>
-                <small>Next stop</small>
-                <span className="settings-pane__to">{next.title}</span>
-              </button>
-            )}
-          </div>
-        )}
       </div>
     </section>
   );

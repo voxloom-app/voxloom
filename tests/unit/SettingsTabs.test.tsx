@@ -40,23 +40,26 @@ describe('Settings panes are the voice path (UI PR 6a, ui-iter-13)', () => {
     expect(tab(/^Shortcut/)).toHaveAttribute('aria-controls', 'settings-panel-shortcut');
   });
 
-  it('walks the path from a pane’s foot, keeping focus in the pane', async () => {
+  it('moves between panes from the map alone, with no Previous/Next stop buttons', async () => {
     const user = userEvent.setup();
     renderWithApp(<Settings onSetup={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: /^Previous stop/ })).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Next stop: Microphone' }));
-    expect(tab(/^Microphone/)).toHaveAttribute('aria-selected', 'true');
-    expect(document.activeElement).toBe(screen.getByRole('tabpanel', { name: /^Microphone/ }));
-    await user.click(screen.getByRole('button', { name: 'Previous stop: Shortcut' }));
-    expect(tab(/^Shortcut/)).toHaveAttribute('aria-selected', 'true');
-    await user.click(tab(/^Output/));
-    await user.click(screen.getByRole('button', { name: 'Next stop: Transcripts & privacy' }));
-    expect(screen.getByRole('heading', { level: 2, name: 'Transcripts & privacy' })).toBeInTheDocument();
-    expect(screen.getByRole('tabpanel')).toHaveTextContent('Stop 6 of 6');
-    expect(screen.queryByRole('button', { name: /^Next stop/ })).toBeNull();
-    // Appearance is off the path: nothing to walk to.
-    await user.click(tab(/^Appearance/));
-    expect(screen.queryByRole('button', { name: /stop:/ })).toBeNull();
+    const stops: [label: string, heading: string, where: string][] = [
+      ['Microphone', 'Microphone', 'Stop 2 of 6'],
+      ['Speech', 'Speech', 'Stop 3 of 6'],
+      ['Cleanup', 'Cleanup', 'Stop 4 of 6'],
+      ['Output', 'Output', 'Stop 5 of 6'],
+      ['Transcripts', 'Transcripts & privacy', 'Stop 6 of 6'],
+      ['Appearance', 'Appearance', 'Off the path'],
+      ['Shortcut', 'Shortcut', 'Stop 1 of 6'],
+    ];
+    for (const [label, heading, where] of stops) {
+      await user.click(tab(new RegExp(`^${label}:`)));
+      expect(tab(new RegExp(`^${label}:`))).toHaveAttribute('aria-selected', 'true');
+      const panel = screen.getByRole('tabpanel', { name: new RegExp(`^${label}:`) });
+      expect(within(panel).getByRole('heading', { level: 2, name: heading })).toBeInTheDocument();
+      expect(panel).toHaveTextContent(where);
+      expect(screen.queryAllByRole('button', { name: /(previous|next) stop/i })).toHaveLength(0);
+    }
   });
 
   it('keeps every CHECKLIST Settings feature reachable in the browser preview', async () => {

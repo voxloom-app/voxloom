@@ -92,43 +92,6 @@
 .settings-pane__intro { color: var(--mut); font-size: var(--fs-body); line-height: 1.45; margin: var(--s-3) 0 0; max-width: 62ch; }
 @keyframes pane-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
-/* The pane's foot walks the path: back to the stop before, on to the next. */
-.settings-pane__walk {
-  border-top: 1px solid var(--line);
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-6);
-  justify-content: space-between;
-  margin-top: var(--s-10);
-  padding-top: var(--s-9);
-}
-.settings-pane__step {
-  align-items: center;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  color: var(--fg);
-  column-gap: var(--s-6);
-  cursor: pointer;
-  display: grid;
-  font: inherit;
-  grid-template-areas: "arrow small" "arrow to";
-  grid-template-columns: auto 1fr;
-  min-width: 11em;
-  padding: var(--s-5) var(--s-8);
-  text-align: left;
-  transition: border-color .15s ease, background-color .15s ease;
-}
-.settings-pane__step[data-dir="next"] { grid-template-areas: "small arrow" "to arrow"; grid-template-columns: 1fr auto; margin-left: auto; text-align: right; }
-.settings-pane__step small { color: var(--mut); font-size: var(--fs-micro); font-weight: 700; grid-area: small; letter-spacing: .08em; text-transform: uppercase; }
-.settings-pane__to { font-family: var(--font-words); font-size: var(--fs-emph); font-weight: 600; grid-area: to; }
-.settings-pane__arrow { color: var(--mut); font-size: var(--fs-emph); grid-area: arrow; transition: transform .15s ease, color .15s ease; }
-.settings-pane__step:hover { border-color: var(--ctl-line); }
-.settings-pane__step:hover .settings-pane__arrow { color: var(--accfg); }
-.settings-pane__step[data-dir="previous"]:hover .settings-pane__arrow { transform: translateX(-2px); }
-.settings-pane__step[data-dir="next"]:hover .settings-pane__arrow { transform: translateX(2px); }
-.settings-pane__step:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-
 /* The 760-wide native window: seven stops share the width, so they give up some padding. */
 @container (min-width: 601px) and (max-width: 840px) {
   .voice-path__stops { padding-inline: var(--s-4); }
@@ -162,7 +125,5 @@
   /* The thread is simply there, and the pane head doesn't rise. */
   .voice-path li[data-current] > .voice-path__stop::after { animation: none; }
   .settings-pane__head { animation: none; }
-  .voice-path__stop,
-  .settings-pane__step,
-  .settings-pane__arrow { transition: none; }
+  .voice-path__stop { transition: none; }
 }
