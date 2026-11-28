@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { useApp } from '../../src/app/AppContext';
 import { unverifiedDay } from '../../src/dev/ScenarioPanel';
+import type { DictationRecord } from '../../src/domain/types';
 import { History } from '../../src/features/history/History';
 import { renderWithApp } from './testUtils';
 
@@ -13,16 +14,19 @@ const css = (name: string) => readFileSync(join(__dirname, '../../src/styles', n
 const NOON = () => new Date(2026, 10, 26, 14).getTime();
 const NOT_VERIFIED = 'Input not verified. Inspect before copying or retrying.';
 
-/** History on a day when every delivery came back Unverified (the current main-branch bug). */
-function renderUnverifiedDay(count = 38) {
+/** History holding only these records. */
+function renderDay(records: DictationRecord[]) {
   let api: ReturnType<typeof useApp> | null = null;
   function Probe() { api = useApp(); return null; }
   renderWithApp(<><Probe /><History onToast={vi.fn()} /></>, NOON);
   act(() => {
     api!.dispatch({ type: 'scenario-empty' });
-    unverifiedDay(NOON(), count).forEach((record) => api!.dispatch({ record, type: 'append-record' }));
+    records.forEach((record) => api!.dispatch({ record, type: 'append-record' }));
   });
 }
+
+/** History on a day when every delivery came back Unverified (the current main-branch bug). */
+const renderUnverifiedDay = (count = 38) => renderDay(unverifiedDay(NOON(), count));
 
 describe('History says it once (ui-iter-23)', () => {
   it('states the unverified caution once per day, not on every row', () => {
@@ -86,9 +90,17 @@ describe('History says it once (ui-iter-23)', () => {
   });
 
   it('offers the clipping sheet only once something can be clipped', () => {
-    renderUnverifiedDay();
+    const failed = unverifiedDay(NOON(), 3).map((record): DictationRecord => ({ ...record, status: 'failed' }));
+    renderDay([...failed, { ...failed[0], id: 'synthetic-blank', status: 'copied', text: '  ' }]);
+    expect(screen.getAllByRole('article')).toHaveLength(4);
     expect(screen.queryByRole('button', { name: /^Open clipping sheet/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Clip passage/ })).toBeNull();
+  });
+
+  it('lets a day of Unverified rows use the clipping sheet, one tab per row', () => {
+    renderUnverifiedDay();
+    expect(screen.getByRole('button', { name: 'Open clipping sheet, 0 passages' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^Clip passage from / })).toHaveLength(38);
   });
 
   it('puts the clipping sheet in the search row, which sticks once it holds a passage', () => {

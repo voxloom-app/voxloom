@@ -3,10 +3,12 @@ import { Dialog } from '../../components/Dialog';
 import { Icon } from '../../components/Icon';
 import type { DictationRecord } from '../../domain/types';
 
-/** Recovery rows keep their individual notes and actions; don't bundle them. */
+/** Any passage with words can be clipped, Unverified ones included (even "may have been
+ * inserted"): clipping only collects text for the user to copy and never redelivers, and the
+ * row keeps its own Unverified note and actions in History. Failed rows stay out: nothing was
+ * delivered, so they are recovery items with their own note and Retry or Copy on the row. */
 export function canClip(record: DictationRecord): boolean {
-  return (record.status === 'copied' || record.status === 'inserted')
-    && !record.mayHaveInserted && Boolean(record.text.trim());
+  return record.status !== 'failed' && Boolean(record.text.trim());
 }
 
 const folio = (n: number) => String(n).padStart(2, '0');
@@ -83,7 +85,7 @@ function ClipProof({ passages, onCopy }: Props) {
           ))}
         </ol>
       ) : (
-        <div className="clip-proof__empty"><ClipMark /><p>Use the paper clip beside an inserted or copied passage to add it here.</p></div>
+        <div className="clip-proof__empty"><ClipMark /><p>Use the paper clip beside a passage to add it here.</p></div>
       )}
       <footer>
         <span role="status">{notice || 'The sheet clears when you leave History.'}</span>

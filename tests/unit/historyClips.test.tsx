@@ -1,7 +1,9 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { useApp } from '../../src/app/AppContext';
 import { createRecords } from '../../src/domain/fixtures';
+import type { DictationRecord } from '../../src/domain/types';
 import { canClip } from '../../src/features/history/ClippingSheet';
 import { History } from '../../src/features/history/History';
 import { renderWithApp } from './testUtils';
@@ -35,12 +37,52 @@ describe('History clipping sheet', () => {
     expect(opener).toHaveFocus();
   });
 
-  it('excludes empty text, failures and uncertain deliveries even if also copied', () => {
+  it('takes unverified passages, even ones that may have been inserted, but not failures or empty text', () => {
     const [sample] = createRecords(100_000);
     expect(canClip({ ...sample, text: ' \n ' })).toBe(false);
     expect(canClip({ ...sample, status: 'failed' })).toBe(false);
-    expect(canClip({ ...sample, status: 'unverified' })).toBe(false);
-    expect(canClip({ ...sample, mayHaveInserted: { copied: true }, status: 'unverified' })).toBe(false);
+    expect(canClip({ ...sample, status: 'unverified' })).toBe(true);
+    expect(canClip({ ...sample, mayHaveInserted: { copied: true }, status: 'unverified' })).toBe(true);
+    expect(canClip({ ...sample, status: 'unverified', text: ' ' })).toBe(false);
+  });
+
+  it('clips Unverified rows into the sheet as plain passages, and leaves each row its own note', async () => {
+    const user = userEvent.setup();
+    const now = 1_800_000_000_000;
+    const base = { durationSeconds: 4, model: null, recoveryExpiresAt: null, style: 'formal' } as const;
+    const synthetic: DictationRecord[] = [
+      { ...base, createdAt: now - 30 * 60_000, id: 'synthetic-unverified-a', status: 'unverified', text: 'Water the fern on the north sill.' },
+      { ...base, createdAt: now - 20 * 60_000, id: 'synthetic-unverified-b', mayHaveInserted: { copied: true }, status: 'unverified', text: 'Bring the blue folder to the porch.' },
+      { ...base, createdAt: now - 10 * 60_000, id: 'synthetic-failed', status: 'failed', text: 'Label the spare keys by colour.' },
+    ];
+    let api: ReturnType<typeof useApp> | null = null;
+    function Probe() { api = useApp(); return null; }
+    renderWithApp(<><Probe /><History onToast={vi.fn()} /></>, () => now);
+    act(() => {
+      api!.dispatch({ type: 'scenario-empty' });
+      synthetic.forEach((record) => api!.dispatch({ record, type: 'append-record' }));
+    });
+    const [failed, maybe, unverified] = rows();
+    // Unverified rows alone are enough to offer the sheet; the failed row gets no tab.
+    expect(review()).toHaveAccessibleName('Open clipping sheet, 0 passages');
+    expect(within(failed).queryByRole('button', { name: /^Clip passage/ })).toBeNull();
+    await user.click(clip(maybe));
+    await user.click(clip(unverified));
+    expect(clip(maybe)).toHaveAttribute('aria-pressed', 'true');
+    // Each row keeps its own caution and actions in History.
+    expect(within(unverified).getByText('Input not verified. Inspect before copying or retrying.')).toHaveClass('sr-only');
+    expect(within(maybe).getByText(/^May have been inserted \(also copied\)/)).toBeInTheDocument();
+    expect(within(maybe).getByText('Also copied')).toBeInTheDocument();
+    expect(within(maybe).getByRole('button', { name: 'Copy transcript' })).toBeInTheDocument();
+    await user.click(review());
+    const sheet = screen.getByRole('dialog', { name: 'Clipping sheet' });
+    const passages = within(sheet).getAllByRole('listitem');
+    expect(passages.map((li) => li.querySelector('p')?.textContent)).toEqual([synthetic[0].text, synthetic[1].text]);
+    // In the sheet they are just words: no status, caution or badge travels with them.
+    expect(within(sheet).queryByText(/unverified|inserted|also copied/i)).toBeNull();
+    expect(sheet.querySelector('.badge, .ledger-knot, [data-status]')).toBeNull();
+    await user.click(within(sheet).getByRole('button', { name: 'Copy passages' }));
+    expect(await navigator.clipboard.readText()).toBe(`${synthetic[0].text}\n\n${synthetic[1].text}`);
   });
 
   it('reports a clipboard failure in the sheet without discarding clips or retrying', async () => {
