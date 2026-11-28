@@ -9,7 +9,7 @@ import { formsByWord } from './spellingForms';
 
 /**
  * The page is your word list (ui-iter-35). Its facing page says, in plain
- * words, what saving a word does; checking a mistake lives in the Add sheet.
+ * words, what saving a word does.
  */
 export function Dictionary() {
   const { dictionary, state } = useApp();

@@ -44,7 +44,7 @@ export function DictionaryGuide({ empty, example = FALLBACK }: Props) {
         </li>
       </ol>
       <p className="dictionary-guide__foot">
-        Words that only sound alike aren’t swapped automatically. To check a mistake you’ve seen, type it when you add a word. Your words stay on this Mac.
+        Words that only sound alike aren’t swapped automatically. Your words stay on this Mac.
       </p>
     </details>
   );

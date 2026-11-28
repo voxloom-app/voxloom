@@ -32,6 +32,35 @@ describe('Dictionary', () => {
     expect(screen.getByText('No words found.')).toBeInTheDocument();
   });
 
+  it('asks for one thing in the Add and Edit sheets: the Word', async () => {
+    const user = userEvent.setup();
+    renderWithApp(<Dictionary />);
+    await user.click(screen.getByRole('button', { name: 'Add a word' }));
+    const add = screen.getByRole('dialog', { name: 'Add dictionary word' });
+    expect(within(add).getAllByRole('textbox').map((box) => box.getAttribute('id'))).toEqual(['dictionary-word']);
+    expect(add.querySelectorAll('input, textarea, select')).toHaveLength(1);
+    expect(within(add).getByRole('textbox', { name: 'Word' })).toHaveFocus();
+    expect(add).not.toHaveTextContent(/optional|preview|instead/i);
+    await user.click(within(add).getByRole('button', { name: 'Cancel' }));
+    await user.click(screen.getByRole('button', { name: 'Edit Postgres' }));
+    const edit = screen.getByRole('dialog', { name: 'Edit dictionary word' });
+    expect(within(edit).getAllByRole('textbox')).toHaveLength(1);
+    expect(within(edit).getByRole('textbox', { name: 'Word' })).toHaveValue('Postgres');
+  });
+
+  it('keeps the Word field’s plain hint until an error replaces it', async () => {
+    const user = userEvent.setup();
+    renderWithApp(<Dictionary />);
+    await user.click(screen.getByRole('button', { name: 'Add a word' }));
+    const word = screen.getByLabelText('Word');
+    expect(word).toHaveFocus();
+    expect(word).toHaveAccessibleDescription('A word or name, spelled exactly as you want it written.');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(word).toHaveAttribute('aria-invalid', 'true');
+    expect(word).toHaveAccessibleDescription('Enter a word.');
+    expect(screen.queryByText('A word or name, spelled exactly as you want it written.')).toBeNull();
+  });
+
   it('lists words alphabetically whatever order they were added in', async () => {
     const user = userEvent.setup();
     renderWithApp(<Dictionary />);

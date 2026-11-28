@@ -357,42 +357,31 @@ for (const [width, colorScheme] of [[640, 'light'], [1120, 'dark']] as const) {
   });
 }
 
-// The check in the Add sheet runs the real deterministic match on the word being saved.
-test('the Add sheet previews a fix and saves only the word', async ({ page }) => {
+// The Add sheet asks for one thing, the word, and saves it.
+test('the Add sheet has one field, Word, and saves it', async ({ page }) => {
   await page.setViewportSize({ height: 760, width: 1120 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openDictionary(page);
   await page.getByRole('button', { name: 'Add a word', exact: true }).click();
-  await page.getByRole('textbox', { name: 'Word', exact: true }).fill('Voxloom');
-  const check = page.getByRole('textbox', { name: /^What does Voxloom write instead\?/ });
-  const preview = page.locator('#dictionary-heard-preview');
-  await expect(check).toHaveAttribute('placeholder', 'For example: voxloom');
-  await expect(preview).toContainText('Type a mistake you’ve seen');
-  await expect(page.getByText('Only the word is saved. This preview isn’t.', { exact: true })).toBeVisible();
-  await check.focus();
-  await expect(check).toHaveCSS('outline-width', '3px');
-  await check.fill('ship it with vox loom');
-  await expect(preview.locator('mark')).toHaveText(['Voxloom']);
-  await expect(preview.locator('mark').first()).toHaveCSS('animation-name', 'none');
-  await expect(preview).toContainText('Fixed: Voxloom will write it like this.');
-  await check.fill('we keep json in postgres');
-  await expect(preview.locator('mark')).toHaveText(['JSON', 'Postgres']);
-  await expect(preview.locator('.word-check__was')).toHaveText(['json', 'postgres']);
-  await check.fill('ship it with box loom');
-  await expect(preview.locator('mark')).toHaveCount(0);
-  await expect(preview).toContainText('Not changed by spelling alone. Whisper or cleanup may still catch it.');
+  const sheet = page.getByRole('dialog', { name: 'Add dictionary word' });
+  const word = sheet.getByRole('textbox', { name: 'Word', exact: true });
+  await expect(sheet.getByRole('textbox')).toHaveCount(1);
+  await expect(sheet.locator('input, textarea, select')).toHaveCount(1);
+  await expect(word).toBeFocused();
+  await expect(word).toHaveCSS('outline-width', '3px');
+  await expect(word).toHaveAccessibleDescription('A word or name, spelled exactly as you want it written.');
+  await expect(sheet.getByText(/optional|preview|instead/i)).toHaveCount(0);
+  await word.fill('Voxloom');
   const accessibility = await new AxeBuilder({ page }).analyze();
   expect(accessibility.violations.filter(({ impact }) => impact === 'critical' || impact === 'serious')).toEqual([]);
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-  // Only the word was saved; the preview text went nowhere.
+  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
   const list = page.getByRole('list', { name: 'Dictionary words, alphabetical' });
   await expect(list.getByRole('listitem')).toHaveCount(5);
   await expect(page.getByText('5 words', { exact: true })).toBeVisible();
   await expect(list.locator('.term-row[data-saved] strong')).toHaveText('Voxloom');
   await expect(page.locator('.guide-fix__word')).toHaveText('Voxloom');
-  await expect(page.getByText(/box loom/)).toHaveCount(0);
   await page.getByRole('button', { name: 'Add a word', exact: true }).click();
-  await expect(check).toHaveValue('');
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(word).toHaveValue('');
+  await sheet.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(list.getByRole('listitem')).toHaveCount(5);
 });

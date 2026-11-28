@@ -1,9 +1,21 @@
+import { readFileSync } from 'node:fs';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { initialWords } from '../../src/domain/fixtures';
 import { Dictionary } from '../../src/features/dictionary/Dictionary';
+import { formsByWord, restoredForms } from '../../src/features/dictionary/spellingForms';
+import { replaceDictionaryTerms } from '../../src/services/dictionary/replace';
 import { renderWithApp } from './testUtils';
+
+// Public synthetic vocabulary (the same sample the Dictionary E2E uses).
+const vocabulary = [
+  'API', 'async', 'AST', 'backoff', 'bytecode', 'cache', 'CLI', 'codec', 'daemon', 'debounce',
+  'endpoint', 'event loop', 'fallback', 'Git', 'gRPC', 'hash', 'HTTP', 'idempotent', 'JSON',
+  'kernel', 'latency', 'Markdown', 'mutex', 'Node.js', 'OAuth', 'pipeline', 'query', 'Rust',
+  'SDK', 'TypeScript', 'Unicode', 'WebSocket', 'YAML', 'zero-copy', 'TanStack Query', 'Postgres',
+];
 
 const list = () => screen.getByRole('list', { name: 'Dictionary words, alphabetical' });
 const row = (word: string) => within(list()).getAllByRole('listitem').find((item) => item.querySelector('strong')?.textContent === word)!;
@@ -32,6 +44,30 @@ function Revisit() {
     </>
   );
 }
+
+describe('restored forms (ui-iter-05; shown as "replaces" on each row since ui-iter-35)', () => {
+  it('lists split, lowercase and hyphenated forms the real matcher writes back as the spelling', () => {
+    expect(restoredForms('TanStack Query', initialWords)).toEqual(['tan stack query', 'tanstack query', 'tan-stack query']);
+    expect(restoredForms('TypeScript', initialWords)).toEqual(['type script', 'typescript', 'type-script']);
+    expect(restoredForms('JSON', initialWords)).toEqual(['json']);
+    expect(restoredForms('zero-copy', vocabulary)).toEqual(['zero copy', 'zerocopy']);
+    // "g rpc" and "o auth" are not joined by the matcher, so they are never shown.
+    expect(restoredForms('gRPC', vocabulary)).toEqual(['grpc']);
+    expect(restoredForms('OAuth', vocabulary)).toEqual(['oauth']);
+    // Already as heard: nothing to restore.
+    expect(restoredForms('async', vocabulary)).toEqual([]);
+    expect(restoredForms('A'.repeat(41), ['A'.repeat(41)])).toEqual([]);
+  });
+
+  it('never shows a form the dictation path would not restore', () => {
+    const forms = formsByWord(vocabulary);
+    for (const [word, list] of forms) {
+      expect(list.length).toBeLessThanOrEqual(3);
+      for (const form of list) expect(replaceDictionaryTerms(form, vocabulary), `${form} → ${word}`).toBe(word);
+    }
+    expect([...forms.values()].flat().length).toBeGreaterThanOrEqual(20);
+  });
+});
 
 describe('Dictionary rows say what each word replaces (ui-iter-35)', () => {
   it('lists the forms the real matcher replaces, and nothing for a word already written as heard', () => {
@@ -81,7 +117,9 @@ describe('The guide says what adding a word does, in plain words (ui-iter-35)', 
     expect(steps[2]).toHaveTextContent('When cleanup is on');
     // The newest saved word with a form to replace.
     expect(spoken(steps[0].querySelector('.guide-fix')!)).toBe('For example, type script becomes TypeScript');
-    expect(guide()).toHaveTextContent('Your words stay on this Mac.');
+    // The Add sheet has one field, so the guide sends nobody there to check a mistake.
+    expect(guide().querySelector('.dictionary-guide__foot'))
+      .toHaveTextContent(/^Words that only sound alike aren’t swapped automatically\. Your words stay on this Mac\.$/);
     expect(screen.getByRole('heading', { level: 1, name: 'Dictionary' })).toBeInTheDocument();
     expect(screen.getByText('Words and names you want Voxloom to spell your way.')).toBeInTheDocument();
   });
@@ -110,5 +148,43 @@ describe('The guide says what adding a word does, in plain words (ui-iter-35)', 
     expect(guide()).toHaveAttribute('open');
     expect(spoken(guide().querySelector('.guide-fix')!)).toBe('For example, vox loom becomes Voxloom');
     expect(screen.getByText('No words yet')).toBeInTheDocument();
+  });
+});
+
+describe('The list, the guide and the word sheet stay readable (ui-iter-35)', () => {
+  it('keeps them at AA in both themes', () => {
+    const lin = (c: number) => { const v = c / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    const lum = (rgb: number[]) => 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
+    const ratio = (a: string, b: string) => {
+      const [x, y] = [lum(hex(a)), lum(hex(b))].sort((m, n) => n - m);
+      return (x + 0.05) / (y + 0.05);
+    };
+    const mix = (a: string, b: string, t: number) => '#' + hex(a).map((v, i) => Math.round(v * t + hex(b)[i] * (1 - t)).toString(16).padStart(2, '0')).join('');
+    // The list and guide lie open on the page (ui-iter-31): the night page over the frame's stops,
+    // and the daylight page on linen with the daylight tokens. The Word field sits on the sheet.
+    const tokens = readFileSync('src/styles/tokens.css', 'utf8');
+    const night = tokens.slice(0, tokens.indexOf('[data-appearance-resolved="light"] {'));
+    const lightRoot = tokens.slice(tokens.indexOf('[data-appearance-resolved="light"] {'));
+    const daylight = readFileSync('src/styles/daylight.css', 'utf8');
+    const day = daylight.slice(daylight.indexOf('.main .page-body, .settings-window > .settings-panel'));
+    const indexCss = readFileSync('src/styles/dictionary.css', 'utf8');
+    expect(indexCss).not.toMatch(/\.word-index \{[^}]*background/);
+    expect(indexCss).toContain('var(--accfg) 8%, var(--bg)');
+    expect(indexCss).toMatch(/\.term-row__replaces \{[^}]*color: var\(--mut\);/);
+    const themes = [
+      { block: night, sheetBlock: night, paper: '#121219', ground: ['#17171f', '#0a0a0e'] },
+      { block: day, sheetBlock: lightRoot, paper: '#f4f1ea', ground: ['#e9e4da'] },
+    ];
+    for (const { block, sheetBlock, paper, ground } of themes) {
+      const token = (name: string, from = block) => new RegExp(`--${name}: (#[0-9a-f]{6});`).exec(from)![1];
+      for (const surface of [paper, ...ground, mix(token('accfg'), paper, .08)]) {
+        for (const ink of ['mut', 'fg', 'accfg']) {
+          expect(ratio(token(ink), surface), `${ink} on ${surface}`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+      const sheet = token('sheet', sheetBlock);
+      for (const ink of ['mut', 'fg', 'accfg']) expect(ratio(token(ink, sheetBlock), sheet), `${ink} on the sheet`).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

@@ -1,8 +1,6 @@
-import { type FormEvent, useMemo, useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import { Dialog } from '../../components/Dialog';
 import { validateWord } from '../../domain/dictionary';
-import { WordCheck } from './WordCheck';
-import { restoredForms } from './spellingForms';
 
 type Props = {
   editing?: string;
@@ -12,29 +10,20 @@ type Props = {
   onSave: (word: string, editing?: string) => void;
 };
 
-/**
- * Add/Edit sheet (D5) with inline validation error (D6). Validation is
- * unchanged. Under the word, an optional check previews what Voxloom will
- * write for a mistake you've seen; only the word is saved (ui-iter-35).
- */
+/** Add/Edit sheet (D5) with inline validation error (D6). One field: the word. Validation is unchanged. */
 export function WordDialog({ editing, words, opener, onClose, onSave }: Props) {
   const [value, setValue] = useState(editing ?? '');
-  const [heard, setHeard] = useState('');
   const [error, setError] = useState('');
   const title = editing ? 'Edit dictionary word' : 'Add dictionary word';
-  const draft = validateWord(value, words, editing);
-  const word = draft.ok ? draft.word : '';
-  const others = useMemo(() => words.filter((saved) => saved !== editing), [words, editing]);
-  const after = useMemo(() => (word ? [...others, word] : others), [others, word]);
-  const example = useMemo(() => (word ? restoredForms(word, after)[0] : undefined), [word, after]);
 
   function save(event: FormEvent) {
     event.preventDefault();
-    if (!draft.ok) {
-      setError(draft.error);
+    const result = validateWord(value, words, editing);
+    if (!result.ok) {
+      setError(result.error);
       return;
     }
-    onSave(draft.word, editing);
+    onSave(result.word, editing);
   }
 
   return (
@@ -55,10 +44,6 @@ export function WordDialog({ editing, words, opener, onClose, onSave }: Props) {
             ? <p className="form-error" id="dictionary-word-error" role="alert">{error}</p>
             : <p className="field__hint" id="dictionary-word-hint">A word or name, spelled exactly as you want it written.</p>}
         </div>
-        <WordCheck
-          heard={heard} onChange={setHeard} word={word} words={after}
-          placeholder={example ? `For example: ${example}` : 'As it showed up in your text'}
-        />
         <div className="editor-actions">
           <button className="btn" onClick={onClose} type="button">Cancel</button>
           <button className="btn primary" type="submit">Save</button>
