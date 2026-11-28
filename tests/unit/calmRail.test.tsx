@@ -135,14 +135,13 @@ describe('the stage capsule styles (ui-iter-21)', () => {
     expect(railReduced).toContain('.sidebar[data-phase] .rail-key .kbd { transform: none; }');
   });
 
-  it('keeps the capsule\'s words and its tip at AA on their glass, with a visible focus ring', () => {
+  it('keeps the capsule\'s words at AA on their glass, with a visible focus ring', () => {
     const [, top, bottom] = /\.dictate__button \{[^}]*linear-gradient\(180deg, (#[0-9a-f]{6}), (#[0-9a-f]{6})\) padding-box/.exec(barCss)!;
     expect(barCss).toMatch(/\.dictate__button \{[^}]*color: #f6f6f9;/);
     for (const glass of [top, bottom]) expect(ratio('#f6f6f9', glass), `label on ${glass}`).toBeGreaterThanOrEqual(4.5);
     const off = /button\.dictate__button:disabled \{[^}]*linear-gradient\(180deg, (#[0-9a-f]{6}), (#[0-9a-f]{6})\) padding-box[^}]*color: (#[0-9a-f]{6});[^}]*opacity: 1;/.exec(barCss)!;
     for (const glass of [off[1], off[2]]) expect(ratio(off[3], glass), `disabled label on ${glass}`).toBeGreaterThanOrEqual(4.5);
-    const tip = /\.home-hero \.dictate__tip \{[^}]*background: (#[0-9a-f]{6});[^}]*color: (#[0-9a-f]{6});/.exec(barCss)!;
-    expect(ratio(tip[2], tip[1]), 'tip').toBeGreaterThanOrEqual(4.5);
+    expect(barCss).not.toContain('dictate__tip');
     expect(barCss).toMatch(/button\.dictate__button:focus-visible \{ outline: 2px solid var\(--focus\); outline-offset: 3px; \}/);
   });
 });

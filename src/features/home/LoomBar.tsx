@@ -1,4 +1,3 @@
-import { useId } from 'react';
 import { Icon } from '../../components/Icon';
 import type { DictationRecord } from '../../domain/types';
 import { type CaptureProps, runState } from './captureRun';
@@ -11,15 +10,13 @@ const LEVEL = [0, 1, 2, 3, 4];
 /**
  * Start dictating from the window (ui-iter-21): a dark glass capsule like the HUD, on the
  * stage's weft. Press to start, press again to stop; while Voxloom writes it says so.
- * Starting here focuses Voxloom, which the tip says on hover and focus.
  */
 function DictateCapsule({ dogfood, isNative }: Pick<CaptureProps, 'dogfood' | 'isNative'>) {
-  const tipId = `vx-dictate-tip-${useId().replace(/:/g, '')}`;
   const state = runState(dogfood);
   return (
     <div className="dictate" data-state={state}>
       {state === 'idle' && (
-        <button aria-describedby={tipId} className="dictate__button" disabled={!isNative} onClick={() => { void dogfood.start(); }} type="button">
+        <button className="dictate__button" disabled={!isNative} onClick={() => { void dogfood.start(); }} type="button">
           <Icon name="mic" size={15} /> Start dictating
         </button>
       )}
@@ -32,9 +29,6 @@ function DictateCapsule({ dogfood, isNative }: Pick<CaptureProps, 'dogfood' | 'i
       {state === 'busy' && (
         <span className="dictate__button" role="status">{dogfood.phase === 'cleaning' ? 'Cleaning up…' : 'Transcribing…'}</span>
       )}
-      <p className="dictate__tip" id={tipId}>
-        Starting here focuses Voxloom, so the words may be copied instead of inserted.
-      </p>
     </div>
   );
 }

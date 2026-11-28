@@ -75,6 +75,18 @@ describe('Home', () => {
     expect(dogfood.start).toHaveBeenCalledOnce();
   });
 
+  it('leaves Start dictating without a focus tip beneath it', () => {
+    vi.mocked(isTauriEnv).mockReturnValue(true);
+    onTestFinished(() => { vi.mocked(isTauriEnv).mockReturnValue(false); });
+    renderWithApp(<Home dogfood={stubDogfood()} onToast={vi.fn()} />);
+    const start = screen.getByRole('button', { name: 'Start dictating' });
+    start.focus();
+    expect(start).toHaveFocus();
+    expect(start).not.toHaveAttribute('aria-describedby');
+    expect(start).toHaveAccessibleDescription('');
+    expect(screen.queryByText(/Starting here focuses Voxloom/)).not.toBeInTheDocument();
+  });
+
   it('swaps Start for Stop and Cancel on the stage while you speak', () => {
     renderWithApp(<Home dogfood={stubDogfood({ phase: 'recording' })} onToast={vi.fn()} />);
     const weft = document.querySelector('.home-hero .loom-bar') as HTMLElement;

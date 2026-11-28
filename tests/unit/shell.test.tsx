@@ -176,11 +176,11 @@ describe('Start on the stage (ui-iter-21)', () => {
     return run;
   };
 
-  it('starts a run from the stage and says where the words may go', async () => {
+  it('starts a run from the stage', async () => {
     const run = bar();
     const start = screen.getByRole('button', { name: 'Start dictating' });
     expect(start).toBeEnabled();
-    expect(start).toHaveAccessibleDescription('Starting here focuses Voxloom, so the words may be copied instead of inserted.');
+    expect(start).toHaveAccessibleDescription('');
     expect(screen.queryByText(/needs the Voxloom desktop app/)).not.toBeInTheDocument();
     await userEvent.setup().click(start);
     expect(run.start).toHaveBeenCalledOnce();
