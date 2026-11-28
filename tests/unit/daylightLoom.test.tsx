@@ -63,13 +63,31 @@ describe('The loom by daylight (ui-iter-10): Light gets its own material; dark k
     expect(pages).not.toContain('@keyframes');
   });
 
-  it('the frame is woven linen, and the dark frame still carries the night material', () => {
+  it('the frame is linen, and the dark frame still carries the night material', () => {
     expect(threads).toMatch(/--linen: #f4f1ea;/);
     expect(threads).toMatch(/--linen-low: #e9e4da;/);
-    expect(threads).toMatch(/--linen-bg: repeating-linear-gradient\(0deg/);
+    expect(threads).toMatch(/--linen-bg: linear-gradient\(180deg, var\(--linen\), var\(--linen-low\) 100vh\)/);
     expect(daylight).toContain(`${LIGHT} :is(.app, .settings-window-root, .setup-window) { background: var(--linen-bg); }`);
     expect(css('stage.css')).toMatch(/linear-gradient\(180deg, #17171f, #0a0a0e\)/);
     expect(css('frame.css')).toMatch(/linear-gradient\(180deg, #17171f, #0a0a0e 100vh\)/);
+  });
+
+  it('lays the light frame, rail and sheets on plain linen: no weave or warp texture, while dark keeps both', () => {
+    const hang = css('sheet-hang.css');
+    const texture = /repeating-(linear|radial)-gradient/;
+    // Every light-scoped rule that paints the frame, rail, pages or sheets is texture-free.
+    const light = [daylight, pages, hang].flatMap((source) => rules(source)).filter(([list]) => selectors(list).every((sel) => sel.startsWith(`${LIGHT} `)));
+    expect(light.length).toBeGreaterThan(20);
+    for (const [sel, body] of light) expect(body, sel).not.toMatch(texture);
+    expect(daylight).not.toContain('--weave');
+    // The warm daylight fall-off stays.
+    expect(threads).toContain('--linen-bg: linear-gradient(180deg, var(--linen), var(--linen-low) 100vh) var(--linen-low);');
+    // The unscoped sheet weave and warp are the night's: light overrides both rather than inheriting them.
+    expect(hang).toContain(`${LIGHT} .overlay__panel { background: var(--sheet); }`);
+    expect(hang).toContain(`${LIGHT} .overlay::after { content: none; }`);
+    const night = (sel: string) => rules(hang).find(([list]) => list === sel)![1];
+    expect(night('.overlay__panel')).toMatch(/repeating-linear-gradient\(0deg, rgb\(255 255 255 \/ 1\.5%\) 0 1px, transparent 1px 3px\),\s*repeating-linear-gradient\(90deg, rgb\(255 255 255 \/ 1\.5%\) 0 1px, transparent 1px 3px\),\s*var\(--sheet\);/);
+    expect(night('.overlay::after')).toContain('repeating-linear-gradient(90deg, transparent 0 23px, rgb(255 255 255 / 4%) 23px 24px)');
   });
 
   it('threads are dyed for linen, while the lit things keep the vivid brand', () => {

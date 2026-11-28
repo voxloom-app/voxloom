@@ -130,17 +130,13 @@
 @keyframes overlay-dim { from { opacity: 0; } }
 @keyframes cloth-unroll { from { max-height: 0; } to { max-height: var(--sheet-room); } }
 
-/* Light: a warm dim instead of night, a white cloth, and threads dyed to read on it. */
+/* Light: a warm dim instead of night with no warp through it, a plain white cloth (no
+   weave), and threads dyed to read on it. */
 [data-appearance-resolved="light"] .overlay { --brand-a: #548a00; --brand-b: #008a9e; }
 [data-appearance-resolved="light"] .overlay::before { background: linear-gradient(180deg, rgb(52 44 30 / 28%), rgb(40 34 22 / 44%) 70%); }
-[data-appearance-resolved="light"] .overlay::after { background: repeating-linear-gradient(90deg, transparent 0 23px, rgb(255 255 255 / 9%) 23px 24px); }
+[data-appearance-resolved="light"] .overlay::after { content: none; }
 [data-appearance-resolved="light"] .overlay__cloth { box-shadow: 0 34px 70px -24px rgb(40 30 10 / 45%), 0 0 0 1px rgb(40 30 10 / 10%); }
-[data-appearance-resolved="light"] .overlay__panel {
-  background:
-    repeating-linear-gradient(0deg, rgb(96 76 40 / 2.5%) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(90deg, rgb(96 76 40 / 2.5%) 0 1px, transparent 1px 3px),
-    var(--sheet);
-}
+[data-appearance-resolved="light"] .overlay__panel { background: var(--sheet); }
 
 @media (prefers-reduced-motion: reduce) {
   .overlay::before, .overlay::after, .overlay__cloth { animation: none; }

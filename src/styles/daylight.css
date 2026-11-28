@@ -1,5 +1,5 @@
 /* The loom by daylight (ui-iter-10). Light appearance gets its own material instead of the
-   night loom: the frame (rail, every page's beam and setup) is woven linen, text is
+   night loom: the frame (rail, every page's beam and setup) is plain linen, text is
    ink, and the threads are dyed deep enough to read on it (lime #548a00, cyan #008a9e, both
    3:1+ as graphics). The vivid brand stays where it is lit: primary buttons, the app tile,
    the shuttle, and the voice glows, which become sunlight through dyed thread. Dark keeps
@@ -11,11 +11,8 @@
   --brand-b: #008a9e;
   --linen: #f4f1ea;
   --linen-low: #e9e4da;
-  --weave: rgba(96, 76, 40, .035);
-  /* A faint plain weave over a warm daylight fall-off. */
-  --linen-bg: repeating-linear-gradient(0deg, var(--weave) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(90deg, var(--weave) 0 1px, transparent 1px 3px),
-    linear-gradient(180deg, var(--linen), var(--linen-low) 100vh) var(--linen-low);
+  /* A warm daylight fall-off with nothing over it: a weave there read as grid lines. */
+  --linen-bg: linear-gradient(180deg, var(--linen), var(--linen-low) 100vh) var(--linen-low);
 }
 [data-appearance-resolved="light"] :is(.btn.primary, .app-tile, .guided-mark, .hud-preview) {
   --brand-a: #b6ff3c;
