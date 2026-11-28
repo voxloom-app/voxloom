@@ -64,7 +64,8 @@
 }
 .rail-today__day i[data-newest] { box-shadow: 0 0 5px 1px color-mix(in srgb, #f6f6f9 55%, transparent); opacity: 1; }
 
-/* The foot: the keys to hold away from Home, or the run you can finish from here. */
+/* The foot: the keys to hold away from Home, or the run you can finish from here (never
+   what a run did). The missing-shortcut warning borrows the run tag. */
 .rail-foot { display: grid; gap: var(--s-4); }
 .rail-foot:empty { display: none; }
 .rail-foot .run-tag::before { display: none; } /* the foot is not under a capsule: no string to hang from */

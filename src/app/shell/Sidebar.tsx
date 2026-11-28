@@ -5,7 +5,7 @@ import { isMacPlatform, KeyCombo } from '../../components/KeyCombo';
 import { Knot } from '../../components/Knot';
 import { ScenarioPanel } from '../../dev/ScenarioPanel';
 import type { Screen } from '../../domain/types';
-import { type CaptureProps, runHasNews } from '../../features/home/captureRun';
+import { type CaptureProps, runState } from '../../features/home/captureRun';
 import type { StagePhase } from '../../features/home/stagePhase';
 import { navScreens } from './screens';
 import { RailRun } from './RailRun';
@@ -35,13 +35,14 @@ type Props = {
  * and its live status, the pages, and Today on its beam, with a tick on the rod for each
  * dictation by time of day. Start dictating lives on Home's stage beside Copy. Away from
  * Home the rail's foot says which keys to hold or, during a run, offers Stop and Cancel
- * and then what the run did. Since ui-iter-27 it is the window's only chrome: Recall sits
- * under the brand and Settings… closes the rail, so no toolbar crosses the pages.
+ * and says when Voxloom is writing. What a finished run did is left to Home's stage, the
+ * HUD and History. Since ui-iter-27 it is the window's only chrome: Recall sits under the
+ * brand and Settings… closes the rail, so no toolbar crosses the pages.
  */
 export function Sidebar({ capture, screen, shortcut, status, phase = 'idle', onNavigate, onReset, search, tools }: Props) {
   const active = useShortcutActive();
   const away = screen !== 'home';
-  const news = away && capture !== undefined && runHasNews(capture.dogfood);
+  const running = away && capture !== undefined && runState(capture.dogfood) !== 'idle';
   return (
     <aside className="sidebar" data-phase={phase}>
       <div className="brand">
@@ -77,8 +78,8 @@ export function Sidebar({ capture, screen, shortcut, status, phase = 'idle', onN
             <span className="run-tag__words">{NO_SHORTCUT}</span>
           </p>
         )}
-        {news && <RailRun dogfood={capture.dogfood} onCopy={capture.onCopy} />}
-        {active && away && !news && (
+        {running && <RailRun dogfood={capture.dogfood} />}
+        {active && away && !running && (
           <p className="rail-key">
             <span className="rail-key__hold">Hold <KeyCombo combo={shortcut} /></span>
             {' '}<span>in any app to dictate</span>

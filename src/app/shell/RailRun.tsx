@@ -1,13 +1,12 @@
 import { type CaptureProps, runState } from '../../features/home/captureRun';
-import { RunOutcome } from '../../features/home/RunOutcome';
 
 /**
  * A run seen from another page (ui-iter-21): Start lives on Home's stage, but a run you
  * started there, or with the shortcut, can be finished from anywhere. While it listens the
- * rail's foot offers Stop and Cancel; while Voxloom writes it says so; then what it did
- * hangs on one tag. Renders nothing at rest.
+ * rail's foot offers Stop and Cancel; while Voxloom writes it says so. What the run did is
+ * not the rail's to say: Home's stage, the HUD and History show it. Renders nothing otherwise.
  */
-export function RailRun({ dogfood, onCopy }: Pick<CaptureProps, 'dogfood' | 'onCopy'>) {
+export function RailRun({ dogfood }: Pick<CaptureProps, 'dogfood'>) {
   const state = runState(dogfood);
   if (state === 'recording') {
     return (
@@ -22,5 +21,5 @@ export function RailRun({ dogfood, onCopy }: Pick<CaptureProps, 'dogfood' | 'onC
   if (state === 'busy') {
     return <p className="rail-run__busy" role="status">{dogfood.phase === 'cleaning' ? 'Cleaning up…' : 'Transcribing…'}</p>;
   }
-  return <RunOutcome dogfood={dogfood} onCopy={onCopy} />;
+  return null;
 }

@@ -8,7 +8,9 @@ import { RailTools } from '../../src/app/shell/RailTools';
 import { Sidebar } from '../../src/app/shell/Sidebar';
 import { Home } from '../../src/features/home/Home';
 import { LoomBar } from '../../src/features/home/LoomBar';
+import { NO_SHORTCUT } from '../../src/features/settings/shortcutCopy';
 import { isTauriEnv } from '../../src/services/capture/captureService';
+import { resetActiveShortcut, setActiveShortcut } from '../../src/services/shortcut/activeShortcut';
 import type { UseDogfoodCaptureResult } from '../../src/services/stt/useDogfoodCapture';
 import { renderWithApp } from './testUtils';
 
@@ -261,10 +263,37 @@ describe('Quiet rail foot (ui-iter-21)', () => {
     <Sidebar capture={{ dogfood: run, isNative: true, onCopy: vi.fn() }} onNavigate={() => {}} onReset={() => {}} screen={page} shortcut="Control+Shift+Space" status="Ready" />,
   );
 
-  it('lets the outcome tag stand in for the keys hint on other pages (ui-iter-17)', () => {
-    rail(dogfood({ message: 'Inserted into the focused app.', phase: 'success' }), 'history');
-    expect(screen.getByRole('status')).toHaveTextContent('Inserted into the focused app.');
-    expect(document.querySelector('.rail-key')).toBeNull();
+  // Synthetic outcomes of a finished run: Home's stage, the HUD and History show them; the rail doesn't.
+  it.each<[string, Partial<UseDogfoodCaptureResult>]>([
+    ['failed', { message: 'Failed — no speech detected (silent audio); nothing inserted or copied', phase: 'success' }],
+    ['inserted', { message: 'Inserted into the focused app.', phase: 'success' }],
+    ['copied', { message: 'Copied — paste it where you need it.', phase: 'success' }],
+    ['cancelled', { message: 'Capture cancelled — nothing transcribed.', phase: 'cancelled' }],
+    ['errored', { message: 'Escape cancellation unavailable [cancel-synthetic]', phase: 'error' }],
+  ])('leaves a %s run\'s outcome off the rail and goes back to the keys hint', (_, over) => {
+    rail(dogfood(over), 'history');
+    const foot = document.querySelector('.rail-foot') as HTMLElement;
+    expect(within(foot).queryByRole('status')).not.toBeInTheDocument();
+    expect(foot.querySelector('.run-tag')).toBeNull();
+    expect(within(foot).queryByRole('button')).not.toBeInTheDocument();
+    expect(foot.textContent).not.toContain(over.message!);
+    expect(foot.querySelector('.rail-key')).toHaveTextContent(/^Hold .* in any app to dictate$/);
+  });
+
+  it('still warns in the rail while no shortcut is registered: a current problem, not a past run', () => {
+    setActiveShortcut(null);
+    try {
+      rail(dogfood({ message: 'Inserted into the focused app.', phase: 'success' }), 'history');
+      const foot = document.querySelector('.rail-foot') as HTMLElement;
+      const tags = foot.querySelectorAll('.run-tag');
+      expect(tags).toHaveLength(1);
+      expect(tags[0]).toHaveAttribute('data-tone', 'warn');
+      expect(tags[0]).toHaveTextContent(NO_SHORTCUT);
+      expect(foot).not.toHaveTextContent('Inserted into the focused app.');
+      expect(foot.querySelector('.rail-key')).toBeNull();
+    } finally {
+      resetActiveShortcut();
+    }
   });
 
   it('lets you finish a run from another page with Stop and Cancel', async () => {
@@ -277,9 +306,22 @@ describe('Quiet rail foot (ui-iter-21)', () => {
     expect(run.stop).toHaveBeenCalledOnce();
     await user.click(within(foot).getByRole('button', { name: 'Cancel' }));
     expect(run.cancel).toHaveBeenCalledOnce();
+    expect(foot.querySelector('.rail-key')).toBeNull();
     cleanup();
     rail(dogfood({ phase: 'transcribing' }), 'history');
     expect(screen.getByText('Transcribing…')).toHaveAttribute('role', 'status');
+    expect(document.querySelector('.rail-key')).toBeNull();
+    cleanup();
+    rail(dogfood({ phase: 'cleaning' }), 'history');
+    expect(screen.getByText('Cleaning up…')).toHaveAttribute('role', 'status');
+  });
+
+  it('leaves the outcome to Home\'s stage, which still hangs it under the capsule', () => {
+    const failed = 'Failed — no speech detected (silent audio); nothing inserted or copied';
+    renderWithApp(<Home dogfood={dogfood({ message: failed, phase: 'success' })} onToast={vi.fn()} />);
+    const tag = within(document.querySelector('.home-hero') as HTMLElement).getByRole('status');
+    expect(tag).toHaveTextContent(failed);
+    expect(tag.closest('.loom-bar__hang')).not.toBeNull();
   });
 
   it('stays out of the way on Home, where the stage holds the run', () => {
