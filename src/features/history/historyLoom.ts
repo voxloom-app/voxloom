@@ -69,7 +69,8 @@ export function tally(records: readonly DictationRecord[]): Tally {
   }), { dictations: 0, seconds: 0, words: 0 });
 }
 
-/** Records that didn't land cleanly: failed, or delivery couldn't be verified. */
+/** Records that didn't land cleanly: failed, or delivery couldn't be verified. A clean
+ * paste (Pasted) and a copy landed, so neither is loose. */
 export function looseThreads(records: readonly DictationRecord[]): Record<'failed' | 'unverified', number> {
   return {
     failed: records.filter((record) => record.status === 'failed').length,

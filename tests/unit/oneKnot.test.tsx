@@ -21,7 +21,7 @@ const sheets = readdirSync(STYLES).filter((name) => name.endsWith('.css'));
 const plain = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, '');
 // Local early afternoon, so the runs fall on one local day in any time zone.
 const NOON = () => new Date(2026, 10, 26, 14).getTime();
-const ORDER: HistoryStatus[] = ['inserted', 'copied', 'failed', 'unverified'];
+const ORDER: HistoryStatus[] = ['inserted', 'pasted', 'copied', 'failed', 'unverified'];
 const STATUSES = new Set<string>(ORDER);
 
 let serial = 0;
@@ -30,9 +30,10 @@ const record = (status: HistoryStatus, minutesAgo: number, day = 26): DictationR
   id: `synthetic-${serial++}`, model: null, recoveryExpiresAt: status === 'failed' ? NOON() + 600_000 : null,
   status, style: 'formal', text: `Synthetic ${status} line ${serial}.`,
 });
-/** The design's mixed day: 8 inserted, 2 copied, 1 failed and 3 unverified. */
+/** The design's mixed day: 8 inserted, 5 pasted, 2 copied, 1 failed and 3 unverified. */
 const mixedDay = () => [
   ...Array.from({ length: 8 }, (_, i) => record('inserted', 3 + i * 7)),
+  ...Array.from({ length: 5 }, (_, i) => record('pasted', 5 + i * 9)),
   record('copied', 6), record('copied', 30), record('failed', 33), record('unverified', 10), record('unverified', 20), record('unverified', 40),
 ];
 
@@ -66,7 +67,7 @@ function expectKnot(knot: Element | null, status: string) {
 describe('History’s key line (One Knot, 2026-11-29)', () => {
   it('lists the day’s outcomes in order, with counts, and folds the Unverified caution into its entry', () => {
     renderHistory(mixedDay());
-    expect(keyText()).toEqual(['8 inserted', '2 copied', '1 failed', '3 unverified · couldn’t confirm they were typed']);
+    expect(keyText()).toEqual(['8 inserted', '5 pasted', '2 copied', '1 failed', '3 unverified · couldn’t confirm they were typed']);
     keyItems().forEach((item, i) => {
       expect(item).toHaveAttribute('data-status', ORDER[i]);
       expectKnot(item.querySelector('i'), ORDER[i]);
@@ -75,7 +76,7 @@ describe('History’s key line (One Knot, 2026-11-29)', () => {
     const key = document.querySelector('.history-key')!;
     expect(key.closest('.history-day__head')).not.toBeNull();
     expect(within(key as HTMLElement).getByText('Key')).toHaveAttribute('aria-hidden', 'true');
-    expect(key).toHaveTextContent('Key8 inserted2 copied1 failed3 unverified · couldn’t confirm they were typed');
+    expect(key).toHaveTextContent('Key8 inserted5 pasted2 copied1 failed3 unverified · couldn’t confirm they were typed');
     // It replaces the old notice and the filter pills.
     expect(document.querySelector('.history-day__unsure')).toBeNull();
     expect(screen.queryByText(/Check the field before copying or retrying/)).toBeNull();
@@ -94,8 +95,8 @@ describe('History’s key line (One Knot, 2026-11-29)', () => {
   });
 
   it('lists only the outcomes present, and keys each day on its own', () => {
-    renderHistory([record('copied', 5), record('inserted', 9), record('copied', 12), record('failed', 15), record('unverified', 20, 25)]);
-    expect(keyText()).toEqual(['1 inserted', '2 copied', '1 failed']);
+    renderHistory([record('copied', 5), record('pasted', 7), record('inserted', 9), record('copied', 12), record('failed', 15), record('unverified', 20, 25)]);
+    expect(keyText()).toEqual(['1 inserted', '1 pasted', '2 copied', '1 failed']);
     expect(keyText('Yesterday')).toEqual(['1 unverified · couldn’t confirm it was typed']);
     expect(document.querySelectorAll('.history-day .history-key')).toHaveLength(2);
   });
@@ -123,7 +124,11 @@ describe('one knot per outcome, everywhere a dictation shows its status', () => 
       expect(stamp.getAttribute('aria-label')!.endsWith(`, ${statusLabels[status]}`)).toBe(true);
       expectKnot(stamp.querySelector('.knot'), status);
       expect(stamp.querySelector('.knot')).toHaveClass('ledger-knot');
-      // Unverified never reads as Inserted, to the eye or to a screen reader.
+      // Pasted and Unverified never read as Inserted, to the eye or to a screen reader.
+      if (status === 'pasted') {
+        expect(stamp).not.toHaveAccessibleName(/Inserted|Unverified/);
+        expect(row.querySelector('.recovery-state, .sr-only')).toBeNull();
+      }
       if (status === 'unverified') {
         expect(stamp).not.toHaveAccessibleName(/Inserted/);
         expect(within(row).getByText('Input not verified. Inspect before copying or retrying.')).toHaveClass('sr-only');
@@ -132,18 +137,18 @@ describe('one knot per outcome, everywhere a dictation shows its status', () => 
   });
 
   it('ties Home’s Earlier rows, its key and the weft with the same knots', () => {
-    withApi(<Home dogfood={dogfood()} onToast={vi.fn()} />, [record('inserted', 2), record('unverified', 5), record('copied', 8), record('inserted', 11)]);
+    withApi(<Home dogfood={dogfood()} onToast={vi.fn()} />, [record('inserted', 2), record('unverified', 5), record('copied', 8), record('pasted', 10), record('inserted', 11)]);
     const list = screen.getByRole('region', { name: 'Earlier dictations' });
     const rows = [...list.querySelectorAll<HTMLElement>('.recent-row')];
-    expect(rows.map((row) => row.dataset.status)).toEqual(['unverified', 'copied', 'inserted']);
+    expect(rows.map((row) => row.dataset.status)).toEqual(['unverified', 'copied', 'pasted', 'inserted']);
     for (const row of rows) {
       expectKnot(row.querySelector(':scope > .knot'), row.dataset.status!);
       // Screen readers still hear each row's status in words.
       expect(within(row).getByText(statusLabels[row.dataset.status as HistoryStatus])).toHaveClass('sr-only');
     }
     const key = list.querySelector('.earlier__key')!;
-    expect(key).toHaveTextContent('1 unverified · Couldn’t confirm it was typed.1 copied1 inserted');
-    expect([...key.querySelectorAll('.knot')].map((knot) => knot.getAttribute('data-status'))).toEqual(['unverified', 'copied', 'inserted']);
+    expect(key).toHaveTextContent('1 unverified · Couldn’t confirm it was typed.1 copied1 pasted1 inserted');
+    expect([...key.querySelectorAll('.knot')].map((knot) => knot.getAttribute('data-status'))).toEqual(['unverified', 'copied', 'pasted', 'inserted']);
     key.querySelectorAll('.knot').forEach((knot) => expectKnot(knot, knot.getAttribute('data-status')!));
     expectKnot(document.querySelector('.pick__weft > .knot'), 'inserted');
   });
@@ -154,6 +159,11 @@ describe('one knot per outcome, everywhere a dictation shows its status', () => 
     expect(document.querySelector('.pick__weft')).toHaveAttribute('aria-hidden', 'true');
   });
 
+  it('ties a Pasted pick on the weft as the solid neutral knot, lit in its own tone', () => {
+    withApi(<Home dogfood={dogfood()} onToast={vi.fn()} />, [record('pasted', 2), record('inserted', 5)]);
+    expectKnot(document.querySelector('.pick__weft > .knot'), 'pasted');
+  });
+
   it('ties each Recall entry’s knot for its outcome, and names the outcome in words', async () => {
     let api: ReturnType<typeof useApp> | null = null;
     function Probe() { api = useApp(); return null; }
@@ -162,7 +172,7 @@ describe('one knot per outcome, everywhere a dictation shows its status', () => 
     await user.click(screen.getByRole('button', { name: 'Set up later' }));
     act(() => {
       api!.dispatch({ type: 'scenario-empty' });
-      [record('inserted', 3), record('copied', 6), record('failed', 9), record('unverified', 12)]
+      [record('inserted', 3), record('pasted', 5), record('copied', 6), record('failed', 9), record('unverified', 12)]
         .forEach((entry) => api!.dispatch({ record: entry, type: 'append-record' }));
     });
     await user.click(screen.getByRole('combobox', { name: 'Recall what you said' }));
@@ -185,13 +195,17 @@ describe('the knots’ styles', () => {
     return new RegExp(`(?:^|\\n)${escaped} \\{([^}]*)\\}`).exec(knots())?.[1] ?? '';
   };
 
-  it('defines the four knots once, in knots.css, loaded with the shared display styles', () => {
+  it('defines the five knots once, in knots.css, loaded with the shared display styles', () => {
     expect(css('index.css')).toMatch(/@import "\.\/ui-display\.css";\n@import "\.\/knots\.css";/);
     const base = rule('.knot');
     expect(base).toContain('--knot-tone: var(--ok);');
     expect(base).toContain('background: var(--knot-tone);');
     expect(base).toContain('border-radius: 50%;');
     expect(base).toMatch(/height: var\(--knot-size, 10px\);[\s\S]*width: var\(--knot-size, 10px\);/);
+    // Pasted: solid like Inserted (the paste completed), in the neutral tag tone (nothing read back).
+    const pasted = rule('.knot[data-status="pasted"]');
+    expect(pasted).toContain('--knot-tone: var(--tag-fg);');
+    expect(pasted).not.toMatch(/border|background|--knot-fill/);
     // Copied: a ring with a small core.
     const copied = rule('.knot[data-status="copied"]');
     expect(copied).toContain('--knot-tone: var(--info);');

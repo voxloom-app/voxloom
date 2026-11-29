@@ -1,10 +1,12 @@
 /* One Knot (2026-11-29): every dictation's outcome ties the same round knot, read by how
-   full it is. Inserted is solid; Copied is a ring with a small core; Failed is a ring struck
-   through; Unverified is a hollow bead, one even line with the page colour inside, so a day
-   of unconfirmed runs reads as beads on a thread, not as warnings. History's rows and key,
-   Home's Earlier rows, key and weft, and Recall all tie it. A surface may set --knot-size
-   and --knot-fill (the colour behind the knot, where a thread runs through it) but never
-   re-dyes a knot. Knots are decorative: the words beside them name the outcome. */
+   full it is. Inserted is solid; Pasted is solid too, in the neutral tag tone of its badge
+   (the ⌘V paste completed, but nothing read the field back); Copied is a ring with a small
+   core; Failed is a ring struck through; Unverified is a hollow bead, one even line with the
+   page colour inside, so a day of unconfirmed runs reads as beads on a thread, not as
+   warnings. History's rows and key, Home's Earlier rows, key and weft, and Recall all tie
+   it. A surface may set --knot-size and --knot-fill (the colour behind the knot, where a
+   thread runs through it) but never re-dyes a knot. Knots are decorative: the words beside
+   them name the outcome. */
 .knot {
   --knot-tone: var(--ok);
   background: var(--knot-tone);
@@ -14,6 +16,11 @@
   flex: none;
   height: var(--knot-size, 10px);
   width: var(--knot-size, 10px);
+}
+/* Pasted, solid in --tag-fg: 4.7:1+ on every surface it sits on in Dark (3.4 under a
+   recalled row's first flash) and 5.1:1+ in Light (pastedKnot.test). */
+.knot[data-status="pasted"] {
+  --knot-tone: var(--tag-fg);
 }
 .knot[data-status="copied"] {
   --knot-tone: var(--info);

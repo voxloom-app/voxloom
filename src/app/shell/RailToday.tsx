@@ -16,7 +16,8 @@ export function dayFraction(at: number): number {
 
 /**
  * Today in words, on every screen: how many dictations, words and minutes so far,
- * and a count of loose threads (failed or unverified) worth a look. Opens History.
+ * and a count of loose threads (failed or unverified; never Pasted, which is a clean
+ * paste) worth a look. Opens History.
  * It sits on the rail's beam, a lit rod with a peg at each end (ui-iter-17). Since
  * ui-iter-21 the day's picks are ticks on that rod, placed by time of day, one dye for
  * every outcome: the rail stays quiet whatever happened to the words, and History, a

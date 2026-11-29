@@ -1,7 +1,8 @@
 import { useApp } from '../../app/AppContext';
+import { statusLabels } from '../../components/Badge';
 import { EmptyState } from '../../components/EmptyState';
 import { IconButton } from '../../components/IconButton';
-import type { DictationRecord, HistoryStatus } from '../../domain/types';
+import type { DictationRecord } from '../../domain/types';
 import { formatTime } from '../history/HistoryRow';
 import { knotKey } from './pickWords';
 
@@ -14,14 +15,12 @@ type Props = {
   onRead: (id: string, opener: HTMLButtonElement) => void;
 };
 
-/** Failed runs never reach Home's list (pickWords.ts), so four outcomes are enough. */
-const LABELS: Partial<Record<HistoryStatus, string>> = { copied: 'Copied', inserted: 'Inserted', pasted: 'Pasted', unverified: 'Unverified' };
-
 /**
  * The dictations woven before the last pick, hanging under the stage's weft on the open
  * page (ui-iter-29): no card, no per-row pill. Each knot (knots.css) says how the words
- * ended (solid typed, cored ring copied, hollow bead unconfirmed); the key beneath says it
- * once, with the count, and every row still names its status for screen readers.
+ * ended (solid green typed, solid grey pasted, cored ring copied, hollow bead unconfirmed);
+ * the key beneath says it once, with the count, and every row still names its status, in
+ * the badge's words, for screen readers. Failed runs never reach this list (pickWords.ts).
  */
 export function EarlierDictations({ earlier, hasWords, onCopy, onRead }: Props) {
   const { dispatch } = useApp();
@@ -45,7 +44,7 @@ export function EarlierDictations({ earlier, hasWords, onCopy, onRead }: Props) 
                 <span>{record.text}</span>
               </button>
             </p>
-            <span className="sr-only">{LABELS[record.status] ?? record.status}</span>
+            <span className="sr-only">{statusLabels[record.status]}</span>
             <IconButton icon="copy" label="Copy dictation" onClick={() => onCopy(record.text)} />
           </div>
         ))}
@@ -58,7 +57,7 @@ export function EarlierDictations({ earlier, hasWords, onCopy, onRead }: Props) 
           {key.map(({ count, status }) => (
             <span data-status={status} key={status}>
               <i aria-hidden="true" className="knot" data-status={status} />
-              {`${count} ${(LABELS[status] ?? status).toLowerCase()}`}
+              {`${count} ${statusLabels[status].toLowerCase()}`}
               {status === 'unverified' && ` · Couldn’t confirm ${count === 1 ? 'it was' : 'they were'} typed.`}
             </span>
           ))}

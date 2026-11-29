@@ -1,12 +1,13 @@
 import type { HistoryStatus } from '../../domain/types';
 import { formatSpoken, type DayGroup } from './historyLoom';
 
-const ORDER: HistoryStatus[] = ['inserted', 'copied', 'failed', 'unverified'];
+const ORDER: HistoryStatus[] = ['inserted', 'pasted', 'copied', 'failed', 'unverified'];
 
 /**
  * The date, how much was said, and the day's key (One Knot, 2026-11-29): each outcome the
- * day has, with its knot and count, in one line. Unverified carries the day's one caution;
- * outcomes the day lacks are left out. The knots and the word "Key" are decoration.
+ * day has, with its knot and count, in one line. Pasted is success, so it says only its
+ * count; Unverified carries the day's one caution; outcomes the day lacks are left out.
+ * The knots and the word "Key" are decoration.
  */
 export function HistoryDayHead({ group }: { group: DayGroup }) {
   const dictations = group.records.length;

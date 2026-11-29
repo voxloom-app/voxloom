@@ -42,7 +42,7 @@
 
 /* Earlier dictations: knots on one thread, hanging under the weft on the open page
    (ui-iter-29, home-page.css). There is no pill: the knot (knots.css) says how the words
-   ended, solid typed, cored ring copied, hollow bead unconfirmed, and the key names each once. */
+   ended, solid typed or pasted, cored ring copied, hollow bead unconfirmed; the key names each. */
 .home .recent-list {
   --knot-size: 12px;
   --spool-time: calc(var(--fs-mono) * 5.6);
