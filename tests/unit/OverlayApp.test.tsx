@@ -52,6 +52,24 @@ describe('OverlayApp', () => {
     expect(hold()).toBeCloseTo(3 / 18);
   });
 
+  it('keeps the processing trail frozen, then shows quiet levels for the next capture', async () => {
+    const { container } = render(<OverlayApp />);
+    await waitFor(() => expect(handlers.has('capture:event')).toBe(true));
+    const quiet = meter();
+    send('overlay:waveform', { waveform: 'speaking' });
+    send('capture:event', { generation: 1, kind: 'capture-started', request_id: 'first' });
+    send('capture:event', { generation: 1, kind: 'capture-level', level: 1, request_id: 'first' });
+    expect(meter()).not.toEqual(quiet);
+    send('overlay:waveform', { waveform: 'processing' });
+    const last = container.querySelector<HTMLElement>('.wave[data-form="tide"] i:last-child')!;
+    expect(last.style.getPropertyValue('--tide-hold')).toBe('1');
+
+    send('capture:event', { generation: 2, kind: 'capture-started', request_id: 'second' });
+    expect(last.style.getPropertyValue('--tide-hold')).toBe('1');
+    send('overlay:waveform', { waveform: 'speaking' });
+    expect(meter()).toEqual(quiet);
+  });
+
   it('shows live session levels, ignores stale sessions and resets for a new hold',
     async () => {
       render(<OverlayApp />);

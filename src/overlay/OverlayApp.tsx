@@ -32,6 +32,8 @@ export function OverlayApp() {
               session = null;
               trail = emptyLevels();
               setLevels(trail);
+            } else if (phase === 'speaking') {
+              setLevels(trail);
             }
           },
         );
