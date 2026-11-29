@@ -42,7 +42,7 @@
   width: 12px;
 }
 .earlier__key [data-status="copied"] i { background: none; box-shadow: inset 0 0 0 2px var(--info); }
-.earlier__key [data-status="unverified"] i { background: none; border: 2px dotted color-mix(in srgb, var(--warn) 45%, var(--mut)); }
+.earlier__key [data-status="unverified"] i { background: none; border: 2px dotted var(--unverified); }
 
 /* The colophon: model, output and writing style at the page's foot, set once and left. */
 .home-colophon {

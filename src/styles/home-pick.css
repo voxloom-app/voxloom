@@ -15,7 +15,7 @@
 /* The knot on the weft beneath (loom-bar.css) takes the same outcome colour as the badge. */
 :is(.pick, .loom-bar) { --pick-tone: var(--ok); }
 :is(.pick, .loom-bar)[data-status="copied"] { --pick-tone: var(--info); }
-:is(.pick, .loom-bar)[data-status="unverified"] { --pick-tone: color-mix(in srgb, var(--warn) 45%, var(--mut)); }
+:is(.pick, .loom-bar)[data-status="unverified"] { --pick-tone: var(--unverified); }
 
 /* .pick__label is .sr-only: the quote marks and the time already say what the words are. */
 

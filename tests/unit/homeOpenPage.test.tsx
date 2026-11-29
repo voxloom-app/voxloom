@@ -95,7 +95,7 @@ describe('Home opens into one page (ui-iter-29)', () => {
     const page = css('home-page.css');
     const rows = css('home.css');
     // The key's dotted knot matches the rows' unverified knot, so one shape means one thing.
-    const dotted = 'border: 2px dotted color-mix(in srgb, var(--warn) 45%, var(--mut));';
+    const dotted = 'border: 2px dotted var(--unverified);';
     expect(page).toContain(`.earlier__key [data-status="unverified"] i { background: none; ${dotted} }`);
     expect(rows).toContain(dotted);
     expect(page).toContain('.earlier__key [data-status="copied"] i { background: none; box-shadow: inset 0 0 0 2px var(--info); }');

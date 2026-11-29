@@ -111,8 +111,8 @@ button.dictate__button:disabled .icon { color: #a9a9b8; }
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand-b) 12%, transparent), 0 0 18px -4px color-mix(in srgb, var(--brand-b) 55%, transparent);
 }
 
-/* ---- By daylight: the capsule stays lit glass on the linen ---- */
-[data-appearance-resolved="light"] .dictate__button { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 8px 16px -8px rgba(70, 56, 30, .55); }
+/* ---- By daylight: the capsule stays lit glass on the frost ---- */
+[data-appearance-resolved="light"] .dictate__button { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 8px 16px -8px rgba(15, 23, 42, .55); }
 
 @media (prefers-reduced-motion: reduce) {
   /* The bars hold their shape and the rim stays lit instead of breathing. */

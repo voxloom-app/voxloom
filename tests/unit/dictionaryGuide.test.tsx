@@ -174,7 +174,7 @@ describe('The list, the guide and the word sheet stay readable (ui-iter-35)', ()
     expect(indexCss).toMatch(/\.term-row__replaces \{[^}]*color: var\(--mut\);/);
     const themes = [
       { block: night, sheetBlock: night, paper: '#121219', ground: ['#17171f', '#0a0a0e'] },
-      { block: day, sheetBlock: lightRoot, paper: '#f4f1ea', ground: ['#e9e4da'] },
+      { block: day, sheetBlock: lightRoot, paper: '#f7f9fb', ground: ['#eef1f5'] },
     ];
     for (const { block, sheetBlock, paper, ground } of themes) {
       const token = (name: string, from = block) => new RegExp(`--${name}: (#[0-9a-f]{6});`).exec(from)![1];

@@ -36,12 +36,12 @@
   width: 100%;
 }
 [data-appearance-resolved="light"] .shortcut-recorder__field {
-  --map-bed: #eceae1;
-  --map-case: #ccc9bc;
-  --map-face: #fbfaf4;
-  --map-bevel: #a5a497;
-  --map-legend: #434941;
-  --map-selected: #3e611e;
+  --map-bed: #eaeef3;
+  --map-case: #c9d1db;
+  --map-face: #fbfcfe;
+  --map-bevel: #a3adba;
+  --map-legend: #3b4450;
+  --map-selected: #376b00;
   --map-print: #ffffff;
 }
 .shortcut-recorder__field:hover { border-color: var(--map-edge); }

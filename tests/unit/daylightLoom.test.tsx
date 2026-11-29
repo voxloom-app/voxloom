@@ -1,8 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const css = (name: string) => readFileSync(join(__dirname, '../../src/styles', name), 'utf8');
+const sheets = readdirSync(join(__dirname, '../../src/styles')).filter((name) => name.endsWith('.css'));
 const daylight = css('daylight.css');
 const pages = css('daylight-pages.css');
 const LIGHT = '[data-appearance-resolved="light"]';
@@ -63,9 +64,9 @@ describe('The loom by daylight (ui-iter-10): Light gets its own material; dark k
     expect(pages).not.toContain('@keyframes');
   });
 
-  it('the frame is linen, and the dark frame still carries the night material', () => {
-    expect(threads).toMatch(/--linen: #f4f1ea;/);
-    expect(threads).toMatch(/--linen-low: #e9e4da;/);
+  it('the frame is plain frost (still --linen), and the dark frame still carries the night material', () => {
+    expect(threads).toMatch(/--linen: #f7f9fb;/);
+    expect(threads).toMatch(/--linen-low: #eef1f5;/);
     expect(threads).toMatch(/--linen-bg: linear-gradient\(180deg, var\(--linen\), var\(--linen-low\) 100vh\)/);
     expect(daylight).toContain(`${LIGHT} :is(.app, .settings-window-root, .setup-window) { background: var(--linen-bg); }`);
     expect(css('stage.css')).toMatch(/linear-gradient\(180deg, #17171f, #0a0a0e\)/);
@@ -112,8 +113,8 @@ describe('The loom by daylight (ui-iter-10): Light gets its own material; dark k
       panel: token('--panel'),
       seg: token('--seg'),
       navon: token('--navon'),
-      // The selected nav's lime tint over the rail's top-corner light.
-      'selected nav': mix('#b6ff3c', mix('#b6ff3c', top, 0.22), 0.34),
+      // The mint selection's deepest stop (opaque, so the rail's top-corner light doesn't show through).
+      'selected nav': /\.rail-settings\[aria-current="page"\] \{ background: linear-gradient\(90deg, (#[0-9a-f]{6}),/.exec(daylight)![1],
     };
 
     it.each(['--fg', '--mut', '--accfg', '--ok', '--info', '--warn', '--err', '--focus'])('%s holds AA text (4.5:1)', (name) => {
@@ -134,5 +135,79 @@ describe('The loom by daylight (ui-iter-10): Light gets its own material; dark k
         for (const bg of [top, low, surfaces['lime voice glow'], surfaces['cyan voice glow'], token('--panel')]) expect(ratio(thread, bg), thread).toBeGreaterThanOrEqual(3);
       }
     });
+  });
+});
+
+describe('Light is Frost & Mint Loom: frost frame, white panels, mint selection, one Unverified tone', () => {
+  const tokens = css('tokens.css');
+  const lightRoot = rules(tokens).find(([sel]) => sel === LIGHT)![1];
+  const darkRoot = rules(tokens).find(([sel]) => sel === ':root')![1];
+  const all = sheets.map((name) => [name, css(name)] as const);
+  const MIX = /color-mix\(\s*in\s+srgb\s*,\s*var\(\s*--(?:warn|mut)\s*\)\s*(?:\d+%)?\s*,\s*var\(\s*--(?:warn|mut)\s*\)\s*(?:\d+%)?\s*\)/g;
+
+  it('lays the frame in frost with white panels, ink text, green accents and darkened statuses', () => {
+    expect(token('--linen', threads)).toBe('#f7f9fb');
+    expect(token('--linen-low', threads)).toBe('#eef1f5');
+    const frost = {
+      '--panel': '#ffffff', '--field': '#ffffff', '--seg': '#e4e8ee', '--segon': '#e2f5e7', '--line': '#dce1e8',
+      '--fg': '#0b0e14', '--mut': '#57606b', '--ctl-line': '#7a828e', '--sel-edge': '#376b00', '--seg-on-fg': '#0f3d1c',
+      '--navon': '#e0efe5', '--mut-on-nav': '#525b66', '--accfg': '#376b00', '--focus': '#376b00',
+      '--ok': '#146629', '--info': '#006673', '--warn': '#8c5100', '--err': '#ad242b',
+      '--tag-bg': '#e4e8ee', '--tag-fg': '#525b66', '--switch-off': '#7a828e', '--unverified': '#6c7480',
+    };
+    for (const [name, value] of Object.entries(frost)) expect(token(name), name).toBe(value);
+    // The window-level Light tokens agree with the frame: one status set, one switch, one Unverified.
+    for (const name of ['--ok', '--info', '--warn', '--err', '--focus', '--fg', '--mut', '--accfg', '--unverified']) expect(token(name, lightRoot), name).toBe(token(name));
+    expect(token('--switch-on', lightRoot)).toBe('#4c8a00');
+    expect(token('--bg', lightRoot)).toBe(token('--linen', threads));
+    expect(token('--side', lightRoot)).toBe(token('--linen-low', threads));
+  });
+
+  it('selects in mint and leaves no warm linen tint in any light rule', () => {
+    expect(daylight).toMatch(/\.nav-button\[aria-current="page"\][^{]*\{ background: linear-gradient\(90deg, #d3efdc, #e8f6ee 78%, rgba\(232, 246, 238, 0\)\); \}/);
+    expect(daylight).toMatch(/radial-gradient\(120% 34% at 0% 0%, color-mix\(in srgb, #7ee8a8 16%, transparent\), transparent 70%\)/);
+    for (const [name, source] of all) {
+      expect(source, name).not.toMatch(/70,\s*56,\s*30|46,\s*38,\s*22|52 44 30|40 34 22|40 30 10/);
+      expect(source, name).not.toMatch(/#(f4f1ea|e9e4da|efebe3|fbfaf7|e3ded3|d8d1c3|807a6d|dfe4c9|f3f0ea|cbc3b3|f7f5f0|fffdf8|fbf8f1|eceae1|ccc9bc|fbfaf4|a5a497|434941|3e611e)\b/);
+    }
+  });
+
+  it('defines --unverified for both themes, wherever --warn or --mut is re-declared', () => {
+    expect(darkRoot).toContain('--unverified: color-mix(in srgb, var(--warn) 45%, var(--mut));');
+    expect(darkRoot).toContain('--unverified-chip: color-mix(in srgb, var(--warn) 60%, var(--mut));');
+    expect(token('--unverified', lightRoot)).toBe('#6c7480');
+    expect(lightRoot).toContain('--unverified-chip: var(--unverified);');
+    // A custom property resolves its var()s where it is declared, so every scope that re-declares
+    // the statuses re-declares the Unverified tones too, from its own values.
+    let scopes = 0;
+    for (const [name, source] of all) {
+      for (const [sel, body] of rules(source)) {
+        if (!/--(warn|mut):/.test(body)) continue;
+        scopes += 1;
+        const light = sel.startsWith(`${LIGHT}`);
+        expect(body, `${name}: ${sel}`).toMatch(light ? /--unverified: #6c7480;/ : /--unverified: color-mix\(in srgb, var\(--warn\) 45%, var\(--mut\)\);/);
+        expect(body, `${name}: ${sel}`).toMatch(light ? /--unverified-chip: var\(--unverified\);/ : /--unverified-chip: color-mix\(in srgb, var\(--warn\) 60%, var\(--mut\)\);/);
+      }
+    }
+    expect(scopes).toBeGreaterThanOrEqual(6);
+  });
+
+  it('paints every Unverified knot, ring and chip outline with the token, not a warn/mut mix', () => {
+    for (const [name, source] of all) {
+      const plain = source.replace(/\/\*[\s\S]*?\*\//g, '');
+      for (const m of plain.matchAll(MIX)) {
+        const declaration = plain.slice(Math.max(plain.lastIndexOf(';', m.index), plain.lastIndexOf('{', m.index)) + 1, m.index).trim();
+        expect(declaration, `${name}: ${m[0]}`).toMatch(/^--unverified(-chip)?:$/);
+      }
+    }
+    const sites: [string, string][] = [
+      ['home-pick.css', ':is(.pick, .loom-bar)[data-status="unverified"] { --pick-tone: var(--unverified); }'],
+      ['home.css', '.home .recent-row[data-status="unverified"]::before { border: 2px dotted var(--unverified);'],
+      ['home-page.css', '.earlier__key [data-status="unverified"] i { background: none; border: 2px dotted var(--unverified); }'],
+      ['history.css', '.ledger-knot[data-status="unverified"] { background: var(--bg); border: 2px dotted var(--unverified); }'],
+      ['recall.css', '.recall__opt[data-status="unverified"] .recall__knot { --tone: var(--unverified);'],
+      ['ui-display.css', 'outline: 1px dotted var(--unverified-chip);'],
+    ];
+    for (const [name, rule] of sites) expect(css(name), name).toContain(rule);
   });
 });

@@ -122,7 +122,9 @@ describe('History says it once (ui-iter-23)', () => {
     const badge = /\.badge--unverified \{([^}]*)\}/.exec(css('ui-display.css'))![1];
     expect(badge).toContain('color: var(--mut);');
     expect(badge).not.toMatch(/background: color-mix\(in srgb, var\(--warn\)/);
-    const quiet = 'color-mix(in srgb, var(--warn) 45%, var(--mut))';
+    // One quiet Unverified tone per theme (tokens.css), not a warning colour.
+    expect(badge).toContain('outline: 1px dotted var(--unverified-chip);');
+    const quiet = 'var(--unverified)';
     expect(css('history.css')).toContain(`.ledger-knot[data-status="unverified"] { background: var(--bg); border: 2px dotted ${quiet};`);
     // Hour marks measure time, never delivery outcomes.
     expect(css('history.css')).not.toMatch(/\.history-hour[^{]*\[data-status/);

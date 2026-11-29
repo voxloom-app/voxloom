@@ -32,6 +32,8 @@
   --info: #3cf0ff;
   --err: #ff8585;
   --focus: var(--brand-a);
+  --unverified: color-mix(in srgb, var(--warn) 45%, var(--mut));
+  --unverified-chip: color-mix(in srgb, var(--warn) 60%, var(--mut));
   --accent: var(--accfg);
   --border: var(--line);
   --danger: var(--err);

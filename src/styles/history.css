@@ -36,7 +36,7 @@
 .ledger-knot { background: var(--ok); border-radius: 50%; display: inline-block; flex: none; height: 10px; width: 10px; }
 .ledger-knot[data-status="copied"] { background: var(--bg); border: 2px solid var(--info); }
 .ledger-knot[data-status="failed"] { background: var(--bg); border: 2px dashed var(--err); border-radius: 2px; }
-.ledger-knot[data-status="unverified"] { background: var(--bg); border: 2px dotted color-mix(in srgb, var(--warn) 45%, var(--mut)); }
+.ledger-knot[data-status="unverified"] { background: var(--bg); border: 2px dotted var(--unverified); }
 
 .history-day .history-list { gap: 0; padding-top: var(--s-4); }
 .history-row.recent-row {

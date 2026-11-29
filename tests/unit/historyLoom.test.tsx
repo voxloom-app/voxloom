@@ -73,7 +73,7 @@ describe('History masthead', () => {
       const source = readFileSync(`src/styles/${sheet}`, 'utf8');
       const token = (name: string) => new RegExp(`--${name}: (#[0-9a-f]{6});`).exec(source)![1];
       // Peak stage glows from the previous masthead test, plus resting and hover surfaces.
-      const peak = sheet === 'stage.css' ? ['#344124', '#1d3a43'] : ['#e9e4da', '#daecab', '#bce7e4'];
+      const peak = sheet === 'stage.css' ? ['#344124', '#1d3a43'] : ['#eef1f5', '#e3f4d0', '#caf1f7'];
       for (const surface of [token('panel'), token('field'), ...peak]) {
         for (const name of ['fg', 'mut', 'info']) {
           const [dark, light] = [lum(surface), lum(token(name))].sort((a, b) => a - b);

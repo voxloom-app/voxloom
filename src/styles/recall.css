@@ -80,7 +80,7 @@
 .recall__opt[aria-selected="true"] { background: color-mix(in srgb, var(--brand-a) 10%, transparent); box-shadow: inset 3px 0 0 var(--sel-edge); }
 .recall__knot { --tone: var(--ok); background: var(--tone); border-radius: 50%; height: 7px; width: 7px; }
 .recall__opt[data-status="copied"] .recall__knot { --tone: var(--info); }
-.recall__opt[data-status="unverified"] .recall__knot { --tone: color-mix(in srgb, var(--warn) 45%, var(--mut)); background: none; border: 1.5px dotted var(--tone); }
+.recall__opt[data-status="unverified"] .recall__knot { --tone: var(--unverified); background: none; border: 1.5px dotted var(--tone); }
 .recall__opt[data-status="failed"] .recall__knot { --tone: var(--err); }
 .recall__words { color: var(--fg); font-family: var(--font-words); font-size: var(--fs-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .recall__sheet mark { background: color-mix(in srgb, var(--brand-a) 10%, transparent); color: var(--accfg); text-decoration: underline; text-underline-offset: 2px; }
@@ -130,11 +130,11 @@
 .history-row[data-recalled] { animation: recall-land 2.2s ease-out both; }
 @keyframes recall-land { from { background-color: color-mix(in srgb, var(--brand-a) 24%, transparent); } }
 
-[data-appearance-resolved="light"] .recall__scrim { background: rgba(46, 38, 22, .24); }
+[data-appearance-resolved="light"] .recall__scrim { background: rgba(15, 23, 42, .24); }
 [data-appearance-resolved="light"] .recall__sheet {
   --recall-cloth: #ffffff;
-  --recall-thread: rgba(70, 56, 30, .17);
-  box-shadow: 0 22px 58px -18px rgba(70, 56, 30, .5);
+  --recall-thread: rgba(15, 23, 42, .17);
+  box-shadow: 0 22px 58px -18px rgba(15, 23, 42, .5);
 }
 @media (max-width: 940px) {
   .recall__sheet[data-spread] { grid-template-columns: minmax(0, 1fr); max-width: 540px; }
