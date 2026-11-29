@@ -4,6 +4,7 @@ export type BadgeStatus = HistoryStatus | 'missing' | 'downloading' | 'available
 
 export const statusLabels: Record<BadgeStatus, string> = {
   inserted: 'Inserted',
+  pasted: 'Pasted',
   copied: 'Copied',
   failed: 'Failed',
   unverified: 'Unverified',

@@ -14,8 +14,8 @@ type Props = {
   onRead: (id: string, opener: HTMLButtonElement) => void;
 };
 
-/** Failed runs never reach Home's list (pickWords.ts), so three outcomes are enough. */
-const LABELS: Partial<Record<HistoryStatus, string>> = { copied: 'Copied', inserted: 'Inserted', unverified: 'Unverified' };
+/** Failed runs never reach Home's list (pickWords.ts), so four outcomes are enough. */
+const LABELS: Partial<Record<HistoryStatus, string>> = { copied: 'Copied', inserted: 'Inserted', pasted: 'Pasted', unverified: 'Unverified' };
 
 /**
  * The dictations woven before the last pick, hanging under the stage's weft on the open

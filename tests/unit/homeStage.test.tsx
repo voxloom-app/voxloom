@@ -115,7 +115,7 @@ describe('Home voice stage', () => {
     // The newest dictation is the stage's last pick; the spool holds the four before it.
     const rows = [...document.querySelectorAll('.home .recent-row')];
     expect(rows).toHaveLength(4);
-    const names = { copied: 'Copied', inserted: 'Inserted', unverified: 'Unverified' } as Record<string, string>;
+    const names = { copied: 'Copied', inserted: 'Inserted', pasted: 'Pasted', unverified: 'Unverified' } as Record<string, string>;
     for (const row of rows) {
       // ui-iter-29: no pill; the knot's shape shows the status and the row still names it.
       expect(row.querySelector('.badge')).toBeNull();

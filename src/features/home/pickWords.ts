@@ -20,8 +20,9 @@ export function pickMeasure(text: string): PickMeasure {
   return length <= 200 ? 'medium' : 'long';
 }
 
-/** Home's knot key lists the knots that need a word first: unconfirmed, then on the clipboard, then typed. */
-const KEY_ORDER: HistoryStatus[] = ['unverified', 'copied', 'inserted'];
+/** Home's knot key lists the knots that need a word first: unconfirmed, then on the clipboard,
+ * then pasted (⌘V, not read back), then typed. */
+const KEY_ORDER: HistoryStatus[] = ['unverified', 'copied', 'pasted', 'inserted'];
 
 /** How many of the listed dictations ended each way, in key order (only statuses that appear). */
 export function knotKey(records: readonly DictationRecord[]): { count: number; status: HistoryStatus }[] {

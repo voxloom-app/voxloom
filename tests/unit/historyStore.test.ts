@@ -33,7 +33,7 @@ describe('parseHistoryJson', () => {
   it('round-trips optional BUS-23 rawText and rejects a non-string rawText', () => {
     const row = sample({ rawText: '[Music] hello' });
     const parsed = parseHistoryJson(serializeHistoryFile([row]));
-    expect(parsed).toEqual({ file: { records: [row], version: 2 }, ok: true, sourceVersion: 2 });
+    expect(parsed).toEqual({ file: { records: [row], version: 3 }, ok: true, sourceVersion: 3 });
 
     const bad = JSON.stringify({ records: [{ ...sample(), rawText: 5 }], version: 1 });
     const badParsed = parseHistoryJson(bad);
@@ -42,7 +42,7 @@ describe('parseHistoryJson', () => {
 
   it('round-trips the may-have-inserted flag on Unverified rows (Review #44)', () => {
     const row = sample({ mayHaveInserted: { copied: true }, status: 'unverified' });
-    expect(parseHistoryJson(serializeHistoryFile([row]))).toEqual({ file: { records: [row], version: 2 }, ok: true, sourceVersion: 2 });
+    expect(parseHistoryJson(serializeHistoryFile([row]))).toEqual({ file: { records: [row], version: 3 }, ok: true, sourceVersion: 3 });
   });
 
   it('applies transcript retention to rows carrying rawText', () => {
@@ -53,7 +53,7 @@ describe('parseHistoryJson', () => {
   it('preserves unverified delivery rather than claiming insertion or dropping recovery text', () => {
     const row = sample({ status: 'unverified' });
     const parsed = parseHistoryJson(serializeHistoryFile([row]));
-    expect(parsed).toEqual({ file: { records: [row], version: 2 }, ok: true, sourceVersion: 2 });
+    expect(parsed).toEqual({ file: { records: [row], version: 3 }, ok: true, sourceVersion: 3 });
   });
 
   it('accepts a valid v2 document', () => {
@@ -94,7 +94,7 @@ describe('parseHistoryJson', () => {
     const cleanup = metadata && typeof metadata === 'object' && !Array.isArray(metadata)
       ? { ...valid, ...metadata } : metadata;
     const row = { ...sample(), rawText: 'original words', text: 'Final words.', cleanup };
-    const io = createMemoryHistoryIo(JSON.stringify({ version: 2, records: [row] }));
+    const io = createMemoryHistoryIo(JSON.stringify({ version: 3, records: [row] }));
     const store = createHistoryStore(io);
     const loaded = await store.load('forever', 1);
     expect(loaded.ok).toBe(true);
@@ -178,7 +178,7 @@ describe('createHistoryStore', () => {
       ok: true,
       records: rows.map((row) => ({ ...row, rawText: row.text })),
     });
-    expect(io.snapshot()).toContain('"version": 2');
+    expect(io.snapshot()).toContain('"version": 3');
   });
 
   it('delete path: save without a row removes it from disk', async () => {

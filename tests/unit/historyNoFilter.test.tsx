@@ -43,7 +43,7 @@ describe('History has no status filter (One Knot, 2026-11-29)', () => {
     expect(document.querySelector('.history-tools, .history-filter, .history-filter__count')).toBeNull();
     expect(rows()).toHaveLength(ALL);
     // Every outcome is on the page at once.
-    expect(new Set(rows().map((row) => row.dataset.status))).toEqual(new Set(['inserted', 'copied', 'failed']));
+    expect(new Set(rows().map((row) => row.dataset.status))).toEqual(new Set(['inserted', 'pasted', 'copied', 'failed']));
   });
 
   it('keeps the search, and its empty state only points back at the search', async () => {

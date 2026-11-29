@@ -154,9 +154,9 @@ describe('Home (UI PR 3)', () => {
     // ui-iter-29: no pill per row; each row keeps its status for screen readers.
     rows.forEach((row) => {
       expect(row.querySelector('.badge')).toBeNull();
-      expect(row.querySelector('.sr-only')?.textContent).toMatch(/^(Inserted|Copied|Unverified)$/);
+      expect(row.querySelector('.sr-only')?.textContent).toMatch(/^(Inserted|Pasted|Copied|Unverified)$/);
     });
-    expect(document.querySelector('.earlier__key')).toHaveTextContent('2 copied2 inserted');
+    expect(document.querySelector('.earlier__key')).toHaveTextContent('2 copied1 pasted1 inserted');
   });
 
   it('keeps the writing style caption ahead of its control', () => {
