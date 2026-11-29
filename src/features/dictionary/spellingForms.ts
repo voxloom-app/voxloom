@@ -1,4 +1,4 @@
-import { replaceDictionaryTerms } from '../../services/dictionary/replace';
+import { prepareDictionaryReplacement } from '../../services/dictionary/replace';
 
 /**
  * What the Dictionary page shows about each word: the forms a row "replaces"
@@ -30,13 +30,17 @@ function candidateForms(term: string): string[] {
  * (or anything over 40 characters) get none.
  */
 export function restoredForms(term: string, words: readonly string[]): string[] {
+  return restoredFormsWith(term, prepareDictionaryReplacement(words));
+}
+
+function restoredFormsWith(term: string, replace: (text: string) => string): string[] {
   if (term.length > MAX_TERM) return [];
   const seen = new Set<string>([term]);
   const forms: string[] = [];
   for (const form of candidateForms(term)) {
     if (seen.has(form)) continue;
     seen.add(form);
-    if (replaceDictionaryTerms(form, words) === term) forms.push(form);
+    if (replace(form) === term) forms.push(form);
     if (forms.length === MAX_FORMS) break;
   }
   return forms;
@@ -44,5 +48,6 @@ export function restoredForms(term: string, words: readonly string[]): string[] 
 
 /** Restored forms for every saved spelling, keyed by the spelling. */
 export function formsByWord(words: readonly string[]): Map<string, string[]> {
-  return new Map(words.map((word) => [word, restoredForms(word, words)]));
+  const replace = prepareDictionaryReplacement(words);
+  return new Map(words.map((word) => [word, restoredFormsWith(word, replace)]));
 }

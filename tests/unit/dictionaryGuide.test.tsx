@@ -59,6 +59,32 @@ describe('restored forms (ui-iter-05; shown as "replaces" on each row since ui-i
     expect(restoredForms('A'.repeat(41), ['A'.repeat(41)])).toEqual([]);
   });
 
+  it('does not repeatedly scan all 2,000 saved terms to build the row previews', () => {
+    const terms = Array.from({ length: 2_000 }, (_, index) => `SyntheticTerm${index}`);
+    let reads = 0;
+    const observed = new Proxy(terms, {
+      get(target, key, receiver) {
+        if (typeof key === 'string' && /^\d+$/.test(key) && ++reads > 3 * terms.length) {
+          throw new Error('Preview generation rescanned the dictionary');
+        }
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const forms = formsByWord(observed);
+    expect(forms.size).toBe(terms.length);
+    expect(forms.get('SyntheticTerm1999')).toEqual(['synthetic term1999', 'syntheticterm1999', 'synthetic-term1999']);
+  });
+
+  it('keeps the same shown forms and respects competing saved spellings', () => {
+    expect([...formsByWord(['TanStack Query', 'JSON', 'FooBar', 'Foo Bar', 'async'])]).toEqual([
+      ['TanStack Query', ['tan stack query', 'tanstack query', 'tan-stack query']],
+      ['JSON', ['json']],
+      ['FooBar', ['foo bar', 'foobar', 'foo-bar']],
+      ['Foo Bar', []],
+      ['async', []],
+    ]);
+  });
+
   it('never shows a form the dictation path would not restore', () => {
     const forms = formsByWord(vocabulary);
     for (const [word, list] of forms) {

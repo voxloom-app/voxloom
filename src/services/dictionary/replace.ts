@@ -110,16 +110,24 @@ export function replaceDictionaryTerms(
   text: string,
   words: readonly string[],
 ): string {
+  return prepareDictionaryReplacement(words)(text);
+}
+
+/** Prepare once when testing many passages against the same dictionary. */
+export function prepareDictionaryReplacement(words: readonly string[]): (text: string) => string {
   const entries = usableEntries(words);
-  if (entries.length === 0 || !text) return text;
+  if (entries.length === 0) return (text) => text;
   const byKey = new Map(entries.map((entry) => [entry.key, entry.text]));
   const matcher = matcherFor(entries);
-  const normalized = text.normalize('NFC');
-  let current = normalized;
-  for (let pass = 0; pass <= MAX_PASSES; pass += 1) {
-    const next = joinSplitWords(replaceOnce(current, matcher, byKey), byKey);
-    if (next === current) return current === normalized ? text : current;
-    current = next;
-  }
-  return text;
+  return (text) => {
+    if (!text) return text;
+    const normalized = text.normalize('NFC');
+    let current = normalized;
+    for (let pass = 0; pass <= MAX_PASSES; pass += 1) {
+      const next = joinSplitWords(replaceOnce(current, matcher, byKey), byKey);
+      if (next === current) return current === normalized ? text : current;
+      current = next;
+    }
+    return text;
+  };
 }
