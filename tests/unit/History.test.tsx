@@ -1,11 +1,11 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { History } from '../../src/features/history/History';
 import { isTauriEnv } from '../../src/services/capture/captureService';
 import { renderWithApp } from './testUtils';
 
 describe('History', () => {
-  it('filters records and offers Retry only before expiry', async () => {
+  it('offers Retry on the failed row only before expiry', async () => {
     vi.useFakeTimers();
     let now = 1_800_000_000_000;
     renderWithApp(<History onToast={vi.fn()} />, () => now);
@@ -14,8 +14,7 @@ describe('History', () => {
     })).toBeInTheDocument();
     expect(screen.getByText(/Temporary recovery buffer · expires/))
       .toBeInTheDocument();
-    fireEvent.click(screen.getByRole('radio', { name: /^Failed \d+$/ }));
-    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(screen.getAllByRole('article').filter((row) => row.dataset.status === 'failed')).toHaveLength(1);
     now += 11 * 60_000;
     act(() => vi.advanceTimersByTime(1_000));
     expect(screen.queryByRole('button', {
@@ -35,8 +34,8 @@ describe('History', () => {
         .not.toBeInTheDocument();
       expect(screen.queryByText(/Temporary recovery buffer/))
         .not.toBeInTheDocument();
-      fireEvent.click(screen.getByRole('radio', { name: /^Failed \d+$/ }));
-      fireEvent.click(screen.getByRole('button', { name: 'Copy transcript' }));
+      const failed = screen.getAllByRole('article').find((row) => row.dataset.status === 'failed')!;
+      fireEvent.click(within(failed).getByRole('button', { name: 'Copy transcript' }));
       await waitFor(() => expect(toast).toHaveBeenCalledWith('Copied to clipboard'));
     } finally {
       vi.mocked(isTauriEnv).mockReturnValue(false);

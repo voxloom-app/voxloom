@@ -1,7 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { act, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { useApp } from '../../src/app/AppContext';
 import { unverifiedDay } from '../../src/dev/ScenarioPanel';
@@ -46,30 +45,6 @@ describe('History says it once (ui-iter-23)', () => {
       expect(row.querySelector('.ledger-knot')).toHaveAttribute('data-status', 'unverified');
       expect(row.querySelector('.badge')).toBeNull();
     }
-  });
-
-  it('keys the outcomes once, on the status filter, with the same shapes as its time margin (ui-iter-39)', async () => {
-    const user = userEvent.setup();
-    renderWithApp(<History onToast={vi.fn()} />, NOON);
-    const filter = screen.getByRole('radiogroup', { name: 'History status' });
-    expect(within(filter).getByRole('radio', { name: 'All 6' })).toHaveAttribute('aria-checked', 'true');
-    for (const [status, count] of [['inserted', 3], ['copied', 2], ['failed', 1], ['unverified', 0]] as const) {
-      const label = `${status[0].toUpperCase()}${status.slice(1)}`;
-      const radio = within(filter).getByRole('radio', { name: `${label} ${count}` });
-      expect(radio.querySelector(`.ledger-knot[data-status="${status}"]`)).toHaveAttribute('aria-hidden', 'true');
-      expect(document.querySelectorAll(`.ledger-stamp .ledger-knot[data-status="${status}"]`)).toHaveLength(count);
-    }
-    // No per-day key or "Run details" line repeats them.
-    expect(document.querySelector('.ledger-key')).toBeNull();
-    expect(screen.queryByText(/Run details/i)).toBeNull();
-    // Counts follow the search, not the status you picked, so every chip says what it would show.
-    await user.click(within(filter).getByRole('radio', { name: 'Copied 2' }));
-    expect(screen.getAllByRole('article')).toHaveLength(2);
-    expect(within(filter).getByRole('radio', { name: 'Inserted 3' })).toHaveAttribute('aria-checked', 'false');
-    await user.type(screen.getByRole('searchbox', { name: 'Search history' }), 'pnpm');
-    expect(within(filter).getByRole('radio', { name: 'All 1' })).toBeInTheDocument();
-    expect(within(filter).getByRole('radio', { name: 'Copied 1' })).toHaveAttribute('aria-checked', 'true');
-    expect(within(filter).getByRole('radio', { name: 'Inserted 0' })).toBeInTheDocument();
   });
 
   it('uses the singular for a lone unverified dictation', () => {

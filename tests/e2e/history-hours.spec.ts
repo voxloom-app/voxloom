@@ -27,9 +27,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     const rows = page.locator('.history-row[data-status="unverified"]');
     await expect(rows).toHaveCount(38);
     await expect(page.getByText(/Couldn’t confirm they were typed/)).toHaveCount(1);
-    const filter = page.getByRole('radiogroup', { name: 'History status' });
-    await expect(filter.getByRole('radio', { name: 'Unverified 38' })).toBeVisible();
-    // The first words sit near the top of the window, under one line of tools.
+    // No status filter above the list (One Knot): the first words sit near the top of the window.
+    await expect(page.locator('section.history').getByRole('radiogroup')).toHaveCount(0);
     const first = rows.first();
     await expect(first).toBeInViewport({ ratio: 1 });
     expect((await first.boundingBox())!.y).toBeLessThan(wide ? 300 : 420);

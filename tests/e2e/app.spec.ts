@@ -264,20 +264,18 @@ test('mock scenarios cover retry cancellation and expiry', async ({ page }) => {
   await page.getByRole('button', { name: 'Processing' }).click();
   await page.getByRole('button', { name: 'Complete error' }).click();
   await page.getByRole('button', { name: 'History' }).click();
-  await page.getByRole('radiogroup', { name: 'History status' })
-    .getByRole('radio', { name: 'Failed' }).click();
-  await expect(page.getByText(/Temporary recovery buffer · expires/).first())
+  // No status filter (One Knot): every outcome is on the page, so find the failed row itself.
+  await expect(page.locator('section.history').getByRole('radiogroup')).toHaveCount(0);
+  const failed = page.locator('.history-row[data-status="failed"]').first();
+  await expect(failed.getByText(/Temporary recovery buffer · expires/))
     .toBeVisible();
-  await page.getByRole('article').first().hover();
-  await page.getByRole('button', { name: 'Retry transcription' }).first()
-    .click();
+  await failed.hover();
+  await failed.getByRole('button', { name: 'Retry transcription' }).click();
   await page.getByRole('button', { name: 'Cancel' }).click();
   await page.getByRole('button', { name: 'Expire recovery buffers' }).click();
   await page.getByRole('button', { name: 'History' }).click();
-  await page.getByRole('radiogroup', { name: 'History status' })
-    .getByRole('radio', { name: 'Failed' }).click();
-  await expect(page.getByText('Temporary recovery buffer expired').first())
-    .toBeVisible();
+  await expect(page.locator('.history-row[data-status="failed"]').first()
+    .getByText('Temporary recovery buffer expired')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Retry transcription' }))
     .toHaveCount(0);
 });
@@ -290,9 +288,7 @@ test('History retry cannot interrupt an active listening run', async (
   await openDevPanel(page);
   await page.getByRole('button', { name: 'Listening · silent' }).click();
   await page.getByRole('button', { name: 'History' }).click();
-  await page.getByRole('radiogroup', { name: 'History status' })
-    .getByRole('radio', { name: 'Failed' }).click();
-  const failed = page.getByRole('article').first();
+  const failed = page.locator('.history-row[data-status="failed"]').first();
   await failed.hover();
   await expect(page.getByRole('button', { name: 'Retry transcription' }))
     .toBeDisabled();

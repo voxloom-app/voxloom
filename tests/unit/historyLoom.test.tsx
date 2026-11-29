@@ -62,10 +62,9 @@ describe('History masthead', () => {
     expect(screen.getByText('No dictations yet')).toBeInTheDocument();
   });
 
-  it('keeps hour marks, filter counts and knots legible on the graphite and linen materials', () => {
+  it('keeps hour marks and knots legible on the graphite and linen materials', () => {
     const css = readFileSync('src/styles/history.css', 'utf8');
     expect(css).toMatch(/\.history-hour > span \{[^}]*background: var\(--bg\);[^}]*color: var\(--fg\);/);
-    expect(readFileSync('src/styles/history-stage.css', 'utf8')).toMatch(/\.history-filter__count \{ color: var\(--mut\);/);
     expect(css).not.toContain('animation:'); // static data, even with motion enabled
     const lin = (c: number) => { const v = c / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
     const lum = (hex: string) => [1, 3, 5].reduce((sum, i, n) => sum + [0.2126, 0.7152, 0.0722][n] * lin(parseInt(hex.slice(i, i + 2), 16)), 0);

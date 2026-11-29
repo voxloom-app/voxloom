@@ -23,7 +23,7 @@ function setup() {
 
 /** ui-iter-39 replaced the time cards above the list (ui-iter-28) with hour marks in its margin. */
 describe('History hour marks', () => {
-  it('marks where the hour turns, in the rows’ own order, and follows the filter and search', () => {
+  it('marks where the hour turns, in the rows’ own order, and follows the search', () => {
     setup();
     expect(screen.queryByRole('navigation', { name: 'Time index' })).toBeNull();
     expect(marks()).toEqual(['1 PM', '12 PM']);
@@ -35,8 +35,6 @@ describe('History hour marks', () => {
     // Plain text between rows, not headings: the h1 > h2 > h3 outline is unchanged.
     expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(6);
     expect(screen.queryByRole('heading', { name: '1 PM' })).toBeNull();
-    fireEvent.click(screen.getByRole('radio', { name: /^Copied \d+$/ }));
-    expect(marks()).toEqual(['1 PM', '12 PM']);
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search history' }), { target: { value: 'pnpm' } });
     // One hour needs no mark.
     expect(screen.getAllByRole('article')).toHaveLength(1);

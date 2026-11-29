@@ -1,7 +1,6 @@
-import { useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useRef, type KeyboardEvent } from 'react';
 
-/** A label can carry quiet extras (a knot, a count); its text is the radio's name. */
-export type SegmentOption<T extends string> = { value: T; label: ReactNode };
+export type SegmentOption<T extends string> = { value: T; label: string };
 
 type Props<T extends string> = {
   label: string;

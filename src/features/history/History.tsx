@@ -3,9 +3,8 @@ import { useApp } from '../../app/AppContext';
 import { canStartDictation } from '../../app/state';
 import { EmptyState } from '../../components/EmptyState';
 import { SearchField } from '../../components/SearchField';
-import { SegmentedControl } from '../../components/SegmentedControl';
 import { canRetry } from '../../domain/records';
-import type { DictationRecord, HistoryStatus, Settings } from '../../domain/types';
+import type { DictationRecord, Settings } from '../../domain/types';
 import { isTauriEnv } from '../../services/capture/captureService';
 import { SettingsStopLink } from '../settings/SettingsStopLink';
 import { hourRuns } from './hourRuns';
@@ -17,51 +16,23 @@ interface HistoryProps {
   onToast: (message: string) => void;
 }
 
-type Filter = HistoryStatus | 'all';
-
-const filters: { value: Filter; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'inserted', label: 'Inserted' },
-  { value: 'copied', label: 'Copied' },
-  { value: 'failed', label: 'Failed' },
-  { value: 'unverified', label: 'Unverified' },
-];
-
-/** The filter is also the key: each outcome shows its margin knot and how many match
- * the search, so the knots are explained once, at the top, instead of per day. */
-function filterOptions(records: DictationRecord[]) {
-  const counts: Record<Filter, number> = { all: records.length, copied: 0, failed: 0, inserted: 0, unverified: 0 };
-  for (const record of records) counts[record.status]++;
-  return filters.map(({ value, label }) => ({
-    value,
-    label: (
-      <>
-        {value !== 'all' && <i aria-hidden="true" className="ledger-knot" data-status={value} />}
-        <span>{label}</span>{' '}
-        <b className="history-filter__count" data-none={counts[value] === 0 || undefined}>{counts[value]}</b>
-      </>
-    ),
-  }));
-}
-
 const retentionCopy: Record<Settings['transcriptRetention'], string> = {
   '30-days': 'Kept for 30 days',
   forever: 'Kept until you delete them',
   off: 'Transcript retention is off',
 };
 
-/** History opens on the words (ui-iter-39): one header line with the search, one filter
- * that doubles as the knot key, then each day's words on one thread with their hours in
- * the time margin. Each day states its unverified caution once instead of on every row. */
+/** History opens on the words (ui-iter-39): one header line with the search, then each
+ * day's words on one thread with their hours in the time margin. There is no status
+ * filter: every outcome stays on the page, and each day says its unverified caution once
+ * instead of on every row. Search is the only way to narrow the list. */
 export function History({ onToast }: HistoryProps) {
   const { clipboard, dictation, history, now, state } = useApp();
   const isNative = isTauriEnv();
   const [currentTime, setCurrentTime] = useState(now);
   const [query, setQuery] = useState('');
-  const [status, setStatus] = useState<Filter>('all');
   const sorted = [...state.records].sort((a, b) => b.createdAt - a.createdAt);
-  const found = sorted.filter((record) => record.text.toLowerCase().includes(query.toLowerCase()));
-  const records = found.filter((record) => status === 'all' || record.status === status);
+  const records = sorted.filter((record) => record.text.toLowerCase().includes(query.toLowerCase()));
   const groups = groupByDay(records, currentTime);
 
   useEffect(() => {
@@ -103,11 +74,6 @@ export function History({ onToast }: HistoryProps) {
         <SearchField label="Search history" onChange={setQuery} placeholder="Search transcripts" value={query} />
       </header>
       <div className="page-body">
-        <div className="history-tools">
-          <div className="history-filter">
-            <SegmentedControl label="History status" onChange={setStatus} options={filterOptions(found)} size="sm" value={status} />
-          </div>
-        </div>
         <div className="history-timeline">
           {groups.map((group) => (
             <div className="history-day" key={group.key}>
@@ -140,8 +106,8 @@ export function History({ onToast }: HistoryProps) {
             </EmptyState>
           )}
           {state.records.length > 0 && !records.length && (
-            <EmptyState icon="search" title="No history matches these filters">
-              Clear the search or choose All.
+            <EmptyState icon="search" title="No history matches this search">
+              Clear the search to see every dictation.
             </EmptyState>
           )}
         </div>

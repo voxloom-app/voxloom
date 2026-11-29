@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { History } from '../../src/features/history/History';
 import { createRecords } from '../../src/domain/fixtures';
-import type { HistoryStatus } from '../../src/domain/types';
 import { isTauriEnv } from '../../src/services/capture/captureService';
 import { renderWithApp } from './testUtils';
 
@@ -12,14 +11,13 @@ const initialRecords = createRecords(0);
 afterEach(() => vi.mocked(isTauriEnv).mockReturnValue(false));
 
 const rows = () => screen.queryAllByRole('article');
-const statuses: HistoryStatus[] = ['inserted', 'copied', 'failed', 'unverified'];
 
 describe('History empty states (UI PR 4)', () => {
   it('shows "No dictations yet" when there is no history at all, not the no-match state', () => {
     renderWithApp(<History onToast={vi.fn()} />);
     for (const button of screen.getAllByRole('button', { name: 'Delete transcript' })) fireEvent.click(button);
     expect(screen.getByText('No dictations yet')).toBeInTheDocument();
-    expect(screen.queryByText('No history matches these filters')).not.toBeInTheDocument();
+    expect(screen.queryByText('No history matches this search')).not.toBeInTheDocument();
   });
 
   it('names the real Settings section in the retention line', () => {
@@ -28,35 +26,14 @@ describe('History empty states (UI PR 4)', () => {
   });
 });
 
-describe('History segmented filter (UI PR 4)', () => {
-  it('shows exactly the records the old select showed for each status', () => {
+describe('History rows name their status (UI PR 4)', () => {
+  it('shows every outcome at once, each named on its time button', () => {
     renderWithApp(<History onToast={vi.fn()} />);
     expect(rows()).toHaveLength(initialRecords.length);
-    for (const status of statuses) {
-      fireEvent.click(screen.getByRole('radio', { name: new RegExp(`^${status[0].toUpperCase()}${status.slice(1)} \\d+$`) }));
-      const expected = initialRecords.filter((r) => r.status === status).length;
-      expect(rows(), status).toHaveLength(expected);
-      rows().forEach((row) => expect(within(row).getByRole('button', { name: /^Recording details/ }))
-        .toHaveAccessibleName(new RegExp(`${status}$`, 'i')));
+    for (const row of rows()) {
+      expect(within(row).getByRole('button', { name: /^Recording details/ }))
+        .toHaveAccessibleName(new RegExp(`${row.dataset.status}$`, 'i'));
     }
-    fireEvent.click(screen.getByRole('radio', { name: /^All \d+$/ }));
-    expect(rows()).toHaveLength(initialRecords.length);
-  });
-
-  it('combines with search, shows the empty state and is keyboard-operable', async () => {
-    const user = userEvent.setup();
-    renderWithApp(<History onToast={vi.fn()} />);
-    await user.type(screen.getByRole('searchbox', { name: 'Search history' }), 'zzz-no-match');
-    expect(rows()).toHaveLength(0);
-    expect(screen.getByText('No history matches these filters')).toBeInTheDocument();
-    expect(screen.getByText('Clear the search or choose All.')).toBeInTheDocument();
-    expect(screen.queryByText('No dictations yet')).not.toBeInTheDocument();
-    await user.keyboard('{Escape}');
-    expect(rows()).toHaveLength(initialRecords.length);
-    screen.getByRole('radio', { name: /^All \d+$/ }).focus();
-    await user.keyboard('{ArrowRight}');
-    expect(screen.getByRole('radio', { name: /^Inserted \d+$/ })).toHaveAttribute('aria-checked', 'true');
-    expect(rows()).toHaveLength(initialRecords.filter((r) => r.status === 'inserted').length);
   });
 
   it('keeps the failure note on the page and its badge in the recording slip; Retry only in the browser', () => {
@@ -64,8 +41,7 @@ describe('History segmented filter (UI PR 4)', () => {
     renderWithApp(<History onToast={vi.fn()} />);
     // Said once, on the failed row that needs it, not in the masthead too (ui-iter-39).
     expect(screen.queryByText(/Audio isn’t saved/)).toBeNull();
-    fireEvent.click(screen.getByRole('radio', { name: /^Failed \d+$/ }));
-    const row = rows()[0];
+    const row = rows().find((article) => article.dataset.status === 'failed')!;
     fireEvent.click(within(row).getByRole('button', { name: /Recording details.*Failed/ }));
     expect(within(row).getByText('Failed')).toHaveClass('badge');
     expect(within(row).getByText(/No audio retry available/)).toBeInTheDocument();

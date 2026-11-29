@@ -3,8 +3,6 @@
 .page-head h1 { font-size: var(--fs-page); font-weight: 850; letter-spacing: -.03em; margin-bottom: 4px; }
 .page-head p { color: var(--mut); margin: 0; max-width: 640px; }
 
-.history-tools { align-items: center; display: flex; flex-wrap: wrap; gap: var(--s-6); margin-bottom: var(--s-4); }
-
 /* The day's words on one thread (ui-iter-39), as on Home: the time margin holds each stamp
    with its knot on the thread, and a mark where the hour turns. No boxes or rules between
    rows; a row's tools show on hover or focus. Technical notes stay behind the stamp. */
