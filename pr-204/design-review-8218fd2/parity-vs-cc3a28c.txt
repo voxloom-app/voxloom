@@ -1,0 +1,40 @@
+r8218-1120-dark-2x-page-pasted.png	None
+r8218-1120-dark-2x-tools-all.png	None
+r8218-1120-dark-2x-tools-pasted-focus.png	None
+r8218-1120-dark-2x-tools-pasted.png	None
+r8218-1120-light-2x-page-pasted.png	None
+r8218-1120-light-2x-tools-all.png	None
+r8218-1120-light-2x-tools-pasted-focus.png	None
+r8218-1120-light-2x-tools-pasted.png	None
+r8218-640-dark-2x-page-pasted.png	None
+r8218-640-dark-2x-tools-all.png	None
+r8218-640-dark-2x-tools-pasted-focus.png	None
+r8218-640-dark-2x-tools-pasted.png	None
+r8218-640-large-dark-2x-page-pasted.png	None
+r8218-640-large-dark-2x-tools-all.png	None
+r8218-640-large-dark-2x-tools-pasted-focus.png	None
+r8218-640-large-dark-2x-tools-pasted.png	None
+r8218-640-large-light-2x-page-pasted.png	None
+r8218-640-large-light-2x-tools-all.png	None
+r8218-640-large-light-2x-tools-pasted-focus.png	None
+r8218-640-large-light-2x-tools-pasted.png	None
+r8218-640-light-2x-page-pasted.png	None
+r8218-640-light-2x-tools-all.png	None
+r8218-640-light-2x-tools-pasted-focus.png	None
+r8218-640-light-2x-tools-pasted.png	None
+r8218-forced-560-large-dark-2x-page-pasted.png	SIZE (1120, 1520) vs (1244, 1520)
+r8218-forced-560-large-dark-2x-tools-all.png	(16, 366, 712, 600)
+r8218-forced-560-large-dark-2x-tools-pasted-focus.png	(16, 366, 712, 600)
+r8218-forced-560-large-dark-2x-tools-pasted.png	(16, 366, 712, 600)
+r8218-forced-560-large-light-2x-page-pasted.png	SIZE (1120, 1520) vs (1244, 1520)
+r8218-forced-560-large-light-2x-tools-all.png	(16, 366, 712, 600)
+r8218-forced-560-large-light-2x-tools-pasted-focus.png	(16, 366, 712, 600)
+r8218-forced-560-large-light-2x-tools-pasted.png	(16, 366, 712, 600)
+r8218-forced-640-ts130-dark-2x-page-pasted.png	SIZE (1280, 1520) vs (1336, 1520)
+r8218-forced-640-ts130-dark-2x-tools-all.png	(16, 402, 872, 600)
+r8218-forced-640-ts130-dark-2x-tools-pasted-focus.png	(16, 402, 872, 600)
+r8218-forced-640-ts130-dark-2x-tools-pasted.png	(16, 402, 872, 600)
+r8218-forced-640-ts130-light-2x-page-pasted.png	SIZE (1280, 1520) vs (1336, 1520)
+r8218-forced-640-ts130-light-2x-tools-all.png	(16, 402, 872, 600)
+r8218-forced-640-ts130-light-2x-tools-pasted-focus.png	(16, 402, 872, 600)
+r8218-forced-640-ts130-light-2x-tools-pasted.png	(16, 402, 872, 600)

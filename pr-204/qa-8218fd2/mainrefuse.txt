@@ -1,0 +1,5 @@
+MAIN writes version 2
+MAIN load {"error":"Unsupported history file version: 3 (original kept at memory-backup-1)","ok":false}
+MAIN records 0 error Unsupported history file version: 3 (original kept at memory-backup-1)
+MAIN file untouched true backups 1 true
+ ✓ tests/unit/qaMainRefuse.test.tsx > main refuses head v3 150ms
