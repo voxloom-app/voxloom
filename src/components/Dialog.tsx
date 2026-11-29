@@ -13,9 +13,11 @@ interface DialogProps {
   /** Override only the Escape action (e.g. cancel dictation but retain the note). */
   onEscape?: () => void;
   opener?: HTMLElement | null;
+  /** CSS selector for a focus target when the opener has been removed. */
+  fallbackOpener?: string;
 }
 
-export function Dialog({ children, initialFocus, label, onClose, onEscape, opener }: DialogProps) {
+export function Dialog({ children, fallbackOpener, initialFocus, label, onClose, onEscape, opener }: DialogProps) {
   const panel = useRef<HTMLDivElement>(null);
 
   useEffect(() => beginModal(), []);
@@ -37,9 +39,10 @@ export function Dialog({ children, initialFocus, label, onClose, onEscape, opene
         if (wasHidden === null) root.removeAttribute('aria-hidden');
         else root.setAttribute('aria-hidden', wasHidden ?? 'true');
       }
-      opener?.focus();
+      if (opener?.isConnected) opener.focus();
+      else if (fallbackOpener) document.querySelector<HTMLElement>(fallbackOpener)?.focus();
     };
-  }, [initialFocus, opener]);
+  }, [fallbackOpener, initialFocus, opener]);
 
   useEffect(() => {
     const handleEscape = (event: globalThis.KeyboardEvent) => {

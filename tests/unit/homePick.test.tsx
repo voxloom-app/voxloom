@@ -140,6 +140,19 @@ describe('Reading recent dictations without leaving Home', () => {
     expect(within(pick()).getByRole('blockquote')).not.toHaveTextContent(text);
   });
 
+  it('returns focus to Earlier dictations if a new run evicts the reader’s opener', async () => {
+    const user = userEvent.setup();
+    const { dispatch } = renderHome();
+    dispatch({ record: record({}), type: 'append-record' });
+    const opener = within(earlier()).getByRole('button', { name: /Open src\/auth/ });
+    await user.click(opener);
+    dispatch({ record: record({ createdAt: NOW + 120_000, id: 'next' }), type: 'append-record' });
+    expect(opener).not.toBeInTheDocument();
+    expect(reader().getByRole('blockquote')).toHaveTextContent('Open src/auth/session.ts');
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('heading', { name: 'Earlier dictations' })).toHaveFocus();
+  });
+
   it('opens directly at an earlier entry, skips failures, and drops text removed during reading', async () => {
     const user = userEvent.setup();
     const { dispatch } = renderHome();

@@ -28,7 +28,7 @@ export function EarlierDictations({ earlier, hasWords, onCopy, onRead }: Props) 
   return (
     <section aria-labelledby="recent-title" className="earlier">
       <div className="earlier__head">
-        <h2 id="recent-title">Earlier dictations</h2>
+        <h2 id="recent-title" tabIndex={-1}>Earlier dictations</h2>
         <button className="link-button" onClick={() => dispatch({ screen: 'history', type: 'set-screen' })} type="button">
           View all →
         </button>

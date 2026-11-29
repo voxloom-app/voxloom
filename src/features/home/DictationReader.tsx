@@ -16,7 +16,7 @@ const folio = (page: number) => String(page).padStart(2, '0');
  * focus and copy receipt, without remounting the dialog or changing its original opener. */
 export function DictationReader({ opener, onClose, ...page }: Props) {
   return (
-    <Dialog initialFocus=".reader__words" label="Recent dictations" onClose={onClose} opener={opener}>
+    <Dialog fallbackOpener="#recent-title" initialFocus=".reader__words" label="Recent dictations" onClose={onClose} opener={opener}>
       <ReadingPage key={page.record.id} {...page} />
     </Dialog>
   );
