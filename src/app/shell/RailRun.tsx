@@ -19,7 +19,8 @@ export function RailRun({ dogfood }: Pick<CaptureProps, 'dogfood'>) {
     );
   }
   if (state === 'busy') {
-    return <p className="rail-run__busy" role="status">{dogfood.phase === 'cleaning' ? 'Cleaning up…' : 'Transcribing…'}</p>;
+    // The toast already announces both processing phases.
+    return <p className="rail-run__busy">{dogfood.phase === 'cleaning' ? 'Cleaning up…' : 'Transcribing…'}</p>;
   }
   return null;
 }

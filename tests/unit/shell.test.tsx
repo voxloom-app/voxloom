@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/app/App';
 import { Switch } from '../../src/components/Switch';
+import { Toast } from '../../src/components/Toast';
 import { screenForAltDigit } from '../../src/app/shell/screens';
 import { RailTools } from '../../src/app/shell/RailTools';
 import { Sidebar } from '../../src/app/shell/Sidebar';
@@ -307,13 +308,20 @@ describe('Quiet rail foot (ui-iter-21)', () => {
     await user.click(within(foot).getByRole('button', { name: 'Cancel' }));
     expect(run.cancel).toHaveBeenCalledOnce();
     expect(foot.querySelector('.rail-key')).toBeNull();
-    cleanup();
-    rail(dogfood({ phase: 'transcribing' }), 'history');
-    expect(screen.getByText('Transcribing…')).toHaveAttribute('role', 'status');
-    expect(document.querySelector('.rail-key')).toBeNull();
-    cleanup();
-    rail(dogfood({ phase: 'cleaning' }), 'history');
-    expect(screen.getByText('Cleaning up…')).toHaveAttribute('role', 'status');
+  });
+
+  it.each([
+    ['transcribing', 'Transcribing…'],
+    ['cleaning', 'Cleaning up…'],
+  ] as const)('shows %s in the rail but announces it only in the toast', (phase, message) => {
+    rail(dogfood({ phase }), 'history');
+    render(<Toast message={message} />);
+    const foot = document.querySelector<HTMLElement>('.rail-foot')!;
+    expect(within(foot).getByText(message)).toBeVisible();
+    expect(foot.querySelector('.rail-key')).toBeNull();
+    const live = '[role="status"], [aria-live="polite"]';
+    expect(screen.getAllByText(message).map((node) => node.closest(live)).filter(Boolean))
+      .toEqual([document.querySelector('.toast[aria-live="polite"]')]);
   });
 
   it('leaves the outcome to Home\'s stage, which still hangs it under the capsule', () => {
