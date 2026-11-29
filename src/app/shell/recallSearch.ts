@@ -6,9 +6,14 @@ export const RECALL_LIMIT = 7;
 
 const escape = (term: string) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Lower-cased search words. A dictation matches when it contains every one, in any order. */
+/** Keep the original spelling; lowercasing can change a token's length (e.g. İ). */
 export function recallTerms(query: string): string[] {
-  return [...new Set(query.toLowerCase().split(/\s+/).filter(Boolean))];
+  const terms: string[] = [];
+  for (const term of query.split(/\s+/).filter(Boolean)) {
+    const sameWord = new RegExp(`^${escape(term)}$`, 'iu');
+    if (!terms.some((previous) => sameWord.test(previous))) terms.push(term);
+  }
+  return terms;
 }
 
 export type RecallMatches = { shown: DictationRecord[]; total: number };

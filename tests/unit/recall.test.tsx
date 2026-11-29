@@ -15,10 +15,18 @@ const ids = (list: { id: string }[]) => list.map((record) => record.id);
 
 describe('Recall search (ui-iter-11)', () => {
   it('matches every word in any order, ignoring case, newest first', () => {
-    expect(recallTerms('  Retry  EXPLICIT retry ')).toEqual(['retry', 'explicit']);
+    expect(recallTerms('  Retry  EXPLICIT retry ')).toEqual(['Retry', 'EXPLICIT']);
     expect(ids(recallMatches(records, recallTerms('explicit RETRY')).shown)).toEqual(['record-1']);
     expect(ids(recallMatches(records, recallTerms('the')).shown)).toEqual(['record-4', 'record-5']);
     expect(recallMatches(records, recallTerms('nothing like this'))).toEqual({ shown: [], total: 0 });
+  });
+
+  it('finds and highlights the exact query when lowercasing would expand a letter', () => {
+    const text = 'Visit İstanbul next month.';
+    const terms = recallTerms('İstanbul');
+    const result = { ...records[0], text };
+    expect(recallMatches([result], terms)).toEqual({ shown: [result], total: 1 });
+    expect(recallSnippet(text, terms).filter((piece) => piece.hit)).toEqual([{ hit: true, text: 'İstanbul' }]);
   });
 
   it('shows the latest five before you type, and caps a long list of matches', () => {
