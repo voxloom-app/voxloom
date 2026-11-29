@@ -88,8 +88,6 @@
 @media (max-width: 780px) {
   .history-day { --row-gap-x: 12px; }
   .recording-slip__fields { gap: var(--s-4) var(--s-8); grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-/* In the smallest windows keep words beside the time; tools wrap below them. */
-@media (max-width: 620px) {
+  /* Keep words beside the time; tools wrap below them. */
   .history-row.recent-row { grid-template-areas: "time body" ". actions"; grid-template-columns: var(--stamp-w) minmax(0, 1fr); row-gap: 4px; }
 }

@@ -3,6 +3,37 @@ import { expect, test } from '@playwright/test';
 
 test.use({ timezoneId: 'America/New_York' });
 
+for (const textSize of ['normal', 'large'] as const) {
+  test(`Unverified History words and tools fit at 640px (${textSize} text)`, async ({ page }) => {
+    await page.setViewportSize({ height: 660, width: 640 });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Set up later' }).click();
+    await page.locator('.dev-panel > summary').click();
+    await page.getByRole('button', { name: 'Empty lists' }).click();
+    await page.getByRole('button', { name: '38 unconfirmed runs' }).click();
+    await page.locator('.dev-panel > summary').click();
+    await page.getByRole('button', { name: 'History', exact: true }).click();
+    await page.evaluate((size) => { document.documentElement.dataset.textsize = size; }, textSize);
+
+    const row = page.locator('.history-row[data-status="unverified"]').first();
+    const body = row.locator('.history-row__body');
+    const tools = row.getByRole('group', { name: 'Transcript actions' });
+    const caution = tools.getByText('Input not verified. Inspect before copying or retrying.');
+    const copy = tools.getByRole('button', { name: 'Copy transcript' });
+    await copy.focus();
+    await expect(tools).toHaveCSS('opacity', '1');
+    await expect(caution).toBeInViewport({ ratio: 1 });
+    const words = (await body.boundingBox())!;
+    const warning = (await caution.boundingBox())!;
+    const copyButton = (await copy.boundingBox())!;
+    expect(words.width).toBeGreaterThanOrEqual((await row.boundingBox())!.width * 0.4);
+    expect(warning.y).toBeGreaterThanOrEqual(words.y + words.height);
+    expect(warning.x + warning.width).toBeLessThanOrEqual(copyButton.x);
+    expect(warning.y).toBeLessThan(copyButton.y + copyButton.height);
+    expect(copyButton.y).toBeLessThan(warning.y + warning.height);
+  });
+}
+
 // ui-iter-39: History opens on the words. The hour turns are marked in the time margin
 // (no time cards above the list), and a day of Unverified rows reads as words, not icons.
 for (const colorScheme of ['light', 'dark'] as const) {
