@@ -11,6 +11,7 @@ interface Options {
   /** Last value this window asked to save; a foreign save becomes it too. */
   lastRequestedRef?: MutableRefObject<SettingsFile | null>;
   persistGenRef: MutableRefObject<number>;
+  onRetentionSaved?: (retention: Settings['transcriptRetention']) => void;
   /**
    * Write permission for this window. A valid file saved by another window
    * supersedes whatever this window could not read, so it re-enables writes.
@@ -50,7 +51,7 @@ export function mergeForeignSave(
  * writes again if a local pending edit had to be merged in; bumping the
  * generation drops in-flight save results from before the change.
  */
-export function useSettingsSync({ allowRef, enabled, dispatch, lastSavedRef, lastRequestedRef, persistGenRef, current }: Options) {
+export function useSettingsSync({ allowRef, enabled, dispatch, lastSavedRef, lastRequestedRef, persistGenRef, current, onRetentionSaved }: Options) {
   const currentRef = useRef(current);
   currentRef.current = current;
   useEffect(() => {
@@ -60,6 +61,7 @@ export function useSettingsSync({ allowRef, enabled, dispatch, lastSavedRef, las
       if (!parsed.ok) return;
       const merged = mergeForeignSave(parsed.file, lastSavedRef.current, currentRef.current);
       lastSavedRef.current = parsed.file;
+      onRetentionSaved?.(parsed.file.settings.transcriptRetention);
       if (lastRequestedRef) lastRequestedRef.current = parsed.file;
       persistGenRef.current += 1;
       if (allowRef && !allowRef.current) {
@@ -68,5 +70,5 @@ export function useSettingsSync({ allowRef, enabled, dispatch, lastSavedRef, las
       }
       dispatch({ ...merged, type: 'hydrate-settings' });
     }));
-  }, [allowRef, dispatch, enabled, lastRequestedRef, lastSavedRef, persistGenRef]);
+  }, [allowRef, dispatch, enabled, lastRequestedRef, lastSavedRef, onRetentionSaved, persistGenRef]);
 }

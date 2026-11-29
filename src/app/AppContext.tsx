@@ -162,6 +162,8 @@ export function AppProvider({
     || historyPers.enabled
     || dictionaryPers.enabled;
   const [bootReady, setBootReady] = useState(!needsBootHydrate);
+  const [durableRetention, setDurableRetention] = useState(initialSettings.transcriptRetention);
+  const historyRetention = settingsPers.enabled ? durableRetention : state.settings.transcriptRetention;
 
   // Boot: load durable settings first, then dictionary + history (retention
   // hydrated settings). Corrupt settings → defaults + toast; never touch
@@ -243,6 +245,7 @@ export function AppProvider({
             if (cancelled) return;
           }
         }
+        setDurableRetention(retention);
         settingsHydratedRef.current = true;
         settingsPersistGenRef.current += 1;
       } else {
@@ -355,6 +358,7 @@ export function AppProvider({
     current: { onboardingComplete: state.onboarding.complete, settings: state.settings },
     dispatch,
     enabled: settingsPers.enabled,
+    onRetentionSaved: setDurableRetention,
     lastRequestedRef: lastRequestedSettingsRef,
     lastSavedRef: lastSavedSettingsRef,
     persistGenRef: settingsPersistGenRef,
@@ -367,6 +371,7 @@ export function AppProvider({
     lastRequestedRef: lastRequestedSettingsRef,
     lastSavedRef: lastSavedSettingsRef,
     onboardingComplete: state.onboarding.complete,
+    onRetentionSaved: setDurableRetention,
     persistence: settingsPers,
     persistGenRef: settingsPersistGenRef,
     settings: state.settings,
@@ -426,7 +431,7 @@ export function AppProvider({
       try {
         await historyPers.store.save(
           state.records,
-          state.settings.transcriptRetention,
+          historyRetention,
           clock(),
         );
         if (gen !== historyPersistGenRef.current || pendingHistorySaveRef.current) return;
@@ -457,8 +462,8 @@ export function AppProvider({
   }, [
     clock,
     historyPers,
+    historyRetention,
     state.records,
-    state.settings.transcriptRetention,
   ]);
 
   const value = {

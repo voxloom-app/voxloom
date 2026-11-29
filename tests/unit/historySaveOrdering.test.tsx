@@ -2,6 +2,8 @@ import { StrictMode } from 'react';
 import { act, render, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { AppProvider, useApp } from '../../src/app/AppContext';
+import { initialSettings } from '../../src/domain/fixtures';
+import { createMemorySettingsIo, createSettingsStore, serializeSettingsFile } from '../../src/services/settings';
 import type { DictationRecord } from '../../src/domain/types';
 import {
   createHistoryStore,
@@ -76,14 +78,15 @@ function controlledHistory(records = [row('a'), row('b'), row('c')]) {
 }
 
 type Api = ReturnType<typeof useApp>;
-function mount(store: HistoryStore, strict = false) {
+function mount(store: HistoryStore, strict = false, settingsStore?: ReturnType<typeof createSettingsStore>) {
+  const settingsPersistence = settingsStore && { enabled: true, store: settingsStore };
   let api!: Api;
   function Probe() {
     api = useApp();
     return null;
   }
   const provider = (persistence: { enabled: boolean; store: HistoryStore }) => (
-    <AppProvider clock={clock} historyPersistence={persistence}>
+    <AppProvider clock={clock} historyPersistence={persistence} settingsPersistence={settingsPersistence}>
       <Probe />
     </AppProvider>
   );
@@ -157,6 +160,34 @@ describe('AppProvider history save ordering', () => {
     expect(h.calls[1].retention).toBe('off');
     expect(view.api().state.records.map(({ id }) => id)).toEqual(['new', 'a', 'b', 'c']);
     expect(h.maxActive()).toBe(1);
+  });
+
+  it.each(['confirmed', 'rejected'])('only applies Off to persisted History after the settings write is %s', async (outcome) => {
+    const history = createHistoryStore(createMemoryHistoryIo(serializeHistoryFile([row('keep')])));
+    const settings = createSettingsStore(createMemorySettingsIo(
+      serializeSettingsFile({ ...initialSettings, transcriptRetention: 'forever' }, true),
+    ));
+    const gate = deferred();
+    const save = settings.save;
+    const attempted = vi.spyOn(settings, 'save').mockImplementationOnce(async (...args) => {
+      await gate.promise;
+      await save(...args);
+    });
+    const view = mount(history, false, settings);
+    await waitFor(() => expect(view.api().bootReady).toBe(true));
+    await act(async () => view.api().settings.update({ key: 'transcriptRetention', value: 'off' }));
+    expect(attempted).toHaveBeenCalledOnce();
+    expect(await diskIds(history)).toEqual(['keep']);
+
+    if (outcome === 'rejected') {
+      await act(async () => gate.reject(new Error('newer settings version')));
+      expect(view.api().state.settingsError).toContain('newer settings version');
+      expect(view.api().state.settings.transcriptRetention).toBe('forever');
+      expect(await diskIds(history)).toEqual(['keep']);
+    } else {
+      await act(async () => gate.resolve());
+      expect(await diskIds(history)).toEqual([]);
+    }
   });
 
   it('a rejected save does not poison later writes or automatically retry', async () => {

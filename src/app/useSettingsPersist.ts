@@ -12,6 +12,7 @@ interface Options {
   /** Last value confirmed on disk; the rollback target. */
   lastSavedRef: MutableRefObject<SettingsFile | null>;
   onboardingComplete: boolean;
+  onRetentionSaved?: (retention: Settings['transcriptRetention']) => void;
   persistence: { enabled: boolean; store: DurableSettingsStore };
   persistGenRef: MutableRefObject<number>;
   settings: Settings;
@@ -29,7 +30,7 @@ const same = (a: SettingsFile | null, b: SettingsFile) =>
  */
 export function useSettingsPersist({
   allowRef, dispatch, hydratedRef, lastRequestedRef, lastSavedRef,
-  onboardingComplete, persistence, persistGenRef, settings,
+  onboardingComplete, onRetentionSaved, persistence, persistGenRef, settings,
 }: Options) {
   const chain = useRef<Promise<void>>(Promise.resolve());
   useEffect(() => {
@@ -43,6 +44,7 @@ export function useSettingsPersist({
         await persistence.store.save(snapshot.settings, snapshot.onboardingComplete);
         if (gen !== persistGenRef.current) return;
         lastSavedRef.current = snapshot;
+        onRetentionSaved?.(snapshot.settings.transcriptRetention);
         dispatch({ message: null, type: 'set-settings-error' });
       } catch (error: unknown) {
         if (gen !== persistGenRef.current) return;
@@ -61,5 +63,5 @@ export function useSettingsPersist({
     };
     chain.current = chain.current.then(run, run);
   }, [allowRef, dispatch, hydratedRef, lastRequestedRef, lastSavedRef, onboardingComplete,
-    persistence, persistGenRef, settings]);
+    onRetentionSaved, persistence, persistGenRef, settings]);
 }
