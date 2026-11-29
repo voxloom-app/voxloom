@@ -1,0 +1,5 @@
+stdout | tests/unit/qaV3Make.test.tsx > make v3 from v2 upgrade
+V2 ids/status [["v2-cleaned","inserted",false],["v2-legacy","copied",false]]
+V3 version 3 [["qa-pasted","pasted",false],["v2-cleaned","inserted",false],["v2-legacy","copied",false]]
+backups 1 true
+ ✓ tests/unit/qaV3Make.test.tsx > make v3 from v2 upgrade 120ms

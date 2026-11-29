@@ -1,0 +1,8 @@
+Trimmed summary of /workspace/qa-ui/204b/e2e.txt (full Playwright log, 148 lines).
+
+> voxloom@0.5.0 test:e2e
+> PLAYWRIGHT_BROWSERS_PATH=.playwright-browsers playwright test
+
+Running 98 tests using 4 workers
+
+  98 passed (1.6m)
