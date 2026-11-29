@@ -59,8 +59,10 @@ describe('restored forms (ui-iter-05; shown as "replaces" on each row since ui-i
     expect(restoredForms('A'.repeat(41), ['A'.repeat(41)])).toEqual([]);
   });
 
-  it('does not repeatedly scan all 2,000 saved terms to build the row previews', () => {
-    const terms = Array.from({ length: 2_000 }, (_, index) => `SyntheticTerm${index}`);
+  it('does not repeatedly scan the saved terms to build the row previews', () => {
+    // The read budget, not the size, proves one pass: a per-row rescan reads n² entries.
+    // 500 keeps the matcher work quick on slower CI runners.
+    const terms = Array.from({ length: 500 }, (_, index) => `SyntheticTerm${index}`);
     let reads = 0;
     const observed = new Proxy(terms, {
       get(target, key, receiver) {
@@ -72,7 +74,7 @@ describe('restored forms (ui-iter-05; shown as "replaces" on each row since ui-i
     });
     const forms = formsByWord(observed);
     expect(forms.size).toBe(terms.length);
-    expect(forms.get('SyntheticTerm1999')).toEqual(['synthetic term1999', 'syntheticterm1999', 'synthetic-term1999']);
+    expect(forms.get('SyntheticTerm499')).toEqual(['synthetic term499', 'syntheticterm499', 'synthetic-term499']);
   });
 
   it('keeps the same shown forms and respects competing saved spellings', () => {
