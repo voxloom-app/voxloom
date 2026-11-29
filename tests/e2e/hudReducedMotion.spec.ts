@@ -11,25 +11,30 @@ test('Reduce Motion follows live preference changes without hiding the measured 
   const ring = capsule.locator('.hud-ring');
   await expect(newest).toHaveCSS('transition-property', 'transform');
   await expect(ring).toHaveCSS('transition-property', 'transform, opacity');
+  await expect(ring).toHaveCSS('transition-duration', '0.065s, 0.065s');
+  await expect(ring).toHaveCSS('transition-timing-function', 'linear, linear');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(newest).toHaveCSS('transition-duration', '0s');
   await expect(ring).toHaveCSS('transition-duration', '0s');
   const rest = (await ring.boundingBox())!;
-  const restOpacity = Number(await ring.evaluate(node => getComputedStyle(node).opacity));
+  expect(rest).toEqual(await capsule.locator('.hud-signal').boundingBox());
+  await expect(ring).toHaveCSS('opacity', '0');
   await levels(page, [1]);
   expect((await newest.boundingBox())!.height).toBe(18);
+  await expect(ring).toHaveCSS('opacity', '1');
   const peak = (await ring.boundingBox())!;
   const face = (await capsule.boundingBox())!;
   expect(peak.width).toBeGreaterThan(rest.width);
-  expect(Number(await ring.evaluate(node => getComputedStyle(node).opacity))).toBeGreaterThan(restOpacity);
-  expect(peak.x).toBeGreaterThan(face.x + 1);
-  expect(peak.y).toBeGreaterThan(face.y + 1);
-  expect(peak.y + peak.height).toBeLessThan(face.y + face.height - 1);
+  // Test the curved end, not just its bounding box. The ring may touch the inner rim.
+  const radius = face.height / 2;
+  const rim = await capsule.evaluate(node => parseFloat(getComputedStyle(node).borderLeftWidth));
+  const offset = Math.hypot(peak.x + peak.width / 2 - (face.x + radius), peak.y + peak.height / 2 - (face.y + radius));
+  expect(offset + peak.width / 2).toBeLessThanOrEqual(radius - rim);
   await levels(page, [0]);
   expect((await bars.nth(-2).boundingBox())!.height).toBe(18);
   expect((await newest.boundingBox())!.height).toBe(3);
   expect(await ring.boundingBox()).toEqual(rest);
-  await expect(ring).toHaveCSS('opacity', String(restOpacity));
+  await expect(ring).toHaveCSS('opacity', '0');
   expect(await capsule.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
   await emit(page, 'overlay:waveform', { waveform: 'processing' });
   await expect(ring).toHaveCount(0);
@@ -116,7 +121,13 @@ for (const theme of ['dark', 'light'] as const) {
     expect(contrast(ink, lime)).toBeGreaterThanOrEqual(3);
     const ring = face.locator('.hud-ring');
     await expect(ring).toHaveCSS('border-color', lime);
-    expect(contrast(lime, ink, Number(await ring.evaluate(node => getComputedStyle(node).opacity)))).toBeGreaterThanOrEqual(3);
+    await expect(ring).toHaveCSS('opacity', '0');
+    // The mic and bars carry the live state in silence; check the ring during voice.
+    await levels(page, [.02]); // Raw RMS; the meter lifts it to a mid-level display sample.
+    await expect.poll(async () => {
+      const opacity = Number(await ring.evaluate(node => getComputedStyle(node).opacity));
+      return contrast(lime, ink, opacity);
+    }).toBeGreaterThanOrEqual(3);
     expect((await new AxeBuilder({ page }).include('#root').analyze()).violations).toEqual([]);
 
     await emit(page, 'overlay:waveform', { waveform: 'processing' });
@@ -160,7 +171,9 @@ for (const theme of ['dark', 'light'] as const) {
     const bars = face.locator('.wave i');
     await expect(bars.first()).toHaveCSS('background-color', lime);
     expect((await bars.last().boundingBox())!.x).toBeLessThan((await bars.first().boundingBox())!.x);
-    await expect(face.locator('.hud-ring')).toHaveCSS('border-color', lime);
+    const ring = face.locator('.hud-ring');
+    await expect(ring).toHaveCSS('border-color', lime);
+    await expect(ring).toHaveCSS('opacity', '0.64');
     expect(await face.evaluate(node => node.getAnimations({ subtree: true }))).toHaveLength(0);
   });
 }

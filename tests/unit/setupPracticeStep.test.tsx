@@ -90,9 +90,12 @@ describe('PracticeStep', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(props.onRetry).toHaveBeenCalledOnce();
   });
-  it('labels the retry Cancel dictation while busy', () => {
+  it('shows the mic without an echo and labels the retry Cancel dictation while busy', () => {
     renderStep({ busy: true, look: 'listening' });
     expect(screen.getByRole('button', { name: 'Cancel dictation' })).toBeInTheDocument();
+    const note = screen.getByRole('status').parentElement;
+    expect(note?.querySelector('[data-icon="mic"]')).toBeInTheDocument();
+    expect(note?.querySelector('.hud-ring')).toBeNull();
   });
   it('offers Check again only when setup is not ready', async () => {
     const props = renderStep({ ready: false });
