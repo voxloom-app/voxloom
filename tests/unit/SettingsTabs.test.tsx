@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Settings } from '../../src/features/settings/Settings';
@@ -24,7 +24,7 @@ describe('Settings panes are the voice path (UI PR 6a, ui-iter-13)', () => {
     await user.keyboard('{ArrowRight}');
     expect(tab(/^Microphone/)).toHaveAttribute('aria-selected', 'true');
     expect(document.activeElement).toBe(tab(/^Microphone/));
-    await user.keyboard('{ArrowDown}');
+    await user.keyboard('{ArrowRight}');
     expect(tab(/^Speech/)).toHaveAttribute('aria-selected', 'true');
     await user.keyboard('{End}');
     const appearance = screen.getByRole('tabpanel', { name: /^Appearance/ });
@@ -38,6 +38,18 @@ describe('Settings panes are the voice path (UI PR 6a, ui-iter-13)', () => {
     expect(tab(/^Shortcut/)).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tabpanel')).toHaveAttribute('id', 'settings-panel-shortcut');
     expect(tab(/^Shortcut/)).toHaveAttribute('aria-controls', 'settings-panel-shortcut');
+  });
+
+  it('leaves Up and Down available for scrolling from a focused tab', () => {
+    renderWithApp(<Settings initialTab="speech" onSetup={vi.fn()} />);
+    const speech = tab(/^Speech/);
+    speech.focus();
+    for (const key of ['ArrowDown', 'ArrowUp']) {
+      expect(fireEvent.keyDown(speech, { key })).toBe(true);
+      expect(speech).toHaveFocus();
+      expect(speech).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getByRole('tabpanel', { name: /^Speech/ })).toBeInTheDocument();
+    }
   });
 
   it('moves between panes from the map alone, with no Previous/Next stop buttons', async () => {

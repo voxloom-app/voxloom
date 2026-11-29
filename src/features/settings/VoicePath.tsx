@@ -5,7 +5,7 @@ import { useShortcutActive } from '../../services/shortcut/activeShortcut';
 import type { SettingsTab } from './SettingsTabs';
 import { appearanceStop, voicePathStops } from './pathStops';
 
-const step: Record<string, number> = { ArrowDown: 1, ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1 };
+const step: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
 
 /**
  * The path a dictation travels, drawn as one thread with a knot per stop:
@@ -13,7 +13,7 @@ const step: Record<string, number> = { ArrowDown: 1, ArrowLeft: -1, ArrowRight: 
  * Appearance, loose at the end because it changes nothing a dictation does.
  * Since ui-iter-13 the path is the Settings tablist: each stop shows its saved
  * value and opens its own pane, and the open stop is tied (a filled knot) with
- * a thread dropped into the pane below. Arrows, Home and End move along it.
+ * a thread dropped into the pane below. Left, Right, Home and End move along it.
  */
 export function VoicePath({ onSelect, tab }: { onSelect: (tab: SettingsTab) => void; tab: SettingsTab }) {
   const { state } = useApp();
