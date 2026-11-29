@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/app/App';
 import { AppProvider, useApp } from '../../src/app/AppContext';
-import { dayFraction } from '../../src/app/shell/RailToday';
+import { dayFraction, RailToday } from '../../src/app/shell/RailToday';
 import { Sidebar } from '../../src/app/shell/Sidebar';
 import { unverifiedDay } from '../../src/dev/ScenarioPanel';
 import { renderWithApp } from './testUtils';
@@ -81,6 +81,32 @@ describe('the calm rail (ui-iter-21)', () => {
     expect(loomCss).not.toMatch(/rail-today__day[^{]*data-status/);
     expect(loomCss).toMatch(/\.rail-today__loose \{[^}]*color: var\(--mut\);/);
   });
+
+  it.each(['midnight timer', 'window focus', 'visibility change'])(
+    'rolls over Today via the %s without another app update', (trigger) => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 10, 26, 23, 59, 59));
+      const { unmount } = renderWithApp(<RailToday onOpen={vi.fn()} />, () => Date.now());
+      try {
+        const card = screen.getByRole('button', { name: /^Today: \d+ dictations/ });
+        if (trigger === 'midnight timer') {
+          act(() => vi.advanceTimersByTime(999));
+          expect(card).not.toHaveAccessibleName('Today: no dictations yet');
+          act(() => vi.advanceTimersByTime(1));
+        } else {
+          vi.setSystemTime(new Date(2026, 10, 27, 8));
+          expect(card).not.toHaveAccessibleName('Today: no dictations yet');
+          if (trigger === 'window focus') fireEvent.focus(window);
+          else fireEvent(document, new Event('visibilitychange'));
+        }
+        expect(card).toHaveAccessibleName('Today: no dictations yet');
+        expect(card).toHaveTextContent('Nothing woven yet');
+      } finally {
+        unmount();
+        vi.useRealTimers();
+      }
+    },
+  );
 
   it('places a moment through its local day', () => {
     const day = new Date(2026, 10, 26).getTime();

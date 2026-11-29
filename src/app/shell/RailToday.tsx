@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { Knot } from '../../components/Knot';
 import { dayKey, formatSpoken, looseThreads, tally } from '../../features/history/historyLoom';
 import { useApp } from '../AppContext';
@@ -25,7 +25,29 @@ export function dayFraction(at: number): number {
  */
 export function RailToday({ onOpen }: { onOpen: () => void }) {
   const { now, state } = useApp();
-  const today = dayKey(now());
+  const [today, setToday] = useState(() => dayKey(now()));
+  useEffect(() => {
+    let timer: number;
+    function refresh() {
+      window.clearTimeout(timer);
+      const time = now();
+      setToday(dayKey(time));
+      const midnight = new Date(time);
+      midnight.setHours(24, 0, 0, 0);
+      timer = window.setTimeout(refresh, midnight.getTime() - time);
+    }
+    function onVisibility() {
+      if (document.visibilityState === 'visible') refresh();
+    }
+    refresh();
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [now]);
   const records = state.records.filter((record) => dayKey(record.createdAt) === today);
   const sum = tally(records);
   const loose = looseThreads(records);
