@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/app/App';
@@ -83,12 +83,31 @@ describe('durable settings persistence', () => {
     );
     await user.click(within(retention).getByRole('radio', { name: 'Until deleted' }));
     await waitFor(() => {
-      expect(screen.getByText(/Failed to save settings/i)).toBeInTheDocument();
+      expect(screen.getByRole('alert')).toHaveTextContent(/Failed to save settings/i);
     });
     await waitFor(() => {
       expect(within(retention).getByRole('radio', { name: 'Off' })).toHaveAttribute('aria-checked', 'true');
     });
     saveSpy.mockRestore();
+  });
+
+  it('keeps the unsupported preferences error visible in Settings after the toast expires', async () => {
+    vi.useFakeTimers();
+    try {
+      const io = createMemorySettingsIo(JSON.stringify({ settings: {}, version: 99 }));
+      await act(async () => {
+        render(<AppProvider settingsPersistence={{ enabled: true, store: createSettingsStore(io) }}><App /></AppProvider>);
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Set up later' }));
+      const message = /Unsupported settings file version: 99/;
+      const toast = screen.getByText(message);
+      act(() => vi.advanceTimersByTime(4_001));
+      expect(toast).not.toHaveTextContent(message);
+      fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+      expect(within(screen.getByRole('main')).getByRole('alert')).toHaveTextContent(message);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('uses defaults + toast on corrupt settings without wiping history IO', async () => {

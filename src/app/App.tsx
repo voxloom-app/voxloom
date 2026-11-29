@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Banner } from '../components/Banner';
 import { Toast } from '../components/Toast';
 import { isCleanupActive } from '../domain/cleanup';
 import type { Screen } from '../domain/types';
@@ -185,7 +186,10 @@ export function App() {
         {state.screen === 'home' && <Home dogfood={dogfood} onToast={announce} />}
         {state.screen === 'history' && gated('History', <History onToast={announce} />)}
         {state.screen === 'dictionary' && gated('Dictionary', <Dictionary />)}
-        {state.screen === 'settings' && gated('Settings', <Settings focusOnOpen initialTab={state.settingsTab} onSetup={openSetup} />)}
+        {state.screen === 'settings' && gated('Settings', <>
+          {state.settingsError && <Banner tone="error">{state.settingsError}</Banner>}
+          <Settings focusOnOpen initialTab={state.settingsTab} onSetup={openSetup} />
+        </>)}
       </main>
     </div>
     {onboardingOpen && <Onboarding key={setupRun} onClose={() => setOnboardingOpen(false)}
