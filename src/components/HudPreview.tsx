@@ -6,7 +6,7 @@ const phrase = [.04, .12, .35, .72, .9, .55, .27, .12, .42, .7, .58, .3, .18, .5
 
 export function HudPreview() {
   return <span aria-hidden="true" className="hud-preview hud-capsule">
-    <HudSignal signal="listening" />
+    <HudSignal signal="listening" level={phrase.at(-1)} />
     <Waveform levels={phrase} />
   </span>;
 }

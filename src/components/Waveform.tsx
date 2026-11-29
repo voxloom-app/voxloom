@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 
-/** One bar per 50ms RMS sample: a short, readable trail, newest on the right. */
+/** One bar per 50ms RMS sample: a short trail flowing away from the mic. */
 export const WAVEFORM_SAMPLES = 17;
 
 /** Lift conversational levels above the floor without flattening louder syllables. */
@@ -24,13 +24,16 @@ export function Waveform({ levels, form = 'meter' }: { levels: readonly number[]
   return <span aria-label={meter ? 'Microphone level' : undefined} aria-hidden={meter ? undefined : true}
     className="wave" data-form={form} role={meter ? 'img' : undefined}>
     {levels.map((level, i) => {
+      // The row is reversed visually. Keep each live height in place at the
+      // handoff, but run the crest and result offsets by physical slot.
+      const slot = levels.length - 1 - i;
       const height = (3 + 15 * level) / 18;
       let style: BarStyle = { transform: `scaleY(${height})` };
       if (form === 'tide') {
-        style = { '--tide-hold': height, '--tide-step': `${i * 84}ms` };
+        style = { '--tide-hold': height, '--tide-step': `${slot * 84}ms` };
       } else if (form === 'knot') {
         // Bar centers are 6px apart (4px bar + 2px gap).
-        style = { transform: `translateX(${-20 - i * 6}px) scale(.45, .1)` };
+        style = { transform: `translateX(${-20 - slot * 6}px) scale(.45, .1)` };
       }
       return <i key={i} style={style} />;
     })}

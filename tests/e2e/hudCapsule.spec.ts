@@ -22,7 +22,12 @@ for (const platform of ['MacIntel', 'Linux x86_64']) {
     expect(box).toEqual({ x: 24, y: 24, width: 142, height: 28 });
     for (const loc of [capsule, signal, status]) await loc.evaluate(node => node.setAttribute('data-original', 'true'));
     const bars = page.getByRole('img', { name: 'Microphone level' }).locator('i');
-    expect((await bars.last().boundingBox())!.height).toBeCloseTo(3);
+    await expect(bars).toHaveCount(17);
+    const mic = (await signal.boundingBox())!;
+    const newest = (await bars.last().boundingBox())!;
+    expect(newest.x).toBeGreaterThan(mic.x + mic.width);
+    expect((await bars.first().boundingBox())!.x - newest.x).toBe(16 * 6);
+    expect(newest.height).toBeCloseTo(3);
     await emit(page, 'overlay:waveform', { waveform: 'speaking' });
     await levels(page, [1]);
     // Only the new sample responds, not a canned oscillation or a mean across all bars.
@@ -82,6 +87,12 @@ test('The tide holds the last live heights, settles, then rolls left to right', 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await openOverlay(page);
   await levels(page, [1]);
+  const live = page.getByRole('img', { name: 'Microphone level' }).locator('i');
+  await expect.poll(async () => (await live.last().boundingBox())!.height).toBe(18);
+  const liveSlots = await live.evaluateAll(nodes => nodes.map(node => {
+    const { x, height } = node.getBoundingClientRect();
+    return { x, height };
+  }).sort((a, b) => a.x - b.x));
   await emit(page, 'overlay:waveform', { waveform: 'processing' });
   const bars = page.locator('.wave[data-form="tide"] i');
   await expect(bars).toHaveCount(17);
@@ -90,15 +101,17 @@ test('The tide holds the last live heights, settles, then rolls left to right', 
     animations.forEach(animation => animation.pause());
     return [0, 390, 950, 1950, 2900].map(time => {
       animations.forEach(animation => { animation.currentTime = time; });
-      return nodes.map(node => node.getBoundingClientRect().height);
+      return nodes.map(node => {
+        const { x, height } = node.getBoundingClientRect();
+        return { x, height };
+      }).sort((a, b) => a.x - b.x);
     });
   });
-  expect(hold[0]).toBeCloseTo(3);
-  expect(hold.at(-1)).toBeCloseTo(18);
-  for (const height of [...settled, ...lull]) expect(height).toBeCloseTo(2.34);
-  expect(leftCrest[0]).toBeGreaterThan(8);
-  expect(leftCrest[1]).toBeGreaterThan(8); // overlapping shoulders, not a single blinking bar
-  expect(leftCrest[12]).toBeCloseTo(2.34);
-  expect(rightCrest[0]).toBeCloseTo(2.34);
-  expect(rightCrest[12]).toBeGreaterThan(8);
+  expect(hold).toEqual(liveSlots);
+  for (const { height } of [...settled, ...lull]) expect(height).toBeCloseTo(2.34);
+  expect(leftCrest[0].height).toBeGreaterThan(8);
+  expect(leftCrest[1].height).toBeGreaterThan(8); // overlapping shoulders, not a single blinking bar
+  expect(leftCrest[12].height).toBeCloseTo(2.34);
+  expect(rightCrest[0].height).toBeCloseTo(2.34);
+  expect(rightCrest[12].height).toBeGreaterThan(8);
 });

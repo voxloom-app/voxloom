@@ -1,5 +1,5 @@
-/* Only the measured bars move while listening. The microphone stays lit
-   even at a true zero; no ambient animation masquerades as input. */
+/* Only the measured bars and ring move while listening. The microphone
+   stays lit at true zero; no ambient animation masquerades as input. */
 .hud-signal {
   align-items: center;
   background: var(--hud-tone);
@@ -25,15 +25,25 @@
 .hud-knot .knot__core { fill: currentColor; stroke: none; }
 .hud-knot .knot__fray { stroke-dasharray: 2.6 2.6; }
 
+/* The 22px ring swells to about 25px, inside the capsule's rim. */
+.hud-ring {
+  border: 1px solid var(--hud-tone);
+  border-radius: 50%;
+  inset: -1px;
+  position: absolute;
+  transition: transform 120ms ease-out, opacity 180ms linear;
+}
+
 .hud-capsule .wave {
   align-items: center;
   display: flex;
   flex: 1;
+  flex-direction: row-reverse;
   justify-content: space-between;
 }
 
 /* Interpolate the 20Hz input on the compositor, without a frame loop or
-   per-frame layout. Older samples recede; the live edge is always bright. */
+   per-frame layout. Newest is beside the mic; older samples recede to the right. */
 .hud-capsule .wave i {
   background: var(--brand-a);
   border-radius: 4px;
@@ -101,5 +111,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hud-capsule .wave[data-form] i, .hud-capsule .wave[data-form="tide"] i::after,
-  .hud-signal { animation: none; transition: none; }
+  .hud-signal, .hud-ring { animation: none; transition: none; }
 }
