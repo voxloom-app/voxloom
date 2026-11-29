@@ -1,4 +1,4 @@
-import { type FocusEvent, type KeyboardEvent, type RefObject, useId, useLayoutEffect, useRef, useState } from 'react';
+import { type FocusEvent, type KeyboardEvent, type RefObject, useId, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { Icon, type IconName } from '../../components/Icon';
 import { comboLabel, isMacPlatform } from '../../components/KeyCombo';
 import type { DictationRecord, Screen } from '../../domain/types';
@@ -25,11 +25,15 @@ function when(timestamp: number, now: number): string {
   return day === 'Today' ? formatTime(timestamp) : day === 'Yesterday' ? day : shortDate.format(timestamp);
 }
 
+export interface RecallHandle {
+  open: () => void;
+  blur: () => void;
+}
+
 type Props = {
   records: readonly DictationRecord[];
   now: () => number;
-  /** The field, so ⌘K and / can pick up the thread from anywhere in the window. */
-  inputRef: RefObject<HTMLInputElement | null>;
+  ref?: RefObject<RecallHandle | null>;
   onCopy: (text: string) => void;
   onShow: (recordId: string) => void;
   onNavigate: (screen: Screen) => void;
@@ -39,8 +43,9 @@ type Props = {
  * Recall pairs the search index with a reading leaf. Selecting a passage doesn't write
  * to the clipboard. Enter still copies immediately; Shift+Enter opens its History row.
  */
-export function Recall({ records, now, inputRef, onCopy, onShow, onNavigate }: Props) {
+export function Recall({ records, now, ref, onCopy, onShow, onNavigate }: Props) {
   const base = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   // undefined picks the first new search result; null means a selection was lost.
@@ -119,11 +124,23 @@ export function Recall({ records, now, inputRef, onCopy, onShow, onNavigate }: P
     }
   };
 
+  const openPanel = () => {
+    setOpenedAt(now());
+    setOpen(true);
+  };
+  useImperativeHandle(ref, () => ({
+    blur: () => inputRef.current?.blur(),
+    open: () => {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+      if (!open) openPanel();
+    },
+  }));
+
   const onFocus = (event: FocusEvent<HTMLInputElement>) => {
     const from = event.relatedTarget;
     if (from instanceof HTMLElement && !from.closest('.recall')) opener.current = from;
-    setOpenedAt(now());
-    setOpen(true);
+    openPanel();
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -131,8 +148,7 @@ export function Recall({ records, now, inputRef, onCopy, onShow, onNavigate }: P
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       if (!open) {
-        setOpenedAt(now());
-        setOpen(true);
+        openPanel();
       } else if (options.length) {
         const step = event.key === 'ArrowDown' ? 1 : -1;
         const next = current < 0 ? (step === 1 ? 0 : options.length - 1)
@@ -216,11 +232,7 @@ export function Recall({ records, now, inputRef, onCopy, onShow, onNavigate }: P
           aria-label="Recall what you said"
           autoComplete="off"
           className="recall__field"
-          onClick={() => {
-            if (open) return;
-            setOpenedAt(now());
-            setOpen(true);
-          }}
+          onClick={() => { if (!open) openPanel(); }}
           onChange={(event) => {
             setQuery(event.target.value);
             setActiveKey(undefined);

@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createRef } from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -168,7 +167,7 @@ describe('Recall at the top of the rail (ui-iter-11, moved by ui-iter-27)', () =
     const user = userEvent.setup();
     const text = `${'Earlier words. '.repeat(80)}\n\nThe needle is here.\nKeep this line too.`;
     let copied = '';
-    render(<Recall records={[{ ...records[0], text }]} now={() => NOW} inputRef={createRef()}
+    render(<Recall records={[{ ...records[0], text }]} now={() => NOW}
       onCopy={(value) => { copied = value; }} onShow={() => {}} onNavigate={() => {}} />);
     await user.type(field(), 'needle');
     expect(activeOption()).toHaveTextContent(/^…/);
@@ -185,8 +184,7 @@ describe('Recall at the top of the rail (ui-iter-11, moved by ui-iter-27)', () =
     const selected = { ...records[1], text: 'Synthetic match two' };
     const incoming = { ...first, createdAt: first.createdAt + 1, id: 'incoming', text: 'Synthetic match three' };
     const onCopy = vi.fn();
-    const inputRef = createRef<HTMLInputElement>();
-    const ui = (matches: typeof records) => <Recall records={matches} now={() => NOW} inputRef={inputRef}
+    const ui = (matches: typeof records) => <Recall records={matches} now={() => NOW}
       onCopy={onCopy} onShow={vi.fn()} onNavigate={vi.fn()} />;
     const view = render(ui([first, selected]));
     await user.type(field(), 'match');
@@ -203,9 +201,8 @@ describe('Recall at the top of the rail (ui-iter-11, moved by ui-iter-27)', () =
 
   it('clears a vanished selection and returns focus to the Recall field', async () => {
     const user = userEvent.setup();
-    const inputRef = createRef<HTMLInputElement>();
     const onCopy = vi.fn();
-    const ui = (matches: typeof records) => <Recall records={matches} now={() => NOW} inputRef={inputRef}
+    const ui = (matches: typeof records) => <Recall records={matches} now={() => NOW}
       onCopy={onCopy} onShow={vi.fn()} onNavigate={vi.fn()} />;
     const view = render(ui(records));
     await user.click(field());
@@ -254,6 +251,17 @@ describe('Recall at the top of the rail (ui-iter-11, moved by ui-iter-27)', () =
     await user.click(within(leaf).getByRole('button', { name: /Copy passage/ }));
     expect(await navigator.clipboard.readText()).toBe('Run pnpm test --filter transcription.');
     expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
+  it.each(['{Meta>}k{/Meta}', '/'])('can reopen Recall with %s after choosing a page', async (shortcut) => {
+    const user = await openApp();
+    await user.keyboard('{Meta>}k{/Meta}dictionary{Enter}');
+    expect(currentScreen()).toBe('Dictionary');
+    const destination = document.activeElement;
+    await user.keyboard(shortcut);
+    expect(field()).toHaveAttribute('aria-expanded', 'true');
+    expect(field()).toHaveValue('');
+    expect(screen.getByRole('main')).toContainElement(destination as HTMLElement);
   });
 
   it('says when nothing matches; Escape clears it, and leaving the field closes it', async () => {

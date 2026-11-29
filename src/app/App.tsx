@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Banner } from '../components/Banner';
 import { Toast } from '../components/Toast';
 import { isCleanupActive } from '../domain/cleanup';
@@ -18,7 +18,7 @@ import { ResetSessionDialog, ShortcutsDialog } from './AppDialogs';
 import { useApp } from './AppContext';
 import { BootHydratePlaceholder } from './shell/BootHydratePlaceholder';
 import { RailTools } from './shell/RailTools';
-import { Recall } from './shell/Recall';
+import { Recall, type RecallHandle } from './shell/Recall';
 import { Sidebar } from './shell/Sidebar';
 import { hasOpenModal, subscribeModal } from './modalState';
 import { useAppKeys } from './useAppKeys';
@@ -90,14 +90,16 @@ export function App() {
   });
 
   const native = isTauriEnv();
-  const recallInput = useRef<HTMLInputElement | null>(null);
+  const recall = useRef<RecallHandle>(null);
+  const main = useRef<HTMLElement>(null);
+  const [pageLanding, setPageLanding] = useState(0);
   const navigate = useCallback((screen: Screen) => dispatch({ screen, type: 'set-screen' }), [dispatch]);
   useEffect(() => {
     let pending = false;
     const openWhenUnblocked = () => {
       if (!pending || hasOpenModal()) return;
       pending = false;
-      recallInput.current?.blur();
+      recall.current?.blur();
       navigate('settings');
     };
     const unwatchModal = subscribeModal(openWhenUnblocked);
@@ -113,10 +115,14 @@ export function App() {
   }, []);
 
   // Recall (ui-iter-11): ⌘K or / from any screen picks up any thread you've said.
-  const openRecall = useCallback(() => {
-    recallInput.current?.focus();
-    recallInput.current?.select();
-  }, []);
+  const openRecall = useCallback(() => recall.current?.open(), []);
+  const navigateFromRecall = useCallback((screen: Screen) => {
+    navigate(screen);
+    setPageLanding((landing) => landing + 1);
+  }, [navigate]);
+  useLayoutEffect(() => {
+    if (pageLanding) main.current?.focus({ preventScroll: true });
+  }, [pageLanding]);
   const copyText = useCallback((text: string) => {
     clipboard.copy(text).then(() => announce('Copied to clipboard'), () => announce('Copy failed'));
   }, [announce, clipboard]);
@@ -172,12 +178,12 @@ export function App() {
         screen={state.screen}
         search={(
           <Recall
-            inputRef={recallInput}
             now={now}
             onCopy={copyText}
-            onNavigate={navigate}
+            onNavigate={navigateFromRecall}
             onShow={showRecalled}
             records={state.records}
+            ref={recall}
           />
         )}
         shortcut={state.settings.shortcut}
@@ -190,7 +196,7 @@ export function App() {
           />
         )}
       />
-      <main className="main">
+      <main className="main" ref={main} tabIndex={-1}>
         {bootReady && state.screen === 'home' && !onboardingOpen && !state.onboarding.complete && <div className="banner banner--info"><span className="banner__text">Setup is incomplete. Connect access and try both ways to dictate.</span><button className="btn ghost" onClick={(event) => { modalOpener.current = event.currentTarget; setOnboardingOpen(true); }} type="button">Resume setup</button></div>}
         {state.screen === 'home' && <Home dogfood={dogfood} onToast={announce} />}
         {state.screen === 'history' && gated('History', <History onRecalled={clearRecalled} onToast={announce} recalledId={recalledId} />)}
