@@ -15,20 +15,21 @@ import { renderWithApp } from './testUtils';
 const SHORTCUT = 'Ctrl + Shift + Space';
 
 describe('practiceLook', () => {
-  it.each<[DogfoodPhase, boolean, boolean, PracticeLook]>([
-    ['idle', false, false, 'idle'],
-    ['starting', false, false, 'listening'],
-    ['recording', true, true, 'listening'],
-    ['transcribing', false, false, 'writing'],
-    ['cleaning', false, false, 'writing'],
-    ['success', true, false, 'done'],
-    // After Try double-tap the hold's success is history: the note waits again.
-    ['success', false, false, 'idle'],
-    ['error', false, false, 'trouble'],
-    ['cancelled', false, false, 'idle'],
-    ['idle', false, true, 'trouble'],
-  ])('%s (counted %s, hinted %s) looks %s', (phase, counted, hinted, look) => {
-    expect(practiceLook(phase, counted, hinted)).toBe(look);
+  it.each<[DogfoodPhase, Parameters<typeof practiceLook>[1], boolean, PracticeLook]>([
+    ['idle', undefined, false, 'idle'],
+    ['starting', undefined, false, 'listening'],
+    ['recording', 'inserted', true, 'listening'],
+    ['transcribing', undefined, false, 'writing'],
+    ['cleaning', undefined, false, 'writing'],
+    ['success', 'inserted', false, 'done'],
+    ['success', 'failed', false, 'trouble'],
+    // After Try double-tap the hold's result has been cleared: the note waits again.
+    ['success', undefined, false, 'idle'],
+    ['error', undefined, false, 'trouble'],
+    ['cancelled', undefined, false, 'idle'],
+    ['idle', undefined, true, 'trouble'],
+  ])('%s (delivery %s, hinted %s) looks %s', (phase, status, hinted, look) => {
+    expect(practiceLook(phase, status, hinted)).toBe(look);
   });
 });
 
