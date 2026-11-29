@@ -273,7 +273,16 @@ describe('B guided setup', () => {
     expect(screen.getByRole('button', { name: 'Change shortcut' })).toHaveAccessibleDescription('Hold the keys while you talk. Let go when you’re done.');
     // ui-iter-37: the two ways sit beside the keys, not in a disclosure.
     const ways = screen.getByRole('region', { name: 'Two ways to use it' });
-    expect(within(ways).getAllByRole('listitem').map((item) => item.querySelector('strong')?.textContent)).toEqual(['Hold to talk', 'Hands-free']);
+    const [hold, tap] = within(ways).getAllByRole('listitem');
+    expect([hold, tap].map((item) => item.querySelector('strong')?.textContent)).toEqual(['Hold to talk', 'Hands-free']);
+    for (const [item, text] of [
+      [hold, 'Hold your shortcut while you speak. Release to finish.'],
+      [tap, 'Double-tap, speak with the keys up, then press once to finish.'],
+    ] as const) {
+      const instruction = within(item).getByText(text);
+      expect(instruction.closest('[aria-hidden="true"]')).toBeNull();
+      expect(instruction).toBeVisible();
+    }
     expect(screen.getByText('You can change this later in Settings.')).toBeInTheDocument();
     for (const gone of [/Global shortcut/, /Registered:/, /latch/i, /native binding/, /Reset to default/, /Prefer a single key/, /AltRight/]) {
       expect(screen.queryByText(gone)).not.toBeInTheDocument();
