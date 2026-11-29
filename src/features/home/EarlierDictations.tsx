@@ -18,7 +18,7 @@ type Props = {
 /**
  * The dictations woven before the last pick, hanging under the stage's weft on the open
  * page (ui-iter-29): no card, no per-row pill. Each knot (knots.css) says how the words
- * ended (solid green typed, solid grey pasted, cored ring copied, hollow bead unconfirmed);
+ * ended (solid green typed or pasted, cored ring copied, hollow bead unconfirmed);
  * the key beneath says it once, with the count, and every row still names its status, in
  * the badge's words, for screen readers. Failed runs never reach this list (pickWords.ts).
  */

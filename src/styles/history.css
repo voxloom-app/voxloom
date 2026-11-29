@@ -23,16 +23,6 @@
 }
 .ledger-dateline h2 { font: normal calc(var(--fs-sheet) * 1.65)/1.2 var(--font-words); letter-spacing: -.035em; margin: 0; }
 .ledger-dateline > span { color: var(--mut); font-size: var(--fs-label); }
-/* The day's key (One Knot): "Key" in the time margin, then each outcome's knot (knots.css) and
-   count where the transcripts start. No newest-row fill: Unverified never looks verified. */
-.history-key {
-  align-items: baseline; color: var(--mut); column-gap: var(--row-gap-x); display: grid;
-  font-size: var(--fs-label); grid-template-columns: var(--stamp-w) minmax(0, 1fr); margin: var(--s-6) 0 0;
-}
-.history-key > span { font: 600 var(--fs-micro)/1 var(--mono); justify-self: end; letter-spacing: .06em; margin-right: 10px; text-transform: uppercase; }
-.history-key ul { display: flex; flex-wrap: wrap; gap: 4px 18px; list-style: none; margin: 0; padding: 0; }
-.history-key li { align-items: center; display: inline-flex; gap: 7px; }
-.history-key b { color: var(--fg); font: 600 var(--fs-label)/1 var(--mono); font-variant-numeric: tabular-nums; }
 
 .history-day .history-list { gap: 0; padding-top: var(--s-4); }
 .history-row.recent-row {

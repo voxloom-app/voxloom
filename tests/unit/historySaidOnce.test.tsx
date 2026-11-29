@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { act, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { useApp } from '../../src/app/AppContext';
 import { unverifiedDay } from '../../src/dev/ScenarioPanel';
@@ -28,14 +29,14 @@ function renderDay(records: DictationRecord[]) {
 const renderUnverifiedDay = (count = 38) => renderDay(unverifiedDay(NOON(), count));
 
 describe('History says it once (ui-iter-23)', () => {
-  it('states the unverified caution once per day, not on every row', () => {
+  it('keeps the unverified caution on each row for screen readers, with no day line above them', () => {
     renderUnverifiedDay();
     const rows = screen.getAllByRole('article');
     expect(rows).toHaveLength(38);
-    // Since One Knot (2026-11-29) the caution is the Unverified entry on the day's key line.
-    const keys = document.querySelectorAll('.history-key');
-    expect(keys).toHaveLength(1);
-    expect(keys[0]).toHaveTextContent('Key38 unverified · couldn’t confirm they were typed');
+    // History's key line, and the day notice before it, are gone (2026-11-29): nothing above
+    // the rows counts or cautions the day.
+    expect(document.querySelector('.history-key, .history-day__unsure')).toBeNull();
+    expect(screen.queryByText(/couldn’t confirm/i)).toBeNull();
     // Each row still carries its note for screen readers, just not as a visible warning.
     for (const row of rows) {
       expect(within(row).getByText(NOT_VERIFIED)).toHaveClass('sr-only');
@@ -46,18 +47,20 @@ describe('History says it once (ui-iter-23)', () => {
     }
   });
 
-  it('uses the singular for a lone unverified dictation', () => {
+  it('keeps a lone unverified dictation’s note and badge in its Recording details', async () => {
+    const user = userEvent.setup();
     renderUnverifiedDay(1);
-    expect(document.querySelector('.history-key'))
-      .toHaveTextContent('1 unverified · couldn’t confirm it was typed');
+    const [row] = screen.getAllByRole('article');
+    await user.click(within(row).getByRole('button', { name: /Recording details.*Unverified/ }));
+    const slip = within(row).getByRole('region', { name: /^Recording details at / });
+    expect(within(slip).getByText('Unverified')).toBeInTheDocument();
+    expect(within(slip).getByText(NOT_VERIFIED)).toBeInTheDocument();
   });
 
   it('keeps failed rows on their own panel with a visible note', () => {
     renderWithApp(<History onToast={vi.fn()} />, NOON);
     const failed = screen.getAllByRole('article').find((row) => row.dataset.status === 'failed')!;
     expect(failed.querySelector('.recovery-state')).toHaveTextContent(/recovery buffer/);
-    // The fixture day has no unverified rows, so its key carries no caution.
-    expect(document.querySelector('.history-key')).not.toHaveTextContent(/unverified|couldn’t confirm/i);
     const rows = css('history.css');
     expect(rows).toMatch(/\.history-row\.recent-row\[data-status="failed"\] \{ background: var\(--panel\);/);
     expect(rows).not.toMatch(/\[data-status="unverified"\][^{]*\{[^}]*background: var\(--panel\)/);
