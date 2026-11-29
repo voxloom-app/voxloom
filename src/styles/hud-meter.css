@@ -13,10 +13,10 @@
   width: 20px;
 }
 
-.overlay-document .hud-signal { transition: none; }
+.hud-capsule > .hud-signal { color: var(--hud-ink); transition: none; }
 .hud-capsule[data-waveform="processing"] > .hud-signal {
-  background: #173539;
-  box-shadow: inset 0 0 0 1px #416568;
+  background: var(--hud-ink);
+  box-shadow: inset 0 0 0 1px var(--hud-track);
   color: var(--hud-readout);
 }
 
@@ -54,12 +54,30 @@
   transform: translateY(-50%);
 }
 .hud-capsule .wave[data-form="tide"] i {
-  animation: tide-settle 390ms cubic-bezier(.25,.65,.25,1) both,
-    tide-roll 2.65s linear calc(390ms + var(--tide-step)) infinite;
-  background: #79e5ec;
+  --tide-settle: 390ms cubic-bezier(.25,.65,.25,1) both;
+  --tide-roll: 2.65s linear calc(390ms + var(--tide-step)) infinite;
+  animation: tide-settle var(--tide-settle), tide-roll var(--tide-roll);
+  background: var(--hud-track);
   opacity: 1;
+  position: relative;
   transform: translateY(5.5px) scaleY(.13);
   transition: none;
+}
+
+/* The crest lights the same bars; the track remains visible at rest. */
+.hud-capsule .wave[data-form="tide"] i::after {
+  animation: tide-fade var(--tide-settle), tide-crest var(--tide-roll);
+  background: var(--hud-readout);
+  border-radius: inherit;
+  content: "";
+  inset: 0;
+  opacity: 0;
+  position: absolute;
+}
+@keyframes tide-fade { 0%, 21% { opacity: 1; } }
+@keyframes tide-crest {
+  0%, 42%, 100% { opacity: 0; }
+  17%, 21% { opacity: 1; }
 }
 
 /* Let go of the live height once, then roll a crest independent of mic input. */
@@ -82,5 +100,6 @@
 .hud-signal { position: relative; z-index: 1; }
 
 @media (prefers-reduced-motion: reduce) {
-  .hud-capsule .wave[data-form] i, .hud-signal { animation: none; transition: none; }
+  .hud-capsule .wave[data-form] i, .hud-capsule .wave[data-form="tide"] i::after,
+  .hud-signal { animation: none; transition: none; }
 }

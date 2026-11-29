@@ -1,15 +1,14 @@
-/* One opaque instrument face on any desktop. The light inner edge and dark
-   outer edge separate it from both dark windows and busy light backgrounds. */
+/* Island's opaque ink and edge also work on light desktops and previews. */
 .hud-capsule {
+  --hud-ink: #050606;
   --hud-tone: var(--brand-a);
   align-items: center;
-  background: linear-gradient(#292d30, #171b1e);
-  border: 1px solid #73787a;
-  border-bottom-color: #53595c;
+  background: var(--hud-ink);
+  border: 1px solid #747a76;
   border-radius: 16px;
-  box-shadow: 0 0 0 1px #101316, 0 2px 4px rgb(0 0 0 / .32);
-  color: #f1f4f5;
+  color: #f5f8f6;
   display: flex;
+  font-family: var(--font);
   gap: 8px;
   height: 28px;
   padding: 0 9px 0 3px;
@@ -24,17 +23,22 @@
   transform: translate(-50%, -50%);
 }
 
-/* Listening and transcribing share the same face. Only the readout appears. */
-.hud-capsule[data-waveform="processing"] { --hud-readout: #b8f1f2; }
+/* The tide and pen borrow Island's wait-ring arc and track. */
+.hud-capsule[data-waveform="processing"] {
+  --hud-readout: var(--brand-b);
+  --hud-track: #496a6d;
+}
 .hud-caption, .hud-clock {
   position: absolute;
   top: 3px;
 }
 .hud-caption {
   animation: hud-readout 160ms ease-out 200ms both;
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 700;
   left: 32px;
+  /* Island stacks these; the Tide keeps them side by side in 142px. */
+  letter-spacing: -.04em;
   line-height: 1;
 }
 .hud-clock {
@@ -46,8 +50,8 @@
 }
 
 .hud-result { --hud-tone: var(--brand-b); }
-.hud-result--unverified { --hud-tone: #ffc04d; }
-.hud-result--failed { --hud-tone: #ff9292; }
+.hud-result--unverified { --hud-tone: var(--warn); }
+.hud-result--failed { --hud-tone: var(--err); }
 
 /* Only the result needs a longer face. Size to the actual font metrics,
    not a fixed shuttle mask. The words keep at least 20px at either end. */
@@ -60,7 +64,7 @@
 
 .hud-label {
   animation: hud-settle 150ms ease-out;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;

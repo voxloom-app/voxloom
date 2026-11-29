@@ -65,45 +65,89 @@ test('The clock is absent on short waits, then measures elapsed time without rep
   await expect(clock).toHaveText('0:02');
 });
 
-test('The opaque processing face keeps text and marks legible', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.clock.install();
-  await openOverlay(page);
-  await emit(page, 'overlay:waveform', { waveform: 'processing' });
-  await expect(page.locator('.hud-caption')).toHaveText('Transcribing');
-  await page.clock.fastForward(2000);
-  await expect(page.locator('.hud-clock')).toHaveCount(1);
-  const colors = await page.locator('.hud-capsule').evaluate(face => {
-    const style = (selector: string) => getComputedStyle(face.querySelector(selector)!);
-    const pen = style('.hud-signal');
-    return {
-      face: getComputedStyle(face).backgroundImage.match(/rgb\([^)]+\)/g)!,
-      caption: style('.hud-caption').color,
-      clock: style('.hud-clock').color,
-      bar: style('.wave i').backgroundColor,
-      pen: pen.color,
-      well: pen.backgroundColor,
-    };
-  });
-  for (const stop of colors.face) {
-    expect(contrast(colors.caption, stop)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(colors.clock, stop)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(colors.bar, stop)).toBeGreaterThanOrEqual(3);
-  }
-  expect(contrast(colors.pen, colors.well)).toBeGreaterThanOrEqual(3);
-  // Audit the HUD, not document-landmark conventions for a standalone page.
-  expect((await new AxeBuilder({ page }).include('#root').analyze()).violations).toEqual([]);
-});
+const ink = 'rgb(5, 6, 6)';
+const edge = 'rgb(116, 122, 118)';
+const paper = 'rgb(245, 248, 246)';
+const lime = 'rgb(182, 255, 60)';
+const cyan = 'rgb(60, 240, 255)';
+const track = 'rgb(73, 106, 109)';
 
-function contrast(foreground: string, background: string) {
-  const luminance = (color: string) => {
-    const [r, g, b] = color.match(/\d+/g)!.map(channel => {
-      const value = Number(channel) / 255;
+for (const theme of ['dark', 'light'] as const) {
+  test(`Island colours stay legible across the HUD lifecycle (${theme})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: theme });
+    await page.clock.install();
+    await openOverlay(page);
+    const desktop = theme === 'dark' ? 'rgb(14, 17, 20)' : 'rgb(247, 249, 251)';
+    await page.addStyleTag({ content: `html { background: ${desktop}; }` });
+    const face = page.locator('.hud-capsule');
+    const signal = face.locator('.hud-signal');
+    const bar = face.locator('.wave i').first();
+    await expect(face).toHaveCSS('background-color', ink);
+    await expect(face).toHaveCSS('border-color', edge);
+    expect(contrast(edge, desktop)).toBeGreaterThanOrEqual(3);
+    expect(contrast(edge, ink)).toBeGreaterThanOrEqual(3);
+    await expect(signal).toHaveCSS('color', ink);
+    await expect(signal).toHaveCSS('background-color', lime);
+    await expect(bar).toHaveCSS('background-color', lime);
+    const dimmest = Number(await bar.evaluate(node => getComputedStyle(node).opacity));
+    expect(contrast(lime, ink, dimmest)).toBeGreaterThanOrEqual(3);
+    expect(contrast(ink, lime)).toBeGreaterThanOrEqual(3);
+
+    await emit(page, 'overlay:waveform', { waveform: 'processing' });
+    await expect(face.locator('.hud-caption')).toHaveCSS('color', paper);
+    await page.clock.fastForward(2000);
+    await expect(face.locator('.hud-clock')).toHaveCSS('color', cyan);
+    await expect(bar).toHaveCSS('background-color', track);
+    expect(await bar.evaluate(node => getComputedStyle(node, '::after').backgroundColor)).toBe(cyan);
+    await expect(signal).toHaveCSS('color', cyan);
+    await expect(signal).toHaveCSS('background-color', ink);
+    expect(contrast(track, ink)).toBeGreaterThanOrEqual(3);
+    expect(contrast(cyan, track)).toBeGreaterThanOrEqual(3);
+    for (const text of [paper, cyan]) expect(contrast(text, ink)).toBeGreaterThanOrEqual(4.5);
+    // Audit the HUD, not document-landmark conventions for a standalone page.
+    expect((await new AxeBuilder({ page }).include('#root').analyze()).violations).toEqual([]);
+
+    await page.setViewportSize({ width: 248, height: 40 });
+    for (const [waveform, result, tone] of [
+      ['result-copied', 'copied', cyan],
+      ['result-unverified', 'maybe-copied', 'rgb(255, 192, 77)'],
+      ['result-failed', 'insert-failed', 'rgb(255, 107, 107)'],
+    ]) {
+      await emit(page, 'overlay:waveform', { waveform, result });
+      await expect(face).toHaveCSS('background-color', ink);
+      await expect(face).toHaveCSS('border-color', edge);
+      await expect(face.locator('.hud-label')).toHaveCSS('color', paper);
+      await expect(signal).toHaveCSS('color', ink);
+      await expect(signal).toHaveCSS('background-color', tone);
+      expect(contrast(tone, ink)).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  test(`The onboarding preview shares the opaque face and live lime (${theme})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: theme });
+    await page.goto(`/tests/fixtures/guided-preview.html?step=4&theme=${theme}`);
+    await expect(page.locator('html')).toHaveAttribute('data-appearance-resolved', theme);
+    const face = page.locator('.loom-line .hud-preview');
+    await expect(face).toHaveCSS('background-color', ink);
+    await expect(face).toHaveCSS('border-color', edge);
+    await expect(face.locator('.hud-signal')).toHaveCSS('background-color', lime);
+    await expect(face.locator('.wave i').first()).toHaveCSS('background-color', lime);
+    expect(await face.evaluate(node => node.getAnimations({ subtree: true }))).toHaveLength(0);
+  });
+}
+
+function contrast(foreground: string, background: string, opacity = 1) {
+  const rgb = (color: string) => color.match(/\d+/g)!.map(Number);
+  const luminance = (channels: number[]) => {
+    const [r, g, b] = channels.map(channel => {
+      const value = channel / 255;
       return value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4;
     });
     return .2126 * r + .7152 * g + .0722 * b;
   };
-  const [dark, light] = [luminance(foreground), luminance(background)].sort((a, b) => a - b);
+  const base = rgb(background);
+  const composite = rgb(foreground).map((channel, i) => channel * opacity + base[i] * (1 - opacity));
+  const [dark, light] = [luminance(composite), luminance(base)].sort((a, b) => a - b);
   return (light + .05) / (dark + .05);
 }
 

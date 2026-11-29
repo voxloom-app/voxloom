@@ -75,10 +75,20 @@
 }
 @keyframes loom-line { from { transform: scaleX(0); } }
 .loom-line { align-items: center; display: flex; flex: none; gap: 24px; margin-left: auto; position: relative; z-index: 1; }
-.loom-line__shuttle { animation: loom-halo 1.8s ease-in-out .8s both; border-radius: 50%; display: grid; place-items: center; width: var(--shuttle-w); }
+.loom-line__shuttle { border-radius: 50%; display: grid; place-items: center; width: var(--shuttle-w); }
+.loom-line .hud-preview { position: relative; }
+.loom-line .hud-preview::before {
+  animation: loom-halo 1.8s ease-in-out .8s both;
+  border-radius: inherit;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--brand-a) 50%, transparent);
+  content: "";
+  inset: 0;
+  opacity: 0;
+  position: absolute;
+}
 .loom-line .hud-preview .wave { animation: loom-swell .3s ease-in-out 1.05s 4 alternate both; }
 @keyframes loom-swell { to { transform: scaleY(1.2); } }
-@keyframes loom-halo { 30%, 70% { filter: drop-shadow(0 0 12px color-mix(in srgb, var(--brand-a) 50%, transparent)); } }
+@keyframes loom-halo { 30%, 70% { opacity: 1; } }
 
 /* Big key caps in setup are the stage's physical caps (Home, the rail). */
 .guided-shortcut .kbd,
