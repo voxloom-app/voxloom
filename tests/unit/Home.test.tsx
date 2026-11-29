@@ -1,7 +1,7 @@
-import { screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import { useApp } from '../../src/app/AppContext';
+import { AppProvider, useApp } from '../../src/app/AppContext';
 import { Home } from '../../src/features/home/Home';
 import { wovenRecords } from '../../src/features/home/pickWords';
 import { isTauriEnv } from '../../src/services/capture/captureService';
@@ -101,7 +101,7 @@ describe('Home', () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
     const text = 'Synthetic recovery sentence that History did not keep.';
-    renderWithApp(<Home dogfood={stubDogfood({ transcript: { text } as UseDogfoodCaptureResult['transcript'] })} onToast={toast} />);
+    renderWithApp(<Home dogfood={stubDogfood({ transcript: { recordId: 'unretained-run', text } })} onToast={toast} />);
     const recovery = screen.getByRole('region', { name: 'Last transcript' });
     expect(recovery).toHaveTextContent(text);
     expect(recovery).toHaveTextContent('Available for manual recovery even when History retention is Off.');
@@ -109,12 +109,40 @@ describe('Home', () => {
     expect(toast).toHaveBeenCalledWith('Copied to clipboard');
   });
 
+  it('keeps recovery Copy for a failed repeat without staging the older Inserted result', async () => {
+    const user = userEvent.setup();
+    let api!: ReturnType<typeof useApp>;
+    function Probe() { api = useApp(); return null; }
+    const text = 'A synthetic repeated phrase.';
+    const toast = vi.fn();
+    const ui = (id?: string, failed = false) => <AppProvider><Probe />{id && <Home dogfood={stubDogfood({
+      message: failed ? 'Could not insert' : 'Inserted',
+      phase: 'success', transcript: { language: 'en', recordId: id, text },
+    })} onToast={toast} />}</AppProvider>;
+    const view = render(ui());
+    const inserted = { ...api.state.records[0], createdAt: Date.now() + 1_000, id: 'inserted-run', status: 'inserted' as const, text };
+    act(() => api.dispatch({ record: inserted, type: 'append-record' }));
+    view.rerender(ui(inserted.id));
+    expect(screen.getByRole('heading', { name: 'Last dictation' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copy last transcript' })).not.toBeInTheDocument();
+
+    const failed = { ...inserted, createdAt: inserted.createdAt + 1, id: 'failed-run', status: 'failed' as const };
+    act(() => api.dispatch({ record: failed, type: 'append-record' }));
+    view.rerender(ui(failed.id, true));
+    const recovery = screen.getByRole('region', { name: 'Last transcript' });
+    expect(recovery).toHaveTextContent(text);
+    expect(screen.queryByRole('heading', { name: 'Last dictation' })).not.toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Earlier dictations' })).getByText(text)).toBeInTheDocument();
+    await user.click(within(recovery).getByRole('button', { name: 'Copy last transcript' }));
+    expect(await navigator.clipboard.readText()).toBe(text);
+  });
+
   it('shows the transcript once when it is already the last dictation', () => {
-    let newest = '';
-    function Probe() { newest = wovenRecords(useApp().state.records)[0]!.text; return null; }
+    let newest!: { id: string; text: string };
+    function Probe() { newest = wovenRecords(useApp().state.records)[0]!; return null; }
     const { unmount } = renderWithApp(<Probe />);
     unmount();
-    renderWithApp(<Home dogfood={stubDogfood({ transcript: { text: newest } as UseDogfoodCaptureResult['transcript'] })} onToast={vi.fn()} />);
+    renderWithApp(<Home dogfood={stubDogfood({ transcript: { language: 'en', recordId: newest.id, text: newest.text } })} onToast={vi.fn()} />);
     expect(screen.queryByRole('region', { name: 'Last transcript' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Copy last transcript' })).not.toBeInTheDocument();
   });

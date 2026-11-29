@@ -37,6 +37,9 @@ export function cancellablePhase(phase: DogfoodPhase): boolean {
     || phase === 'transcribing' || phase === 'cleaning';
 }
 
+/** Completed text and the identity used for its History record, if retained. */
+export type DogfoodTranscript = Transcript & { recordId: string };
+
 export interface DogfoodViewState {
   hudReady: boolean;
   hudResult: OverlayResult | null;
@@ -45,7 +48,7 @@ export interface DogfoodViewState {
   origin: DogfoodOrigin | null;
   phase: DogfoodPhase;
   scopeReady: boolean;
-  transcript: Transcript | null;
+  transcript: DogfoodTranscript | null;
 }
 
 /** Stable setters plus announce (message + toast) and toast-only. */
@@ -58,7 +61,7 @@ export interface DogfoodViewActions {
   setOrigin: (origin: DogfoodOrigin | null) => void;
   setPhase: (phase: DogfoodPhase) => void;
   setScopeReady: (ready: boolean) => void;
-  setTranscript: (transcript: Transcript | null) => void;
+  setTranscript: (transcript: DogfoodTranscript | null) => void;
   toast: (text: string) => void;
 }
 
@@ -71,7 +74,7 @@ export function useDogfoodView(
   const [hudResult, setHudResult] = useState<OverlayResult | null>(null);
   const [origin, setOrigin] = useState<DogfoodOrigin | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [transcript, setTranscript] = useState<Transcript | null>(null);
+  const [transcript, setTranscript] = useState<DogfoodTranscript | null>(null);
   const [intendedTarget, setIntendedTarget] =
     useState<TargetSnapshot | null>(null);
 

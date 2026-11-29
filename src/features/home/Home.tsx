@@ -33,10 +33,11 @@ export function Home({ cleanupModelStore, dogfood, onToast }: HomeProps) {
   const pages = reader ? woven.filter((r) => reader.ids.includes(r.id)) : [];
   const page = pages.findIndex((r) => r.id === reader?.id);
   if (reader && page < 0) setReader(null);
-  // The run's own transcript, for manual recovery when History didn't keep it
-  // (retention Off). When it is already the last dictation, the stage shows it once.
-  const transcript = dogfood.transcript?.text;
-  const recovery = transcript && transcript !== last?.text ? transcript : null;
+  // A failed or unretained current run owns recovery, not an older record
+  // that happens to contain the same words.
+  const transcript = dogfood.transcript;
+  const recovery = transcript?.text.trim() && transcript.recordId !== last?.id ? transcript.text : null;
+  const staged = recovery ? null : last;
   // The newest dictation when Home opened; anything newer weaves in on the stage.
   const [openedOn] = useState(() => last?.id ?? null);
 
@@ -57,7 +58,7 @@ export function Home({ cleanupModelStore, dogfood, onToast }: HomeProps) {
       <div className="stage" data-phase={phase}>
         <HomeHero
           capture={{ dogfood, isNative, onCopy: (t) => { void copy(t); } }}
-          pick={last && { fresh: last.id !== openedOn, onCopy: (t) => { void copy(t); }, onRead: read, record: last }}
+          pick={staged && { fresh: staged.id !== openedOn, onCopy: (t) => { void copy(t); }, onRead: read, record: staged }}
         />
         {recovery && (
           <section aria-labelledby="recovery-title" aria-live="polite" className="dogfood-transcript stage__recovery">
@@ -76,7 +77,7 @@ export function Home({ cleanupModelStore, dogfood, onToast }: HomeProps) {
           under the weft, on the same surface, with no sheet between your words. How they are
           made closes the page as its colophon. Every page lies open since ui-iter-31 (frame.css). */}
       <div className="home-page">
-        <EarlierDictations earlier={recent.slice(1)} hasWords={last !== null} onCopy={(t) => { void copy(t); }} onRead={read} />
+        <EarlierDictations earlier={recovery ? recent.slice(0, 5) : recent.slice(1)} hasWords={last !== null || Boolean(recovery)} onCopy={(t) => { void copy(t); }} onRead={read} />
         <HomeColophon cleanupModelStore={cleanupModelStore} isNative={isNative} />
       </div>
       {reader && page >= 0 && (
