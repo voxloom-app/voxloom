@@ -153,11 +153,14 @@ describe('Light is Frost & Mint Loom: frost frame, white panels, mint selection,
       '--fg': '#0b0e14', '--mut': '#57606b', '--ctl-line': '#7a828e', '--sel-edge': '#376b00', '--seg-on-fg': '#0f3d1c',
       '--navon': '#e0efe5', '--mut-on-nav': '#525b66', '--accfg': '#376b00', '--focus': '#376b00',
       '--ok': '#146629', '--info': '#006673', '--warn': '#8c5100', '--err': '#ad242b',
-      '--tag-bg': '#e4e8ee', '--tag-fg': '#525b66', '--switch-off': '#7a828e', '--unverified': '#6c7480',
+      '--tag-bg': '#e4e8ee', '--tag-fg': '#525b66', '--switch-off': '#7a828e',
     };
     for (const [name, value] of Object.entries(frost)) expect(token(name), name).toBe(value);
-    // The window-level Light tokens agree with the frame: one status set, one switch, one Unverified.
-    for (const name of ['--ok', '--info', '--warn', '--err', '--focus', '--fg', '--mut', '--accfg', '--unverified']) expect(token(name, lightRoot), name).toBe(token(name));
+    // The window-level Light tokens agree with the frame: one status set, one switch. The frame
+    // inherits the window's one Unverified grey rather than re-declaring it (One Knot).
+    for (const name of ['--ok', '--info', '--warn', '--err', '--focus', '--fg', '--mut', '--accfg']) expect(token(name, lightRoot), name).toBe(token(name));
+    expect(token('--unverified', lightRoot)).toBe('#6c7480');
+    expect(tokenBlock).not.toContain('--unverified');
     expect(token('--switch-on', lightRoot)).toBe('#4c8a00');
     expect(token('--bg', lightRoot)).toBe(token('--linen', threads));
     expect(token('--side', lightRoot)).toBe(token('--linen-low', threads));
@@ -172,41 +175,29 @@ describe('Light is Frost & Mint Loom: frost frame, white panels, mint selection,
     }
   });
 
-  it('defines --unverified for both themes, wherever --warn or --mut is re-declared', () => {
-    expect(darkRoot).toContain('--unverified: color-mix(in srgb, var(--warn) 45%, var(--mut));');
-    expect(darkRoot).toContain('--unverified-chip: color-mix(in srgb, var(--warn) 60%, var(--mut));');
+  it('defines --unverified once per theme, as a plain grey every re-declared scope inherits', () => {
+    // One Knot (2026-11-29): Dark's Unverified is its muted grey, not a warn/mut mix, so the
+    // scopes that re-declare --warn or --mut no longer need their own copy.
+    expect(token('--unverified', darkRoot)).toBe('#9494a3');
     expect(token('--unverified', lightRoot)).toBe('#6c7480');
-    expect(lightRoot).toContain('--unverified-chip: var(--unverified);');
-    // A custom property resolves its var()s where it is declared, so every scope that re-declares
-    // the statuses re-declares the Unverified tones too, from its own values.
     let scopes = 0;
     for (const [name, source] of all) {
+      expect(source, name).not.toContain('--unverified-chip');
       for (const [sel, body] of rules(source)) {
-        if (!/--(warn|mut):/.test(body)) continue;
-        scopes += 1;
-        const light = sel.startsWith(`${LIGHT}`);
-        expect(body, `${name}: ${sel}`).toMatch(light ? /--unverified: #6c7480;/ : /--unverified: color-mix\(in srgb, var\(--warn\) 45%, var\(--mut\)\);/);
-        expect(body, `${name}: ${sel}`).toMatch(light ? /--unverified-chip: var\(--unverified\);/ : /--unverified-chip: color-mix\(in srgb, var\(--warn\) 60%, var\(--mut\)\);/);
+        if (/--(warn|mut):/.test(body)) scopes += 1;
+        if (sel === ':root' || sel === LIGHT) continue;
+        expect(body, `${name}: ${sel}`).not.toMatch(/--unverified:/);
       }
     }
     expect(scopes).toBeGreaterThanOrEqual(6);
   });
 
-  it('paints every Unverified knot, ring and chip outline with the token, not a warn/mut mix', () => {
-    for (const [name, source] of all) {
-      const plain = source.replace(/\/\*[\s\S]*?\*\//g, '');
-      for (const m of plain.matchAll(MIX)) {
-        const declaration = plain.slice(Math.max(plain.lastIndexOf(';', m.index), plain.lastIndexOf('{', m.index)) + 1, m.index).trim();
-        expect(declaration, `${name}: ${m[0]}`).toMatch(/^--unverified(-chip)?:$/);
-      }
-    }
+  it('paints every Unverified knot and chip outline with the token, not a warn/mut mix', () => {
+    for (const [name, source] of all) expect(source.replace(/\/\*[\s\S]*?\*\//g, '').match(MIX), name).toBeNull();
+    // History, Home and Recall share one hollow bead (knots.css); the chip keeps a thin ring.
     const sites: [string, string][] = [
-      ['home-pick.css', ':is(.pick, .loom-bar)[data-status="unverified"] { --pick-tone: var(--unverified); }'],
-      ['home.css', '.home .recent-row[data-status="unverified"]::before { border: 2px dotted var(--unverified);'],
-      ['home-page.css', '.earlier__key [data-status="unverified"] i { background: none; border: 2px dotted var(--unverified); }'],
-      ['history.css', '.ledger-knot[data-status="unverified"] { background: var(--bg); border: 2px dotted var(--unverified); }'],
-      ['recall.css', '.recall__opt[data-status="unverified"] .recall__knot { --tone: var(--unverified);'],
-      ['ui-display.css', 'outline: 1px dotted var(--unverified-chip);'],
+      ['knots.css', '.knot[data-status="unverified"] {\n  --knot-tone: var(--unverified);'],
+      ['ui-display.css', 'outline: 1px solid var(--unverified);'],
     ];
     for (const [name, rule] of sites) expect(css(name), name).toContain(rule);
   });

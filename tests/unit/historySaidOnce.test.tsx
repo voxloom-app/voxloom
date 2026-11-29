@@ -32,11 +32,10 @@ describe('History says it once (ui-iter-23)', () => {
     renderUnverifiedDay();
     const rows = screen.getAllByRole('article');
     expect(rows).toHaveLength(38);
-    const notes = document.querySelectorAll('.history-day__unsure');
-    expect(notes).toHaveLength(1);
-    expect(notes[0]).toHaveTextContent(
-      '38 unverified · Couldn’t confirm they were typed. Check the field before copying or retrying.',
-    );
+    // Since One Knot (2026-11-29) the caution is the Unverified entry on the day's key line.
+    const keys = document.querySelectorAll('.history-key');
+    expect(keys).toHaveLength(1);
+    expect(keys[0]).toHaveTextContent('Key38 unverified · couldn’t confirm they were typed');
     // Each row still carries its note for screen readers, just not as a visible warning.
     for (const row of rows) {
       expect(within(row).getByText(NOT_VERIFIED)).toHaveClass('sr-only');
@@ -49,16 +48,16 @@ describe('History says it once (ui-iter-23)', () => {
 
   it('uses the singular for a lone unverified dictation', () => {
     renderUnverifiedDay(1);
-    expect(document.querySelector('.history-day__unsure'))
-      .toHaveTextContent('1 unverified · Couldn’t confirm it was typed.');
+    expect(document.querySelector('.history-key'))
+      .toHaveTextContent('1 unverified · couldn’t confirm it was typed');
   });
 
   it('keeps failed rows on their own panel with a visible note', () => {
     renderWithApp(<History onToast={vi.fn()} />, NOON);
     const failed = screen.getAllByRole('article').find((row) => row.dataset.status === 'failed')!;
     expect(failed.querySelector('.recovery-state')).toHaveTextContent(/recovery buffer/);
-    // The fixture day has no unverified rows, so no day caution.
-    expect(document.querySelector('.history-day__unsure')).toBeNull();
+    // The fixture day has no unverified rows, so its key carries no caution.
+    expect(document.querySelector('.history-key')).not.toHaveTextContent(/unverified|couldn’t confirm/i);
     const rows = css('history.css');
     expect(rows).toMatch(/\.history-row\.recent-row\[data-status="failed"\] \{ background: var\(--panel\);/);
     expect(rows).not.toMatch(/\[data-status="unverified"\][^{]*\{[^}]*background: var\(--panel\)/);
@@ -97,14 +96,11 @@ describe('History says it once (ui-iter-23)', () => {
     const badge = /\.badge--unverified \{([^}]*)\}/.exec(css('ui-display.css'))![1];
     expect(badge).toContain('color: var(--mut);');
     expect(badge).not.toMatch(/background: color-mix\(in srgb, var\(--warn\)/);
-    // One quiet Unverified tone per theme (tokens.css), not a warning colour.
-    expect(badge).toContain('outline: 1px dotted var(--unverified-chip);');
-    const quiet = 'var(--unverified)';
-    expect(css('history.css')).toContain(`.ledger-knot[data-status="unverified"] { background: var(--bg); border: 2px dotted ${quiet};`);
+    // One quiet Unverified tone per theme (tokens.css), not a warning colour, on one hollow
+    // bead shared by History, Home and Recall (knots.css, One Knot).
+    expect(badge).toContain('outline: 1px solid var(--unverified);');
+    expect(css('knots.css')).toMatch(/\.knot\[data-status="unverified"\] \{[^}]*--knot-tone: var\(--unverified\);[^}]*border: 1\.5px solid var\(--knot-tone\);/);
     // Hour marks measure time, never delivery outcomes.
     expect(css('history.css')).not.toMatch(/\.history-hour[^{]*\[data-status/);
-    expect(css('home.css')).toContain(`.home .recent-row[data-status="unverified"]::before { border: 2px dotted ${quiet};`);
-    expect(css('home-pick.css')).toContain(`[data-status="unverified"] { --pick-tone: ${quiet}; }`);
-    expect(css('recall.css')).toContain(`.recall__opt[data-status="unverified"] .recall__knot { --tone: ${quiet}; background: none; border: 1.5px dotted var(--tone); }`);
   });
 });

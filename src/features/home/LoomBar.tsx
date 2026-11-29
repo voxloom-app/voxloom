@@ -52,7 +52,7 @@ export function LoomBar({ capture, pick }: { capture?: CaptureProps; pick: Stage
       <VoiceLoom side="out" />
       <div className="loom-bar__in">{capture && <DictateCapsule dogfood={capture.dogfood} isNative={capture.isNative} />}</div>
       <span aria-hidden="true" className="pick__weft" data-fresh={pick?.fresh || undefined} key={`weft-${pick?.record.id ?? 'none'}`}>
-        {pick && <i />}
+        {pick && <i aria-hidden="true" className="knot" data-status={pick.record.status} />}
       </span>
       <div className="loom-bar__out">
         {pick && (

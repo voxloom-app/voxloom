@@ -12,10 +12,6 @@
 .stage:is([data-phase="listening"], [data-phase="speaking"]) .home-hero[data-words] h1 .kbd { box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand-a) 45%, transparent), 0 0 14px -2px color-mix(in srgb, var(--brand-a) 55%, transparent); transform: translateY(2px); }
 
 .pick { margin-bottom: var(--s-7); }
-/* The knot on the weft beneath (loom-bar.css) takes the same outcome colour as the badge. */
-:is(.pick, .loom-bar) { --pick-tone: var(--ok); }
-:is(.pick, .loom-bar)[data-status="copied"] { --pick-tone: var(--info); }
-:is(.pick, .loom-bar)[data-status="unverified"] { --pick-tone: var(--unverified); }
 
 /* .pick__label is .sr-only: the quote marks and the time already say what the words are. */
 
@@ -61,13 +57,11 @@
   transform-origin: left center;
   transition: opacity .4s ease;
 }
+/* The last pick's knot is the list's own (knots.css), lit in its outcome's tone. */
 .pick__weft i {
-  background: var(--pick-tone);
-  border-radius: 50%;
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--pick-tone) 22%, transparent), 0 0 18px color-mix(in srgb, var(--pick-tone) 45%, transparent);
+  --knot-size: 12px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--knot-tone) 22%, transparent), 0 0 18px color-mix(in srgb, var(--knot-tone) 45%, transparent);
   display: block;
-  height: 12px;
-  width: 12px;
 }
 
 .pick__meta { align-items: center; color: var(--mut); display: flex; flex-wrap: wrap; font-size: var(--fs-secondary); gap: 6px 12px; justify-content: center; margin-top: var(--s-7); }

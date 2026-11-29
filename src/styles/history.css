@@ -14,6 +14,7 @@
   --line-h: calc(var(--fs-emph) * 1.55);
   --knot-y: calc(var(--row-y) + max(28px, var(--line-h)) / 2);
   --thread: color-mix(in srgb, var(--accfg) 30%, var(--line));
+  --knot-fill: var(--bg);
   min-width: 0;
 }
 .ledger-dateline {
@@ -22,19 +23,16 @@
 }
 .ledger-dateline h2 { font: normal calc(var(--fs-sheet) * 1.65)/1.2 var(--font-words); letter-spacing: -.035em; margin: 0; }
 .ledger-dateline > span { color: var(--mut); font-size: var(--fs-label); }
-/* The day's one caution sits on the knots' column, its words where the transcripts start. */
-.history-day__unsure {
+/* The day's key (One Knot): "Key" in the time margin, then each outcome's knot (knots.css) and
+   count where the transcripts start. No newest-row fill: Unverified never looks verified. */
+.history-key {
   align-items: baseline; color: var(--mut); column-gap: var(--row-gap-x); display: grid;
   font-size: var(--fs-label); grid-template-columns: var(--stamp-w) minmax(0, 1fr); margin: var(--s-6) 0 0;
 }
-.history-day__unsure .ledger-knot { justify-self: end; margin-right: -5px; }
-
-/* A shared alphabet in the margin and its key: solid, open, frayed, uncertain.
-   No newest-row fill: an unknown delivery must never look like a verified one. */
-.ledger-knot { background: var(--ok); border-radius: 50%; display: inline-block; flex: none; height: 10px; width: 10px; }
-.ledger-knot[data-status="copied"] { background: var(--bg); border: 2px solid var(--info); }
-.ledger-knot[data-status="failed"] { background: var(--bg); border: 2px dashed var(--err); border-radius: 2px; }
-.ledger-knot[data-status="unverified"] { background: var(--bg); border: 2px dotted var(--unverified); }
+.history-key > span { font: 600 var(--fs-micro)/1 var(--mono); justify-self: end; letter-spacing: .06em; margin-right: 10px; text-transform: uppercase; }
+.history-key ul { display: flex; flex-wrap: wrap; gap: 4px 18px; list-style: none; margin: 0; padding: 0; }
+.history-key li { align-items: center; display: inline-flex; gap: 7px; }
+.history-key b { color: var(--fg); font: 600 var(--fs-label)/1 var(--mono); font-variant-numeric: tabular-nums; }
 
 .history-day .history-list { gap: 0; padding-top: var(--s-4); }
 .history-row.recent-row {
@@ -66,7 +64,7 @@
 .history-row .history-row__text { font-family: var(--font-words); font-size: calc(var(--fs-emph) * 1.12); font-weight: 400; letter-spacing: .002em; line-height: var(--line-h); margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .history-row.recent-row > .action-group { gap: 2px; grid-area: actions; }
 .history-row.recent-row:is(:hover, :focus-within) { background: color-mix(in srgb, var(--mut) 5%, transparent); }
-.history-row.recent-row[data-status="failed"] { background: var(--panel); box-shadow: inset -2px 0 var(--err); }
+.history-row.recent-row[data-status="failed"] { background: var(--panel); box-shadow: inset -2px 0 var(--err); --knot-fill: var(--panel); }
 .history-row .recovery-state, .history-row .history-row__exception { color: var(--mut); font-size: var(--fs-secondary); margin: 2px 0 0; }
 .history-row .recovery-state { align-items: baseline; color: var(--warn); display: flex; gap: 6px; }
 

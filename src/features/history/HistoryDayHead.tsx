@@ -1,29 +1,43 @@
+import type { HistoryStatus } from '../../domain/types';
 import { formatSpoken, type DayGroup } from './historyLoom';
 
-/** The date, how much was said, and (only when it applies) the day's one Unverified
- * caution. Outcome counts live on the status filter above the list (ui-iter-39). */
+const ORDER: HistoryStatus[] = ['inserted', 'copied', 'failed', 'unverified'];
+
+/**
+ * The date, how much was said, and the day's key (One Knot, 2026-11-29): each outcome the
+ * day has, with its knot and count, in one line. Unverified carries the day's one caution;
+ * outcomes the day lacks are left out. The knots and the word "Key" are decoration.
+ */
 export function HistoryDayHead({ group }: { group: DayGroup }) {
   const dictations = group.records.length;
   let seconds = 0;
-  let unverified = 0;
+  const counts: Partial<Record<HistoryStatus, number>> = {};
   for (const record of group.records) {
     seconds += record.durationSeconds;
-    if (record.status === 'unverified') unverified++;
+    counts[record.status] = (counts[record.status] ?? 0) + 1;
   }
+  const key = ORDER.filter((status) => counts[status]);
   return (
     <header className="history-day__head">
       <div className="ledger-dateline">
         <h2>{group.label}</h2>
         <span>{dictations} {dictations === 1 ? 'dictation' : 'dictations'} · {formatSpoken(seconds)} spoken</span>
       </div>
-      {unverified > 0 && (
-        <p className="history-day__unsure">
-          <i aria-hidden="true" className="ledger-knot" data-status="unverified" />
-          <span>
-            {unverified} unverified · Couldn’t confirm {unverified === 1 ? 'it was' : 'they were'} typed.
-            Check the field before copying or retrying.
-          </span>
-        </p>
+      {key.length > 0 && (
+        <div className="history-key">
+          <span aria-hidden="true">Key</span>
+          <ul aria-label={`Outcomes, ${group.label}`}>
+            {key.map((status) => (
+              <li data-status={status} key={status}>
+                <i aria-hidden="true" className="knot" data-status={status} />
+                <span>
+                  <b>{counts[status]}</b> {status}
+                  {status === 'unverified' && ` · couldn’t confirm ${counts[status] === 1 ? 'it was' : 'they were'} typed`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </header>
   );

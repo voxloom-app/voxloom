@@ -49,7 +49,7 @@ export function HistoryRow({ record, isNative, currentTime, canStart, onCopy, on
         className="ledger-stamp" onClick={() => setOpen(!open)} title={`Recording details · ${statusLabels[record.status]}`} type="button"
       >
         <time className="timestamp" dateTime={new Date(record.createdAt).toISOString()}>{time}</time>
-        <i aria-hidden="true" className="ledger-knot" data-status={record.status} />
+        <i aria-hidden="true" className="knot ledger-knot" data-status={record.status} />
       </button>
       <div className="history-row__body">
         <h3 className="history-row__text" id={textId}>{record.text}</h3>

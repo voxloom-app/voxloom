@@ -94,10 +94,10 @@ describe('Home opens into one page (ui-iter-29)', () => {
     expect(css('daylight.css')).toMatch(/:is\(\.stage, \.sidebar, [^)]*, \.main \.home-page\) \{/);
     const page = css('home-page.css');
     const rows = css('home.css');
-    // The key's dotted knot matches the rows' unverified knot, so one shape means one thing.
-    const dotted = 'border: 2px dotted var(--unverified);';
-    expect(page).toContain(`.earlier__key [data-status="unverified"] i { background: none; ${dotted} }`);
-    expect(rows).toContain(dotted);
-    expect(page).toContain('.earlier__key [data-status="copied"] i { background: none; box-shadow: inset 0 0 0 2px var(--info); }');
+    // The key and the rows tie the same 12px knots (knots.css), so one shape means one thing.
+    expect(page).toContain('.earlier__key .knot { --knot-size: 12px;');
+    expect(rows).toMatch(/\.home \.recent-list \{\n {2}--knot-size: 12px;/);
+    expect(rows).toContain('.home .recent-row > .knot {');
+    for (const source of [page, rows]) expect(source).not.toMatch(/dotted|\[data-status/);
   });
 });

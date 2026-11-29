@@ -160,7 +160,7 @@ export function Recall({ records, now, inputRef, onCopy, onShow, onNavigate }: P
     const { record } = option;
     return (
       <div {...common} className="recall__opt" data-status={record.status} key={record.id}>
-        <i aria-hidden="true" className="recall__knot" />
+        <i aria-hidden="true" className="knot recall__knot" data-status={record.status} />
         <span className="recall__words">
           {recallSnippet(record.text, terms).map((piece, at) => piece.hit
             ? <mark key={at}>{piece.text}</mark>

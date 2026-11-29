@@ -75,13 +75,11 @@
 @keyframes recall-drop { from { transform: translateX(-8px); } }
 .recall__list { min-width: 0; max-height: min(480px, calc(100dvh - var(--recall-top, 64px) - 40px)); overflow-y: auto; overscroll-behavior: contain; padding: 6px 0; }
 .recall__label { color: var(--mut); font: 600 var(--fs-micro)/1.4 var(--mono); letter-spacing: .09em; padding: 12px 16px 6px; text-transform: uppercase; }
-.recall__opt { align-items: center; cursor: pointer; display: grid; gap: 10px; grid-template-columns: 8px minmax(0, 1fr) auto; min-height: 38px; padding: 4px 14px; }
+.recall__opt { align-items: center; cursor: pointer; display: grid; gap: 10px; grid-template-columns: 10px minmax(0, 1fr) auto; min-height: 38px; padding: 4px 14px; }
 .recall__opt:hover { background: var(--field); }
 .recall__opt[aria-selected="true"] { background: color-mix(in srgb, var(--brand-a) 10%, transparent); box-shadow: inset 3px 0 0 var(--sel-edge); }
-.recall__knot { --tone: var(--ok); background: var(--tone); border-radius: 50%; height: 7px; width: 7px; }
-.recall__opt[data-status="copied"] .recall__knot { --tone: var(--info); }
-.recall__opt[data-status="unverified"] .recall__knot { --tone: var(--unverified); background: none; border: 1.5px dotted var(--tone); }
-.recall__opt[data-status="failed"] .recall__knot { --tone: var(--err); }
+/* History's knots (knots.css), with the row's own surface showing through the open ones. */
+.recall__knot { --knot-fill: transparent; }
 .recall__words { color: var(--fg); font-family: var(--font-words); font-size: var(--fs-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .recall__sheet mark { background: color-mix(in srgb, var(--brand-a) 10%, transparent); color: var(--accfg); text-decoration: underline; text-underline-offset: 2px; }
 .recall__when { color: var(--mut); font-family: var(--mono); font-size: var(--fs-micro); white-space: nowrap; }

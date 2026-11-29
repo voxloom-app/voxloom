@@ -24,8 +24,9 @@ const retentionCopy: Record<Settings['transcriptRetention'], string> = {
 
 /** History opens on the words (ui-iter-39): one header line with the search, then each
  * day's words on one thread with their hours in the time margin. There is no status
- * filter: every outcome stays on the page, and each day says its unverified caution once
- * instead of on every row. Search is the only way to narrow the list. */
+ * filter: every outcome stays on the page, and each day's key line counts its outcomes and
+ * says the unverified caution once instead of on every row. Search is the only way to
+ * narrow the list. */
 export function History({ onToast }: HistoryProps) {
   const { clipboard, dictation, history, now, state } = useApp();
   const isNative = isTauriEnv();

@@ -19,9 +19,9 @@ const LABELS: Partial<Record<HistoryStatus, string>> = { copied: 'Copied', inser
 
 /**
  * The dictations woven before the last pick, hanging under the stage's weft on the open
- * page (ui-iter-29): no card, no per-row pill. Each knot's shape says how the words ended
- * (filled typed, ring copied, dotted unconfirmed); the key beneath says it once, with the
- * count, and every row still names its status for screen readers.
+ * page (ui-iter-29): no card, no per-row pill. Each knot (knots.css) says how the words
+ * ended (solid typed, cored ring copied, hollow bead unconfirmed); the key beneath says it
+ * once, with the count, and every row still names its status for screen readers.
  */
 export function EarlierDictations({ earlier, hasWords, onCopy, onRead }: Props) {
   const { dispatch } = useApp();
@@ -38,6 +38,7 @@ export function EarlierDictations({ earlier, hasWords, onCopy, onRead }: Props) 
         {earlier.map((record) => (
           <div className="recent-row" data-status={record.status} key={record.id}>
             <span className="timestamp">{formatTime(record.createdAt)}</span>
+            <i aria-hidden="true" className="knot" data-status={record.status} />
             <p>
               <button aria-haspopup="dialog" className="earlier__read" onClick={(event) => onRead(record.id, event.currentTarget)}
                 title="Read full dictation" type="button">
@@ -56,7 +57,7 @@ export function EarlierDictations({ earlier, hasWords, onCopy, onRead }: Props) 
         <p className="earlier__key">
           {key.map(({ count, status }) => (
             <span data-status={status} key={status}>
-              <i aria-hidden="true" />
+              <i aria-hidden="true" className="knot" data-status={status} />
               {`${count} ${(LABELS[status] ?? status).toLowerCase()}`}
               {status === 'unverified' && ` · Couldn’t confirm ${count === 1 ? 'it was' : 'they were'} typed.`}
             </span>

@@ -23,7 +23,7 @@
 /* Daylight tokens for every frame surface (each re-declares the night set), including the
    open pages (Home since ui-iter-29, every page since ui-iter-31). Text holds AA over the
    frame's darkest stop, the sunlit glows, the selected nav and the segmented track. The
-   statuses match the window's (tokens.css); Unverified is one quiet grey, 3.8:1+ as a ring. */
+   statuses match the window's (tokens.css); Unverified's one quiet grey comes from there. */
 [data-appearance-resolved="light"] :is(.stage, .sidebar, .guided-rail, .main > .banner, .settings-window-root > .banner, .main > section[aria-busy] > .page-head, .settings-window-root > section[aria-busy] > .page-head, .main .page-body, .settings-window > .settings-panel, section[aria-busy] > .boot-loading, .main .home-page) {
   color-scheme: light;
   --panel: #ffffff;
@@ -43,8 +43,6 @@
   --info: #006673;
   --warn: #8c5100;
   --err: #ad242b;
-  --unverified: #6c7480;
-  --unverified-chip: var(--unverified);
   --focus: #376b00;
   --tag-bg: #e4e8ee;
   --tag-fg: #525b66;

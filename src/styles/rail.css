@@ -30,8 +30,6 @@
   --tag-bg: #2c2c3a;
   --tag-fg: #9a9aa8;
   --switch-off: #66667a;
-  --unverified: color-mix(in srgb, var(--warn) 45%, var(--mut));
-  --unverified-chip: color-mix(in srgb, var(--warn) 60%, var(--mut));
   --accent: var(--accfg);
   --accent-soft: var(--navon);
   --border: var(--line);

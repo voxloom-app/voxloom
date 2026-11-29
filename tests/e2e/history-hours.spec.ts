@@ -26,7 +26,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(marks).toHaveText(['1 PM', '12 PM', '11 AM']);
     const rows = page.locator('.history-row[data-status="unverified"]');
     await expect(rows).toHaveCount(38);
-    await expect(page.getByText(/Couldn’t confirm they were typed/)).toHaveCount(1);
+    await expect(page.getByText(/38 unverified · couldn’t confirm they were typed/)).toHaveCount(1);
+    // One Knot: every Unverified knot, in the margin and on the key, is a hollow bead: one solid
+    // line in the theme's quiet grey with the page inside, never dotted.
+    const grey = colorScheme === 'dark' ? 'rgb(148, 148, 163)' : 'rgb(108, 116, 128)';
+    for (const bead of [rows.first().locator('.knot'), page.locator('.history-key .knot')]) {
+      await expect(bead).toHaveCSS('border-top-style', 'solid');
+      await expect(bead).toHaveCSS('border-top-color', grey);
+      await expect(bead).toHaveCSS('border-radius', '50%');
+    }
     // No status filter above the list (One Knot): the first words sit near the top of the window.
     await expect(page.locator('section.history').getByRole('radiogroup')).toHaveCount(0);
     const first = rows.first();

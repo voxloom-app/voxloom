@@ -32,10 +32,9 @@
   --tag-fg: #9a9aa8; /* 4.95:1 on --tag-bg */
   /* Switch off track: >=3:1 vs bg 3.5, panel 3.33, sheet 3.27, field 3.08, side 3.43; knob on it 5.61 */
   --switch-off: #66667a;
-  /* Unverified knots and rings, and the chip's warmer dotted outline. A var() resolves where it is
-     declared, so every scope that re-declares --warn or --mut re-declares these two as well. */
-  --unverified: color-mix(in srgb, var(--warn) 45%, var(--mut));
-  --unverified-chip: color-mix(in srgb, var(--warn) 60%, var(--mut));
+  /* Unverified knots and chip rings (knots.css): the muted grey, unknown rather than a warning.
+     A plain colour, so the frame's dark scopes inherit it without re-declaring it. */
+  --unverified: #9494a3; /* = --mut: 6.24 on the page, 5.78 on --field, 4.72 on --navon */
 
   --r-kbd: 5px;
   --r-ctl: 7px;
@@ -110,7 +109,6 @@
   --warn: #8c5100;
   --err: #ad242b; /* 10% badge tint: 4.76 seg, 5.27 field, 5.53 bg, 5.81 panel */
   --unverified: #6c7480; /* one quiet grey for every Unverified mark: 3.84 seg, 4.47 bg, 4.72 panel */
-  --unverified-chip: var(--unverified);
   --accent-text: #ffffff;
   /* >=3:1 vs bg 3.68, panel 3.88, field 3.52, side 3.43; white knob on it 3.88 */
   --switch-off: #7a828e;
