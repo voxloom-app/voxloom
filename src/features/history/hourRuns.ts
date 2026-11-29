@@ -13,7 +13,8 @@ export function hourRuns(records: DictationRecord[]): HourRun[] {
   const runs: HourRun[] = [];
   for (const record of records) {
     const at = new Date(record.createdAt);
-    const key = `${at.getFullYear()}-${at.getMonth()}-${at.getDate()}-${at.getHours()}`;
+    // The offset separates repeated local hours when the clock falls back.
+    const key = `${at.getFullYear()}-${at.getMonth()}-${at.getDate()}-${at.getHours()}/${at.getTimezoneOffset()}`;
     const last = runs[runs.length - 1];
     if (last?.key === key) last.records.push(record);
     else runs.push({ key, label: hour.format(record.createdAt), records: [record] });

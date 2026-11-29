@@ -61,6 +61,24 @@ describe('History hour marks', () => {
     expect(new Set(runs.map((run) => run.key)).size).toBe(3);
   });
 
+  it('keeps the two 1 AM hours separate on the 2026 New York fall-back day', () => {
+    vi.stubEnv('TZ', 'America/New_York');
+    try {
+      const first = new Date('2026-11-01T01:05:00-04:00');
+      const second = new Date('2026-11-01T01:55:00-05:00');
+      expect([first.getHours(), second.getHours()]).toEqual([1, 1]);
+      expect([first.getTimezoneOffset(), second.getTimezoneOffset()]).toEqual([240, 300]);
+      const runs = hourRuns([
+        { createdAt: second.getTime(), id: 'est' } as DictationRecord,
+        { createdAt: first.getTime(), id: 'edt' } as DictationRecord,
+      ]);
+      expect(runs.map((run) => run.records.map(({ id }) => id))).toEqual([['est'], ['edt']]);
+      expect(runs[0].key).not.toBe(runs[1].key);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('keeps the mark in the margin while its hour is read, without catching clicks', () => {
     const css = readFileSync('src/styles/history.css', 'utf8');
     const mark = /\.history-list > \.history-hour \{([^}]*)\}/.exec(css)![1];
