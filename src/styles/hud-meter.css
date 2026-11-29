@@ -127,4 +127,7 @@
 @media (prefers-reduced-motion: reduce) {
   .hud-capsule .wave[data-form] i, .hud-capsule .wave[data-form="tide"] i::after,
   .hud-signal, .hud-ring { animation: none; transition: none; }
+  .hud-capsule .wave[data-form="tide"] i:is(:nth-child(8), :nth-child(10)) { transform: translateY(5.5px) scaleY(.3); }
+  .hud-capsule .wave[data-form="tide"] i:nth-child(9) { transform: translateY(5.5px) scaleY(.5); }
+  .hud-capsule .wave[data-form="tide"] i:nth-child(n+8):nth-child(-n+10)::after { opacity: 1; }
 }

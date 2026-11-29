@@ -48,6 +48,17 @@ test('Reduce Motion follows live preference changes without hiding the measured 
   expect(first.height).toBeCloseTo(2.34);
   expect(last).toMatchObject({ height: first.height, width: first.width, y: first.y });
   expect(first.x - last.x).toBe(16 * 6);
+  const crest = await tide.evaluateAll(nodes => nodes.map((node, index) => {
+    const light = getComputedStyle(node, '::after');
+    return { index, opacity: Number(light.opacity), animation: light.animationName, height: node.getBoundingClientRect().height };
+  }).filter(({ opacity }) => opacity > 0));
+  expect(crest.length).toBeGreaterThanOrEqual(3);
+  expect(crest.length).toBeLessThan(await tide.count());
+  for (const [index, segment] of crest.entries()) {
+    expect(segment.index).toBe(crest[0].index + index);
+    expect(segment.height).toBeGreaterThan(first.height);
+    expect(segment.animation).toBe('none');
+  }
   expect(await capsule.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect(tide.first()).toHaveCSS('animation-name', 'tide-settle, tide-roll');
