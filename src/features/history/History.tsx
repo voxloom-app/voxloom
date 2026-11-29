@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useState } from 'react';
 import { useApp } from '../../app/AppContext';
 import { canStartDictation } from '../../app/state';
 import { EmptyState } from '../../components/EmptyState';
@@ -7,6 +7,7 @@ import { canRetry } from '../../domain/records';
 import type { DictationRecord, Settings } from '../../domain/types';
 import { isTauriEnv } from '../../services/capture/captureService';
 import { SettingsStopLink } from '../settings/SettingsStopLink';
+import { focusHistoryRecord } from './focusHistoryRecord';
 import { hourRuns } from './hourRuns';
 import { HistoryRow } from './HistoryRow';
 import { groupByDay } from './historyLoom';
@@ -14,6 +15,8 @@ import { HistoryDayHead } from './HistoryDayHead';
 
 interface HistoryProps {
   onToast: (message: string) => void;
+  recalledId?: string | null;
+  onRecalled?: () => void;
 }
 
 const retentionCopy: Record<Settings['transcriptRetention'], string> = {
@@ -27,14 +30,27 @@ const retentionCopy: Record<Settings['transcriptRetention'], string> = {
  * filter and no key line: every outcome stays on the page, told row by row by its knot, and
  * an unverified row's caution is in its screen-reader note and Recording details. Search is
  * the only way to narrow the list. */
-export function History({ onToast }: HistoryProps) {
+export function History({ onToast, recalledId, onRecalled }: HistoryProps) {
   const { clipboard, dictation, history, now, state } = useApp();
   const isNative = isTauriEnv();
   const [currentTime, setCurrentTime] = useState(now);
   const [query, setQuery] = useState('');
   const sorted = [...state.records].sort((a, b) => b.createdAt - a.createdAt);
-  const records = sorted.filter((record) => record.text.toLowerCase().includes(query.toLowerCase()));
+  const matches = (record: DictationRecord) => record.text.toLowerCase().includes(query.toLowerCase());
+  const records = sorted.filter(matches);
+  const target = recalledId ? sorted.find((record) => record.id === recalledId) : null;
+  const excluded = Boolean(target && !matches(target));
   const groups = groupByDay(records, currentTime);
+
+  useLayoutEffect(() => {
+    if (recalledId == null) return;
+    if (excluded) {
+      setQuery('');
+      return;
+    }
+    focusHistoryRecord(recalledId);
+    onRecalled?.();
+  }, [excluded, onRecalled, recalledId]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setCurrentTime(now()), 1_000);

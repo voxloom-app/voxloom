@@ -5,7 +5,6 @@ import { isCleanupActive } from '../domain/cleanup';
 import type { Screen } from '../domain/types';
 import { Dictionary } from '../features/dictionary/Dictionary';
 import { History } from '../features/history/History';
-import { focusHistoryRecord } from '../features/history/focusHistoryRecord';
 import { Home } from '../features/home/Home';
 import { stagePhase } from '../features/home/stagePhase';
 import { clearGuidedProgress, Onboarding } from '../features/onboarding/Onboarding';
@@ -121,11 +120,12 @@ export function App() {
   const copyText = useCallback((text: string) => {
     clipboard.copy(text).then(() => announce('Copied to clipboard'), () => announce('Copy failed'));
   }, [announce, clipboard]);
-  // History renders in the same commit as the screen change, so its row exists once this task runs.
+  const [recalledId, setRecalledId] = useState<string | null>(null);
   const showRecalled = useCallback((id: string) => {
+    setRecalledId(id);
     navigate('history');
-    window.setTimeout(() => focusHistoryRecord(id), 0);
   }, [navigate]);
+  const clearRecalled = useCallback(() => setRecalledId(null), []);
   useAppKeys({ blocked: onboardingOpen || shortcutOpen, onHelp: openHelp, onNavigate: navigate, onRecall: openRecall });
 
   // A dev session reset is a first run: the guided tutorial starts over too.
@@ -193,7 +193,7 @@ export function App() {
       <main className="main">
         {bootReady && state.screen === 'home' && !onboardingOpen && !state.onboarding.complete && <div className="banner banner--info"><span className="banner__text">Setup is incomplete. Connect access and try both ways to dictate.</span><button className="btn ghost" onClick={(event) => { modalOpener.current = event.currentTarget; setOnboardingOpen(true); }} type="button">Resume setup</button></div>}
         {state.screen === 'home' && <Home dogfood={dogfood} onToast={announce} />}
-        {state.screen === 'history' && gated('History', <History onToast={announce} />)}
+        {state.screen === 'history' && gated('History', <History onRecalled={clearRecalled} onToast={announce} recalledId={recalledId} />)}
         {state.screen === 'dictionary' && gated('Dictionary', <Dictionary />)}
         {state.screen === 'settings' && gated('Settings', <>
           {state.settingsError && <Banner tone="error">{state.settingsError}</Banner>}

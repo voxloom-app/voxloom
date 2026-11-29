@@ -227,6 +227,17 @@ describe('Recall at the top of the rail (ui-iter-11, moved by ui-iter-27)', () =
     expect(document.activeElement).toHaveAttribute('data-recalled');
   });
 
+  it('reveals and focuses a recalled row excluded by the current History filter', async () => {
+    const user = await openApp();
+    await user.click(screen.getByRole('button', { name: 'History' }));
+    const search = screen.getByRole('searchbox', { name: 'Search history' });
+    await user.type(search, 'retry');
+    expect(document.getElementById('history-record-record-4')).toBeNull();
+    await user.keyboard('{Meta>}k{/Meta}rowan{Shift>}{Enter}{/Shift}');
+    await waitFor(() => expect(document.getElementById('history-record-record-4')).toHaveFocus());
+    expect(search).toHaveValue('');
+  });
+
   it('Enter on a page goes there; clicking a dictation reads it before an explicit copy', async () => {
     const user = await openApp();
     await user.keyboard('{Meta>}k{/Meta}dictionary');
