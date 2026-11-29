@@ -1,17 +1,18 @@
 import { useState, type ReactNode, type RefObject } from 'react';
 import { HudSignal } from '../../components/HudSignal';
 import { KeyCombo } from '../../components/KeyCombo';
+import type { DeliveryOutcome } from '../../services/delivery/types';
 import type { DogfoodPhase } from '../../services/stt/dogfoodPhase';
 
 /** The note wears the HUD's signals: listening (lime), writing (cyan), then the knot. */
 export type PracticeLook = 'idle' | 'listening' | 'writing' | 'done' | 'trouble';
 
-/** `counted`: this way's try is tied off, so a success is this try's, not the last way's. */
-export function practiceLook(phase: DogfoodPhase, counted: boolean, hinted: boolean): PracticeLook {
+export function practiceLook(phase: DogfoodPhase, status: DeliveryOutcome['status'] | undefined, hinted: boolean): PracticeLook {
   if (phase === 'starting' || phase === 'recording') return 'listening';
   if (phase === 'transcribing' || phase === 'cleaning') return 'writing';
   if (hinted || phase === 'error') return 'trouble';
-  return phase === 'success' && counted ? 'done' : 'idle';
+  if (phase === 'success' && status) return status === 'inserted' ? 'done' : 'trouble';
+  return 'idle';
 }
 
 const signals = { idle: 'listening', listening: 'listening', writing: 'processing', done: 'ok', trouble: 'warn' } as const;

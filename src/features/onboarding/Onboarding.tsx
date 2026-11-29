@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useApp } from '../../app/AppContext';
 import { KeyCombo } from '../../components/KeyCombo';
+import type { DeliveryOutcome } from '../../services/delivery/types';
 import { useDogfoodCapture } from '../../services/stt/useDogfoodCapture';
 import type { OwnFieldDeliveryGuard } from '../../services/stt/dogfoodPath';
 import { resolveTranscriptionModelId } from '../../services/stt/resolveModelId';
@@ -64,6 +65,7 @@ function HydratedOnboarding({ onClose, opener, boundary, progressStorage }: Onbo
   const guided = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const [error, setError] = useState('');
   const [hint, setHint] = useState<string | null>(null);
+  const [delivery, setDelivery] = useState<DeliveryOutcome | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const guard = useRef<OwnFieldDeliveryGuard | undefined>(undefined);
@@ -89,6 +91,7 @@ function HydratedOnboarding({ onClose, opener, boundary, progressStorage }: Onbo
     sequence.current++;
     pending.current = false;
     setHint(null);
+    setDelivery(null);
     controller.cancelPractice();
     guard.current = undefined;
     // Only a live capture is cancelled: after a result, Try double-tap/Back
@@ -150,6 +153,7 @@ function HydratedOnboarding({ onClose, opener, boundary, progressStorage }: Onbo
       // latched/holding: a stray latch would turn the next hold into its finish.
       if (mode !== expected) { setHint(wrongGesture[expected]); resetPracticeGestures(); return; }
       setHint(null);
+      setDelivery(null);
       const own = ++sequence.current;
       pending.current = true;
       void controller.begin(mode).then(async (lease) => {
@@ -161,7 +165,10 @@ function HydratedOnboarding({ onClose, opener, boundary, progressStorage }: Onbo
           current: () => controller.current(lease),
           validate: async () => (await controller.refresh()) && controller.current(lease),
           insert: (text) => controller.insert(lease, text, field.current),
-          result: (result) => controller.result(lease, result),
+          result: (result) => {
+            setDelivery(result.delivery);
+            controller.result(lease, result);
+          },
         };
         pending.current = false;
         capturing.current = true;
@@ -202,15 +209,12 @@ function HydratedOnboarding({ onClose, opener, boundary, progressStorage }: Onbo
   const both = guided.holdDone && guided.tapDone;
   // Step 4 not ready shows a specific error in place of its attention line, so it is never shown twice.
   const shownError = error || guided.error;
-  // A success only belongs to this way once its try is tied off; after Try double-tap,
-  // the hold's result is history, so the note goes back to waiting.
-  const counted = guided.mode === 'tap' ? guided.tapDone : guided.holdDone;
-  const stale = practice.phase === 'success' && !counted;
-  const look = practiceLook(practice.phase, counted, hint !== null);
+  const look = practiceLook(practice.phase, delivery?.status, hint !== null);
+  const resultMessage = practice.phase === 'success' ? delivery?.message : practice.message;
   const status = practice.phase === 'recording' ? (guided.mode === 'tap' ? 'Listening hands-free · press once to finish' : 'Listening · release to finish')
     : practice.phase === 'starting' ? 'Preparing microphone…'
       : practice.phase === 'transcribing' || practice.phase === 'cleaning' ? 'Transcribing…'
-        : hint ?? (look === 'done' ? `Inserted. ${guided.mode === 'tap' ? 'Hands-free' : 'Hold to talk'} works.` : stale ? null : practice.message) ?? 'Ready when you are';
+        : hint ?? (look === 'done' ? `Inserted. ${guided.mode === 'tap' ? 'Hands-free' : 'Hold to talk'} works.` : resultMessage) ?? 'Ready when you are';
   // Say why the primary action is still waiting, beside it, instead of a dead button.
   const waiting = guided.step === 2 ? (guided.ready ? '' : 'Waiting for your shortcut to be ready')
     : guided.step === 3 && guided.mode === 'hold' ? (!guided.holdDone ? 'Opens after one hold-to-talk try' : busy ? 'Opens when this try ends' : '')
