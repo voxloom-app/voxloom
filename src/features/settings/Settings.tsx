@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { AppearanceTab } from './AppearanceTab';
 import { CleanupPane, MicrophonePane, OutputPane, ShortcutPane, SpeechPane } from './CapturePanes';
 import { PrivacyTab } from './PrivacyTab';
@@ -9,6 +9,7 @@ interface SettingsProps {
   onSetup: (opener: HTMLElement) => void;
   initialTab?: SettingsTab;
   focusOnOpen?: boolean;
+  onShortcutStatusVisible?: (visible: boolean) => void;
   /** In the native Settings window: name the window after the open pane. */
   onTabTitle?: (title: string) => void;
 }
@@ -19,12 +20,16 @@ interface SettingsProps {
  * a dictation passes opens its own pane, so Settings reads in the order your
  * words travel, from the key you hold to the transcript that stays.
  */
-export function Settings({ onSetup, initialTab = 'shortcut', focusOnOpen, onTabTitle }: SettingsProps) {
+export function Settings({ onSetup, initialTab = 'shortcut', focusOnOpen, onShortcutStatusVisible, onTabTitle }: SettingsProps) {
   const [tab, setTab] = useState<SettingsTab>(initialTab);
   const section = useRef<HTMLElement>(null);
   const index = settingsPanes.findIndex((pane) => pane.value === tab);
   const { intro, title } = settingsPanes[index];
   const onPath = index < PATH_LENGTH;
+  useLayoutEffect(() => {
+    onShortcutStatusVisible?.(tab === 'shortcut');
+    return () => onShortcutStatusVisible?.(false);
+  }, [onShortcutStatusVisible, tab]);
   useEffect(() => { onTabTitle?.(title); }, [title, onTabTitle]);
   useEffect(() => {
     if (focusOnOpen) section.current?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')?.focus();

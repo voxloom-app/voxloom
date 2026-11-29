@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { emit } from '@tauri-apps/api/event';
 import { register } from '@tauri-apps/plugin-global-shortcut';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { App } from '../../src/app/App';
 import { AppProvider } from '../../src/app/AppContext';
 import { CLEANUP_MODEL_ID } from '../../src/services/cleanup/types';
@@ -120,6 +120,23 @@ describe('desktop Settings in the main shell', () => {
     const saves = vi.mocked(invoke).mock.calls.filter(([cmd]) => cmd === 'settings_save');
     expect(JSON.parse((saves.at(-1)?.[1] as { contents: string }).contents).settings)
       .toMatchObject({ appearance: 'dark', shortcut: 'Ctrl + Alt + K' });
+  });
+
+  it('announces a shortcut refusal after the user leaves the Shortcut stop', async () => {
+    const user = await start();
+    onTestFinished(() => { vi.mocked(register).mockReset(); });
+    let refuse: (error: Error) => void = () => { throw new Error('Registration never started'); };
+    vi.mocked(register).mockImplementation(async (combo) => {
+      if (combo === 'Control+Alt+K') await new Promise<void>((_, reject) => { refuse = reject; });
+    });
+    await user.click(rail('Settings'));
+    await user.click(screen.getByRole('button', { name: /Change keys$/ }));
+    await user.keyboard('{Control>}{Alt>}k{/Alt}{/Control}');
+    await waitFor(() => expect(register).toHaveBeenCalledWith('Control+Alt+K', expect.any(Function)));
+    await user.click(screen.getByRole('tab', { name: /^Microphone:/ }));
+    await act(async () => refuse(new Error('HotKey already registered')));
+    expect(await screen.findByText(/is in use by another app\. Using .* instead\./)).toBeVisible();
+    expectSettings('Microphone');
   });
 
   it('starts a microphone test explicitly and never adopts a product recording on a pane visit', async () => {

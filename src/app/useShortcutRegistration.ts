@@ -28,14 +28,14 @@ interface RegistrationCallbacks {
  * is the revert target, and it is broadcast as `active` so the Settings
  * recorder uses the same truth. A change here is a user save, so a lone key may
  * ask for Accessibility (boot never does). The Settings status line reports refusals;
- * main only toasts (in words, never the raw error) when Settings is closed.
+ * main toasts (in words, never the raw error) if the recorder's line isn't visible.
  */
 export function useShortcutRegistration(
   shortcut: string,
   nativeRef: MutableRefObject<NativeShortcutController | null>,
   registeredRef: MutableRefObject<string | null>,
   callbacksRef: MutableRefObject<RegistrationCallbacks>,
-  settingsOpen: () => boolean,
+  recorderStatusVisible: () => boolean,
   ready = true,
 ) {
   const boundShortcutRef = useRef<string | null>(null);
@@ -69,7 +69,7 @@ export function useShortcutRegistration(
       boundShortcutRef.current = revertTo;
       callbacksRef.current.onShortcutRevert?.(revertTo);
     }
-    if (settingsOpen()) return;
+    if (recorderStatusVisible()) return;
     callbacksRef.current.onShortcutError?.(active === null
       ? noneActiveText(target, previous)
       : usingInsteadText(target, active));

@@ -79,6 +79,7 @@ interface GestureOptions {
   onShortcutRevert?: (shortcut: string) => void;
   setup: SetupLifecycle;
   shortcutOpen: boolean;
+  shortcutStatusVisible?: () => boolean;
   state: AppState;
 }
 
@@ -145,16 +146,16 @@ export function useShortcutGestures(options: GestureOptions) {
   const registeredRef = useRef<string | null>(null);
   /** BUS-69: combo lost by a failed re-bind after recording (until recovered). */
   const lostRef = useRef<string | null>(null);
-  // A refusal is already shown by the Settings recorder. Read the current page
-  // when the bind settles, not the page that happened to start the attempt.
-  const settingsOpen = () => optionsRef.current.state.screen === 'settings' && !optionsRef.current.onboardingOpen;
+  // Check the mounted Shortcut pane when the bind settles, not when it starts.
+  const recorderStatusVisible = () => !optionsRef.current.onboardingOpen
+    && optionsRef.current.shortcutStatusVisible?.() === true;
   /** Nothing holds the registered combo any more: tell every window. Returns it. */
   const reportLost = (message: string): string | null => {
     const lost = registeredRef.current;
     if (lost === null) return null;
     registeredRef.current = null;
     emitShortcutBound({ active: null, message, ok: false, previous: lost, shortcut: lost });
-    if (!settingsOpen()) optionsRef.current.onShortcutError?.(bootRefusedText(lost, null));
+    if (!recorderStatusVisible()) optionsRef.current.onShortcutError?.(bootRefusedText(lost, null));
     return lost;
   };
   optionsRef.current = options;
@@ -295,7 +296,7 @@ export function useShortcutGestures(options: GestureOptions) {
   }, [options.now, bootReady]);
 
   useShortcutRegistration(
-    options.state.settings.shortcut, nativeControllerRef, registeredRef, optionsRef, settingsOpen, bootReady,
+    options.state.settings.shortcut, nativeControllerRef, registeredRef, optionsRef, recorderStatusVisible, bootReady,
   );
 
   const captureActive = productCaptureActive(options);

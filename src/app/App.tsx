@@ -33,6 +33,8 @@ export function App() {
   const [setupRun, setSetupRun] = useState(0);
   const [shortcutOpen, setShortcutOpen] = useState(false);
   const modalOpener = useRef<HTMLElement | null>(null);
+  const shortcutStatusVisible = useRef(false);
+  const noteShortcutStatusVisibility = useCallback((visible: boolean) => { shortcutStatusVisible.current = visible; }, []);
   useTheme(state.settings.appearance);
   useTextSize(state.settings.textSize);
   const { toast, toastTone, announce, announceError } = useToastMessages([
@@ -86,6 +88,7 @@ export function App() {
     onShortcutRevert,
     setup,
     shortcutOpen,
+    shortcutStatusVisible: () => shortcutStatusVisible.current,
     state,
   });
 
@@ -203,7 +206,7 @@ export function App() {
         {state.screen === 'dictionary' && gated('Dictionary', <Dictionary />)}
         {state.screen === 'settings' && gated('Settings', <>
           {state.settingsError && <Banner tone="error">{state.settingsError}</Banner>}
-          <Settings focusOnOpen initialTab={state.settingsTab} onSetup={openSetup} />
+          <Settings focusOnOpen initialTab={state.settingsTab} onSetup={openSetup} onShortcutStatusVisible={noteShortcutStatusVisibility} />
         </>)}
       </main>
     </div>
