@@ -46,19 +46,22 @@ describe('History has no status filter (One Knot, 2026-11-29)', () => {
     expect(new Set(rows().map((row) => row.dataset.status))).toEqual(new Set(['inserted', 'pasted', 'copied', 'failed']));
   });
 
-  it('keeps the search, and its empty state only points back at the search', async () => {
+  it('clears the History query and restores every row on Escape, even from no results', async () => {
     const user = userEvent.setup();
     renderWithApp(<History onToast={vi.fn()} />, NOON);
     const search = screen.getByRole('searchbox', { name: 'Search history' });
     await user.type(search, 'pnpm');
     expect(rows()).toHaveLength(1);
-    await user.clear(search);
+    await user.keyboard('{Escape}');
+    expect(search).toHaveValue('');
+    expect(rows()).toHaveLength(ALL);
     await user.type(search, 'zzz-no-match');
     expect(rows()).toHaveLength(0);
     expect(screen.getByText('No history matches this search')).toBeInTheDocument();
     expect(screen.getByText('Clear the search to see every dictation.')).toBeInTheDocument();
     expect(screen.queryByText(/filters|choose All/)).toBeNull();
-    await user.clear(search);
+    await user.keyboard('{Escape}');
+    expect(search).toHaveValue('');
     expect(rows()).toHaveLength(ALL);
   });
 
