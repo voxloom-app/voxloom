@@ -141,6 +141,24 @@ describe('Recall at the top of the rail (ui-iter-11, moved by ui-iter-27)', () =
     other.remove();
   });
 
+  it.each(['{Escape}', '{Enter}'])('does not return to a stale opener on %s after a blur-close', async (key) => {
+    const user = await openApp();
+    const opener = screen.getByRole('button', { name: 'Copy last dictation' });
+    opener.focus();
+    await user.keyboard('{Meta>}k{/Meta}');
+    expect(field()).toHaveFocus();
+    await user.click(document.body);
+    expect(document.body).toHaveFocus();
+    expect(field()).toHaveAttribute('aria-expanded', 'false');
+
+    await user.keyboard('/');
+    expect(field()).toHaveFocus();
+    expect(field()).toHaveAttribute('aria-expanded', 'true');
+    await user.keyboard(key);
+    expect(field()).toHaveAttribute('aria-expanded', 'false');
+    expect(document.body).toHaveFocus();
+  });
+
   it('stays shut under a modal sheet, which lists its shortcut', async () => {
     const user = await openApp();
     await user.click(screen.getByRole('button', { name: 'Open keyboard shortcuts' }));

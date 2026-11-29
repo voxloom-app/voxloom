@@ -104,9 +104,9 @@ export function Recall({ records, now, ref, onCopy, onShow, onNavigate }: Props)
     setOpen(false);
     setQuery('');
     setActiveKey(undefined);
-    if (!restore) return;
     const back = opener.current;
     opener.current = null;
+    if (!restore) return;
     if (back?.isConnected && back !== document.body) back.focus();
     else inputRef.current?.blur();
   };
