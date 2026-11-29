@@ -143,6 +143,7 @@
   margin: var(--s-9) auto 0;
   max-width: 44rem;
 }
+.stage .stage__recovery > div { min-width: 0; overflow-wrap: anywhere; }
 .stage .stage__recovery .dogfood-transcript__label + p { font-family: var(--font-words); font-size: calc(var(--fs-body) * 1.08); }
 
 @media (max-width: 780px) {

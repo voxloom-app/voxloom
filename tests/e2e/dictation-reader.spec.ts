@@ -1,6 +1,31 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+test('Home recovery keeps Copy inside the stage at 640px with an unbroken transcript', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 620 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Set up later' }).click();
+  const stage = page.locator('.home > .stage');
+  // Exercise the shipped layout under the actual rail without microphone or STT.
+  await stage.evaluate((el) => {
+    el.insertAdjacentHTML('beforeend', `
+      <section aria-label="Last transcript" class="dogfood-transcript stage__recovery">
+        <div><h2 class="dogfood-transcript__label">Last transcript</h2><p>${'x'.repeat(65)}</p>
+          <p class="fine">Available for manual recovery even when History retention is Off.</p></div>
+        <button class="btn" type="button">Copy last transcript</button>
+      </section>`);
+  });
+  const copy = stage.getByRole('button', { name: 'Copy last transcript' });
+  const bounds = await copy.evaluate((button) => {
+    const stageBounds = button.closest('.stage')!.getBoundingClientRect();
+    const rect = button.getBoundingClientRect();
+    return { left: rect.left - stageBounds.left, right: stageBounds.right - rect.right };
+  });
+  expect(bounds.left).toBeGreaterThanOrEqual(0);
+  expect(bounds.right).toBeGreaterThanOrEqual(0);
+  await copy.click({ trial: true });
+});
+
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`read and page through full dictations on Home (${colorScheme})`, async ({ page }, info) => {
     const narrow = colorScheme === 'light';
