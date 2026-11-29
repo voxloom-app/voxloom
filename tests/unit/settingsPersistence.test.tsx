@@ -14,6 +14,20 @@ import {
   createMemoryHistoryIo,
 } from '../../src/services/history';
 
+const saveError = 'Failed to save settings: disk full';
+const settingsToast = () => document.querySelector('.toast[aria-live="polite"]')!;
+
+async function openAppWithFailingSettingsSave() {
+  const store = createSettingsStore(createMemorySettingsIo(serializeSettingsFile(initialSettings, true)));
+  vi.spyOn(store, 'save').mockRejectedValueOnce(new Error('disk full'));
+  const user = userEvent.setup();
+  render(<AppProvider settingsPersistence={{ enabled: true, store }}><App /></AppProvider>);
+  await waitFor(() => {
+    expect(screen.queryByRole('main', { name: 'Set up Voxloom' })).not.toBeInTheDocument();
+  });
+  return user;
+}
+
 describe('durable settings persistence', () => {
   it('hydrates retention from settings.json on boot', async () => {
     const settingsIo = createMemorySettingsIo(
@@ -89,6 +103,28 @@ describe('durable settings persistence', () => {
       expect(within(retention).getByRole('radio', { name: 'Off' })).toHaveAttribute('aria-checked', 'true');
     });
     saveSpy.mockRestore();
+  });
+
+  it('shows a Settings save failure only in the banner, without a toast on leaving', async () => {
+    const user = await openAppWithFailingSettingsSave();
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    await user.click(await screen.findByRole('tab', { name: /Appearance/ }));
+    const textSize = screen.getByRole('radiogroup', { name: 'Text size' });
+    await user.click(within(textSize).getByRole('radio', { name: 'Large' }));
+    expect(await within(screen.getByRole('main')).findByRole('alert')).toHaveTextContent(saveError);
+    expect(settingsToast()).not.toHaveTextContent(saveError);
+
+    await user.click(screen.getByRole('button', { name: 'Home' }));
+    expect(settingsToast()).not.toHaveTextContent(saveError);
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    expect(within(screen.getByRole('main')).getByRole('alert')).toHaveTextContent(saveError);
+  });
+
+  it('still toasts a settings save failure on Home', async () => {
+    const user = await openAppWithFailingSettingsSave();
+    const style = screen.getByRole('radiogroup', { name: 'Current writing style' });
+    await user.click(within(style).getByRole('radio', { name: 'Casual' }));
+    await waitFor(() => expect(settingsToast()).toHaveTextContent(saveError));
   });
 
   it('keeps the unsupported preferences error visible in Settings after the toast expires', async () => {

@@ -8,7 +8,7 @@ const ERROR_MS = 4_000;
  * store errors) for 4 s. One timer at a time: a newer toast clears the older
  * timer, so an old timeout can never hide it early.
  */
-export function useToastMessages(errors: (string | null | undefined)[]) {
+export function useToastMessages(errors: (string | null | undefined)[], settingsPageShown: boolean) {
   const [toast, setToast] = useState('');
   const [errorTone, setErrorTone] = useState(false);
   const timer = useRef<number | undefined>(undefined);
@@ -21,7 +21,13 @@ export function useToastMessages(errors: (string | null | undefined)[]) {
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const [historyError, settingsError, dictionaryError] = errors;
   useEffect(() => { if (historyError) show(historyError, ERROR_MS); }, [historyError, show]);
-  useEffect(() => { if (settingsError) show(settingsError, ERROR_MS); }, [settingsError, show]);
+  const previousSettingsError = useRef<typeof settingsError>(undefined);
+  useEffect(() => {
+    // Record banner-only errors too, so leaving Settings doesn't announce them again.
+    if (settingsError === previousSettingsError.current) return;
+    previousSettingsError.current = settingsError;
+    if (settingsError && !settingsPageShown) show(settingsError, ERROR_MS);
+  }, [settingsError, settingsPageShown, show]);
   useEffect(() => { if (dictionaryError) show(dictionaryError, ERROR_MS); }, [dictionaryError, show]);
   const announce = useCallback((message: string) => show(message, INFO_MS), [show]);
   const announceError = useCallback((message: string) => show(message, ERROR_MS), [show]);

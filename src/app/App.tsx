@@ -37,9 +37,10 @@ export function App() {
   const noteShortcutStatusVisibility = useCallback((visible: boolean) => { shortcutStatusVisible.current = visible; }, []);
   useTheme(state.settings.appearance);
   useTextSize(state.settings.textSize);
+  const settingsPageShown = bootReady && !onboardingOpen && state.screen === 'settings';
   const { toast, toastTone, announce, announceError } = useToastMessages([
     state.historyError, state.settingsError, state.dictionaryError,
-  ]);
+  ], settingsPageShown);
 
   // Shared dogfood path: Home Start + global gesture (BUS-14).
   // Gesture start snapshots while the other app is still frontmost.
