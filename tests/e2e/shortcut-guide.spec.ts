@@ -1,6 +1,21 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+test('reduced motion cycles focus between Close and the selected gesture', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Set up later' }).click();
+  await page.getByRole('button', { name: 'Open keyboard shortcuts' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+  const close = dialog.getByRole('button', { name: 'Close Keyboard shortcuts' });
+  const hold = dialog.getByRole('radio', { name: 'Hold to talk', checked: true });
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(hold).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(close).toBeFocused();
+});
+
 for (const [colorScheme, width, platform] of [['light', 640, 'Linux x86_64'], ['dark', 1120, 'MacIntel']] as const) {
   test(`shortcut reference fits and plays without leaving the sheet (${colorScheme})`, async ({ page }) => {
     await page.setViewportSize({ width, height: 620 });
