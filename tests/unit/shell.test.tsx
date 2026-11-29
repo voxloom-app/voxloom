@@ -203,7 +203,7 @@ describe('Start on the stage (ui-iter-21)', () => {
     expect(run.cancel).toHaveBeenCalledOnce();
     cleanup();
     bar({ phase: 'transcribing' });
-    expect(screen.getByText('Transcribing…')).toHaveAttribute('role', 'status');
+    expect(screen.getByText('Transcribing…')).toBeVisible();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
@@ -216,8 +216,21 @@ describe('Start on the stage (ui-iter-21)', () => {
 
   it('shows Cleaning up… while local cleanup runs (BUS-16)', () => {
     bar({ phase: 'cleaning' });
-    expect(screen.getByText('Cleaning up…')).toHaveAttribute('role', 'status');
+    expect(screen.getByText('Cleaning up…')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Start dictating' })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['transcribing', 'Transcribing…'],
+    ['cleaning', 'Cleaning up…'],
+  ] as const)('shows %s in the Home capsule without adding a live announcement', (phase, message) => {
+    bar({ message, phase });
+    render(<Toast message={message} />);
+    const capsule = document.querySelector<HTMLElement>('.dictate')!;
+    expect(within(capsule).getByText(message)).toBeVisible();
+    const live = '[role="status"], [aria-live="polite"]';
+    expect(screen.getAllByText(message).map((node) => node.closest(live)).filter(Boolean))
+      .toEqual([document.querySelector('.run-tag[role="status"]'), document.querySelector('.toast[aria-live="polite"]')]);
   });
 
   it('hangs a run\'s outcome beneath the capsule', () => {

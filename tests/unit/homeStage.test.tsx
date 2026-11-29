@@ -81,7 +81,7 @@ describe('Home voice stage', () => {
     unmount();
     renderWithApp(<Home dogfood={dogfood({ phase: 'cleaning' })} onToast={vi.fn()} />);
     expect(stage()).toHaveAttribute('data-phase', 'processing');
-    expect(screen.getByText('Cleaning up…')).toHaveAttribute('role', 'status');
+    expect(screen.getByText('Cleaning up…')).toBeVisible();
   });
 
   it('says how your words are made once, as the colophon after the earlier dictations (ui-iter-29)', () => {

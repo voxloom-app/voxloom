@@ -27,7 +27,7 @@ function DictateCapsule({ dogfood, isNative }: Pick<CaptureProps, 'dogfood' | 'i
         </button>
       )}
       {state === 'busy' && (
-        <span className="dictate__button" role="status">{dogfood.phase === 'cleaning' ? 'Cleaning up…' : 'Transcribing…'}</span>
+        <span className="dictate__button">{dogfood.phase === 'cleaning' ? 'Cleaning up…' : 'Transcribing…'}</span>
       )}
     </div>
   );
