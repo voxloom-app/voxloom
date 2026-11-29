@@ -25,25 +25,31 @@ beforeEach(() => {
 });
 
 describe('OverlayApp', () => {
-  it('typesets the last active trail even after a quiet tail, and leaves the next run blank', async () => {
+  it('settles from the current trail, including a quiet tail, without taking more samples', async () => {
     const { container } = render(<OverlayApp />);
     await waitFor(() => expect(handlers.has('capture:event')).toBe(true));
     const sample = (level: number) => send('capture:event', {
       generation: 1, kind: 'capture-level', level, request_id: 'first',
     });
-    sample(1);
     const last = container.querySelector<HTMLElement>('.wave i:last-child')!;
+    const hold = () => Number(last.style.getPropertyValue('--tide-hold'));
+    sample(1);
     for (let i = 0; i < 20; i++) sample(0);
     expect(new Set(meter()).size).toBe(1);
     send('overlay:waveform', { waveform: 'processing' });
-    expect(container.querySelector('.wave i:last-child')).toBe(last);
+    expect(container.querySelector('.wave[data-form="tide"] i:last-child')).toBe(last);
     expect(screen.queryByRole('img', { name: 'Microphone level' })).toBeNull();
-    const imprint = last.style.transform;
-    sample(.1);
-    expect(last.style.transform).toBe(imprint);
+    expect(hold()).toBeCloseTo(3 / 18);
+    sample(1);
+    expect(hold()).toBeCloseTo(3 / 18);
+
+    send('overlay:waveform', { waveform: 'silent' });
+    sample(1);
+    send('overlay:waveform', { waveform: 'processing' });
+    expect(hold()).toBe(1);
     send('overlay:waveform', { waveform: 'silent' });
     send('overlay:waveform', { waveform: 'processing' });
-    expect(last.style.transform).not.toBe(imprint);
+    expect(hold()).toBeCloseTo(3 / 18);
   });
 
   it('shows live session levels, ignores stale sessions and resets for a new hold',

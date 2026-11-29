@@ -17,9 +17,6 @@ export function OverlayApp() {
     let phase: OverlayWaveform = 'silent';
     let session: { generation: number; requestId: string } | null = null;
     let trail = emptyLevels();
-    // A trailing pause can drain the live meter. Keep just the latest window
-    // ending in activity for the printed trace; never store audio or words.
-    let imprint = trail;
     const unlisteners: (() => void)[] = [];
     void (async () => {
       try {
@@ -30,10 +27,10 @@ export function OverlayApp() {
             phase = event.payload.waveform;
             setWaveform(phase);
             setResult(event.payload.result ?? null);
-            if (phase === 'processing') setLevels(imprint);
+            // On processing, leave the current live trail in place for the settle.
             if (phase === 'silent' || phase.startsWith('result-')) {
               session = null;
-              trail = imprint = emptyLevels();
+              trail = emptyLevels();
               setLevels(trail);
             }
           },
@@ -46,7 +43,7 @@ export function OverlayApp() {
           const listening = phase === 'silent' || phase === 'speaking';
           if (capture.kind === 'capture-started') {
             session = { generation: capture.generation, requestId: capture.request_id };
-            trail = imprint = emptyLevels();
+            trail = emptyLevels();
             if (listening) setLevels(trail);
             return;
           }
@@ -55,7 +52,6 @@ export function OverlayApp() {
           session ??= { generation: capture.generation, requestId: capture.request_id };
           const level = toDisplayLevel(capture.level);
           trail = [...trail.slice(1), level];
-          if (level > 0) imprint = trail;
           setLevels(trail);
         });
         if (disposed) captureUnlisten();

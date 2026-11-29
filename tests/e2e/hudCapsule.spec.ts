@@ -33,12 +33,13 @@ for (const platform of ['MacIntel', 'Linux x86_64']) {
     await bars.last().evaluate(node => node.setAttribute('data-live-edge', 'true'));
     await emit(page, 'overlay:waveform', { waveform: 'processing' });
     await expect(status).toHaveText('Transcribing');
-    await expect.poll(async () => (await capsule.boundingBox())?.width).toBe(168);
-    const ink = capsule.locator('[data-form="ink"] i');
-    await expect(ink.last()).toHaveAttribute('data-live-edge', 'true');
-    const imprint = await ink.last().getAttribute('style');
-    await levels(page, [1, 0]); // late levels neither rewrite the slip nor wake the mic
-    await expect(ink.last()).toHaveAttribute('style', imprint!);
+    expect(await capsule.boundingBox()).toEqual(box);
+    const tide = capsule.locator('[data-form="tide"] i');
+    await expect(tide).toHaveCount(17);
+    await expect(tide.last()).toHaveAttribute('data-live-edge', 'true');
+    const heldStyle = await tide.last().getAttribute('style');
+    await levels(page, [1, 0]); // late levels neither change the tide nor wake the mic
+    await expect(tide.last()).toHaveAttribute('style', heldStyle!);
     await expect(bars).toHaveCount(0);
     await expect(capsule.locator('.hud-caption')).toHaveText('Transcribing');
     await expect(interactive).toHaveCount(0);
@@ -53,6 +54,8 @@ for (const platform of ['MacIntel', 'Linux x86_64']) {
       await emit(page, 'overlay:waveform', { waveform, result });
       await expect(status).toHaveText(spoken);
       await expect(bars).toHaveCount(0);
+      await expect(capsule.locator('.hud-caption, .hud-clock')).toHaveCount(0);
+      await expect(capsule.locator('[data-form="knot"] i').last()).toHaveCSS('animation-name', 'none');
       await expect(capsule.locator('[data-form="knot"] i').last()).toHaveAttribute('data-live-edge', 'true');
       await expect(capsule.locator('[data-form="knot"] i').last()).toHaveCSS('opacity', '0');
       await expect(interactive).toHaveCount(0);
@@ -74,3 +77,28 @@ for (const platform of ['MacIntel', 'Linux x86_64']) {
     await expect.poll(async () => (await bars.last().boundingBox())!.height).toBeCloseTo(3);
   });
 }
+
+test('The tide holds the last live heights, settles, then rolls left to right', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await openOverlay(page);
+  await levels(page, [1]);
+  await emit(page, 'overlay:waveform', { waveform: 'processing' });
+  const bars = page.locator('.wave[data-form="tide"] i');
+  await expect(bars).toHaveCount(17);
+  const [hold, settled, leftCrest, rightCrest, lull] = await bars.evaluateAll(nodes => {
+    const animations = nodes.flatMap(node => node.getAnimations());
+    animations.forEach(animation => animation.pause());
+    return [0, 390, 950, 1950, 2900].map(time => {
+      animations.forEach(animation => { animation.currentTime = time; });
+      return nodes.map(node => node.getBoundingClientRect().height);
+    });
+  });
+  expect(hold[0]).toBeCloseTo(3);
+  expect(hold.at(-1)).toBeCloseTo(18);
+  for (const height of [...settled, ...lull]) expect(height).toBeCloseTo(2.34);
+  expect(leftCrest[0]).toBeGreaterThan(8);
+  expect(leftCrest[1]).toBeGreaterThan(8); // overlapping shoulders, not a single blinking bar
+  expect(leftCrest[12]).toBeCloseTo(2.34);
+  expect(rightCrest[0]).toBeCloseTo(2.34);
+  expect(rightCrest[12]).toBeGreaterThan(8);
+});

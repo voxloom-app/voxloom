@@ -41,7 +41,7 @@ export function OverlayWaveformView({ levels, waveform, result = null, mac = isM
     <div aria-atomic="true" className="sr-only" role="status">{spoken}</div>
     <div className={`hud-capsule${outcome ? ` hud-result hud-result--${kind}` : ''}`} data-waveform={waveform}>
       <HudSignal signal={listening ? 'listening' : processing ? 'processing' : tone} />
-      <Waveform form={listening ? 'meter' : processing ? 'ink' : 'knot'} levels={levels} />
+      <Waveform form={listening ? 'meter' : processing ? 'tide' : 'knot'} levels={levels} />
       {processing && <>
         <span aria-hidden="true" className="hud-caption">Transcribing</span>
         <WaitClock />

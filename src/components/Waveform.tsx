@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+
 /** One bar per 50ms RMS sample: a short, readable trail, newest on the right. */
 export const WAVEFORM_SAMPLES = 17;
 
@@ -13,28 +15,24 @@ export function toDisplayLevel(level: number): number {
   return (sensitive + rms) / 2;
 }
 
-type Form = 'meter' | 'ink' | 'knot';
+type Form = 'meter' | 'tide' | 'knot';
+type BarStyle = CSSProperties & { '--tide-hold'?: number; '--tide-step'?: string };
 
-/** Same marks throughout: live bars, two lines of ink, then a single point
- * inside the result well. Ink lengths describe level, never recognized words. */
+/** The same bars carry the live trail into an independent processing animation. */
 export function Waveform({ levels, form = 'meter' }: { levels: readonly number[]; form?: Form }) {
   const meter = form === 'meter';
-  let lineWidth = 0;
   return <span aria-label={meter ? 'Microphone level' : undefined} aria-hidden={meter ? undefined : true}
     className="wave" data-form={form} role={meter ? 'img' : undefined}>
     {levels.map((level, i) => {
-      // Listening centers are 6px apart (4px bar + 2px gap).
-      let transform = `scaleY(${(3 + 15 * level) / 18})`;
-      if (form === 'ink') {
-        if (i === 9) lineWidth = 0;
-        const length = 3 + 5 * level;
-        const x = lineWidth + length / 2 - (6 * i + 2);
-        transform = `translate(${x}px, ${i < 9 ? 4 : 10}px) rotate(90deg) scale(.63, ${length / 18})`;
-        lineWidth += length + 2;
+      const height = (3 + 15 * level) / 18;
+      let style: BarStyle = { transform: `scaleY(${height})` };
+      if (form === 'tide') {
+        style = { '--tide-hold': height, '--tide-step': `${i * 84}ms` };
       } else if (form === 'knot') {
-        transform = `translateX(${-20 - i * 6}px) scale(.45, .1)`;
+        // Bar centers are 6px apart (4px bar + 2px gap).
+        style = { transform: `translateX(${-20 - i * 6}px) scale(.45, .1)` };
       }
-      return <i key={i} style={{ transform, animationDelay: form === 'ink' ? `${i * 65}ms` : undefined }} />;
+      return <i key={i} style={style} />;
     })}
   </span>;
 }

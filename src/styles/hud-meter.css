@@ -13,6 +13,13 @@
   width: 20px;
 }
 
+.overlay-document .hud-signal { transition: none; }
+.hud-capsule[data-waveform="processing"] > .hud-signal {
+  background: #173539;
+  box-shadow: inset 0 0 0 1px #416568;
+  color: var(--hud-readout);
+}
+
 .hud-signal .icon { stroke-width: 2; }
 .hud-knot { fill: none; stroke: currentColor; stroke-width: 1.5px; }
 .hud-knot .knot__core { fill: currentColor; stroke: none; }
@@ -37,8 +44,7 @@
 .hud-capsule .wave i:nth-child(-n+10) { opacity: .8; }
 .hud-capsule .wave i:nth-child(-n+5) { opacity: .58; }
 
-/* Keep the bars mounted outside text layout. Their centers are 6px apart in
-   all phases, so each sample can turn into a stroke and fold onto the page. */
+/* Keep the bars mounted outside text layout, 6px apart in every phase. */
 .overlay-document .wave {
   gap: 2px;
   height: 18px;
@@ -47,17 +53,26 @@
   top: 50%;
   transform: translateY(-50%);
 }
-.hud-capsule .wave[data-form="ink"] i {
-  animation: hud-ink 2.8s ease-in-out infinite;
-  background: #436e76;
+.hud-capsule .wave[data-form="tide"] i {
+  animation: tide-settle 390ms cubic-bezier(.25,.65,.25,1) both,
+    tide-roll 2.65s linear calc(390ms + var(--tide-step)) infinite;
+  background: #79e5ec;
   opacity: 1;
-  transition: transform 340ms cubic-bezier(.2,.75,.2,1);
+  transform: translateY(5.5px) scaleY(.13);
+  transition: none;
 }
-/* Each stroke presses into the paper in turn. Independent translate keeps
-   the sample's own position, rotation and length intact through the fold. */
-@keyframes hud-ink {
-  0%, 27%, 100% { background-color: #436e76; translate: 0 0; }
-  13% { background-color: #102f37; translate: 0 -1.5px; }
+
+/* Let go of the live height once, then roll a crest independent of mic input. */
+@keyframes tide-settle {
+  0%, 21% { transform: translateY(0) scaleY(var(--tide-hold)); }
+  100% { transform: translateY(5.5px) scaleY(.13); }
+}
+@keyframes tide-roll {
+  0%, 42%, 100% { transform: translateY(5.5px) scaleY(.13); }
+  9% { transform: translateY(5.5px) scaleY(.20); }
+  17% { transform: translateY(5.5px) scaleY(.48); }
+  21% { transform: translateY(5.5px) scaleY(.50); }
+  28% { transform: translateY(5.5px) scaleY(.28); }
 }
 .hud-capsule .wave[data-form="knot"] i {
   background: var(--hud-tone);

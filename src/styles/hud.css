@@ -22,48 +22,29 @@
   position: absolute;
   top: 50%;
   transform: translate(-50%, -50%);
-  transition: width 260ms ease-out, height 260ms ease-out, border-radius 260ms ease-out;
 }
 
-/* A slip of blue paper opens to the right of the original signal well.
-   Its perforated stub records time spent waiting, not remaining work. */
-.overlay-document .hud-capsule::before {
-  background: #cdebed;
-  border-radius: 2px 8px 8px 2px;
-  content: "";
-  inset: 2px 2px 2px 26px;
-  opacity: 0;
-  position: absolute;
-  transform: scaleX(.06);
-  transform-origin: left;
-  transition: opacity 180ms, transform 260ms ease-out;
-}
-.overlay-document [data-waveform="processing"] {
-  border-radius: 12px;
-  height: 42px;
-  width: 168px;
-}
-.overlay-document [data-waveform="processing"]::before { opacity: 1; transform: none; }
+/* Listening and transcribing share the same face. Only the readout appears. */
+.hud-capsule[data-waveform="processing"] { --hud-readout: #b8f1f2; }
 .hud-caption, .hud-clock {
-  animation: hud-settle 220ms ease-out both;
-  color: #15383e;
   position: absolute;
+  top: 3px;
 }
-.hud-caption { font-size: 12.5px; font-weight: 700; left: 32px; line-height: 1; top: 6px; }
+.hud-caption {
+  animation: hud-readout 160ms ease-out 200ms both;
+  font-size: 10px;
+  font-weight: 700;
+  left: 32px;
+  line-height: 1;
+}
 .hud-clock {
-  align-items: center;
-  border-left: 1px dashed #64878c;
-  bottom: 5px;
-  display: flex;
-  font: 600 11px/1 var(--mono);
+  animation: hud-readout 180ms ease-out both;
+  color: var(--hud-readout);
+  font: 600 10px/1 var(--mono);
   font-variant-numeric: tabular-nums;
-  justify-content: center;
-  min-width: 39px;
-  right: 3px;
-  top: 5px;
+  right: 7px;
 }
 
-.hud-capsule[data-waveform="processing"],
 .hud-result { --hud-tone: var(--brand-b); }
 .hud-result--unverified { --hud-tone: #ffc04d; }
 .hud-result--failed { --hud-tone: #ff9292; }
@@ -85,9 +66,9 @@
   white-space: nowrap;
 }
 
+@keyframes hud-readout { from { opacity: 0; } }
 @keyframes hud-settle { from { opacity: 0; transform: translateX(-2px); } }
 
 @media (prefers-reduced-motion: reduce) {
   .hud-label, .hud-caption, .hud-clock { animation: none; }
-  .overlay-document .hud-capsule, .overlay-document .hud-capsule::before { transition: none; }
 }
