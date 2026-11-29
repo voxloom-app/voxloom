@@ -73,7 +73,10 @@ describe('PracticeStep', () => {
     renderStep({ look: 'writing', status: 'Transcribing…' });
     expect(beats().map((beat) => beat.getAttribute('data-state'))).toEqual(['done', 'done', 'current']);
     expect(beats()[0]).toHaveTextContent('Done.');
-    expect(screen.getByRole('status')).toHaveTextContent('Transcribing…');
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent('Transcribing…');
+    expect(status.parentElement?.querySelector('[data-icon="edit"]')).toBeInTheDocument();
+    expect(status.parentElement?.querySelector('.hud-ring')).toBeNull();
   });
   it('focusing the note ties off the first beat', async () => {
     renderStep();

@@ -36,9 +36,12 @@ test('Reduce Motion follows live preference changes without hiding the measured 
   expect(await ring.boundingBox()).toEqual(rest);
   await expect(ring).toHaveCSS('opacity', '0');
   expect(await capsule.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
+  const listeningRing = await ring.elementHandle();
   await emit(page, 'overlay:waveform', { waveform: 'processing' });
-  await expect(ring).toHaveCount(0);
   await expect(capsule.locator('.hud-caption')).toHaveText('Transcribing');
+  await expect(ring).toHaveCSS('opacity', '1');
+  await expect(ring).toHaveCSS('transform', 'matrix(0.707107, -0.707107, 0.707107, 0.707107, 0, 0)');
+  expect(await ring.evaluate((node, before) => node === before, listeningRing)).toBe(true);
   const tide = page.locator('[data-form="tide"] i');
   const first = (await tide.first().boundingBox())!;
   const last = (await tide.last().boundingBox())!;
@@ -48,11 +51,56 @@ test('Reduce Motion follows live preference changes without hiding the measured 
   expect(await capsule.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect(tide.first()).toHaveCSS('animation-name', 'tide-settle, tide-roll');
+  await expect(ring).toHaveCSS('animation-name', 'hud-turn');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(tide.first()).toHaveCSS('animation-name', 'none');
+  await expect(ring).toHaveCSS('animation-name', 'none');
   await emit(page, 'overlay:waveform', { waveform: 'result-copied', result: 'copied' });
   await expect(capsule).toContainText('Copied');
+  await expect(ring).toHaveCount(0);
   expect(await capsule.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
+});
+
+test('The pen arc takes over from a loud mic and keeps turning through the wait clock', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.clock.install();
+  await openOverlay(page);
+  const signal = page.locator('.hud-signal');
+  const ring = signal.locator('.hud-ring');
+  await levels(page, [1]);
+  await expect(ring).toHaveCSS('transform', 'matrix(1.3, 0, 0, 1.3, 0, 0)');
+  const listeningRing = await ring.elementHandle();
+  await emit(page, 'overlay:waveform', { waveform: 'processing' });
+  await expect(page.locator('.hud-capsule')).toHaveAttribute('data-waveform', 'processing');
+  await expect(signal).toHaveAttribute('aria-hidden', 'true');
+  await expect(ring).toBeAttached();
+  expect(await ring.evaluate((node, before) => node === before, listeningRing)).toBe(true);
+  await expect(ring).toHaveCSS('opacity', '1');
+  await expect(ring).toHaveCSS('transition-duration', '0s');
+  await expect(ring).toHaveCSS('animation-iteration-count', 'infinite');
+  await expect(ring).toHaveCSS('animation-timing-function', 'linear');
+  await expect(ring).toHaveCSS('border-width', '2px');
+  await expect(ring).toHaveCSS('border-left-color', 'rgba(0, 0, 0, 0)');
+  // Rotation must not carry over the live scale, even if release was at full level.
+  expect(await ring.evaluate(node => {
+    const { a, b } = new DOMMatrixReadOnly(getComputedStyle(node).transform);
+    return Math.hypot(a, b);
+  })).toBeCloseTo(1);
+  const rotation = () => ring.evaluate(node => getComputedStyle(node).transform);
+  const initialRotation = await rotation();
+  await expect.poll(rotation).not.toBe(initialRotation);
+  const startTime = () => ring.evaluate(node => node.getAnimations()[0]?.startTime);
+  const start = await startTime();
+  expect(start).not.toBeNull();
+  expect(start).toBeDefined();
+  const clock = page.locator('.hud-clock');
+  await expect(clock).toHaveCount(0);
+  await page.clock.fastForward(2000);
+  await expect(clock).toHaveText(/^0:0[23]$/);
+  expect(await startTime()).toBe(start);
+  const waitRotation = await rotation();
+  await expect.poll(rotation).not.toBe(waitRotation);
+  await expect(page.getByRole('status')).toHaveText('Transcribing');
 });
 
 test('The clock is absent on short waits, then measures elapsed time without repeating the announcement', async ({ page }) => {
@@ -137,7 +185,9 @@ for (const theme of ['dark', 'light'] as const) {
     await expect(bar).toHaveCSS('background-color', track);
     expect(await bar.evaluate(node => getComputedStyle(node, '::after').backgroundColor)).toBe(cyan);
     await expect(signal).toHaveCSS('color', cyan);
-    await expect(signal).toHaveCSS('background-color', ink);
+    await expect(signal).toHaveCSS('box-shadow', `${track} 0px 0px 0px 1px inset`);
+    await expect(ring).toHaveCSS('border-top-color', cyan);
+    expect(contrast(cyan, ink)).toBeGreaterThanOrEqual(3);
     expect(contrast(track, ink)).toBeGreaterThanOrEqual(3);
     expect(contrast(cyan, track)).toBeGreaterThanOrEqual(3);
     for (const text of [paper, cyan]) expect(contrast(text, ink)).toBeGreaterThanOrEqual(4.5);

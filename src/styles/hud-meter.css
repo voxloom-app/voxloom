@@ -15,7 +15,7 @@
 
 .hud-capsule > .hud-signal { color: var(--hud-ink); transition: none; }
 .hud-capsule[data-waveform="processing"] > .hud-signal {
-  background: var(--hud-ink);
+  background: color-mix(in srgb, var(--hud-readout) 16%, var(--hud-ink));
   box-shadow: inset 0 0 0 1px var(--hud-track);
   color: var(--hud-readout);
 }
@@ -33,6 +33,21 @@
   position: absolute;
   transition: transform 65ms linear, opacity 65ms linear;
 }
+
+/* Reuse the voice ring, but don't interpolate from its last live scale or opacity. */
+.hud-capsule[data-waveform="processing"] > .hud-signal .hud-ring {
+  border: 2px solid var(--hud-readout);
+  border-left-color: transparent;
+  opacity: 1;
+  transform: rotate(-45deg);
+  transition: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hud-capsule[data-waveform="processing"] > .hud-signal .hud-ring {
+    animation: hud-turn 1.1s linear infinite;
+  }
+}
+@keyframes hud-turn { from { transform: rotate(-45deg); } to { transform: rotate(315deg); } }
 
 .hud-capsule .wave {
   align-items: center;

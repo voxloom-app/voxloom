@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
+import { emit, openOverlay } from '../fixtures/hudDriver';
 
 const screens = ['Home', 'History', 'Dictionary', 'Settings'];
 const themes = [
@@ -213,12 +214,17 @@ test('dialogs, reduced motion, narrow and coarse layouts work', async (
   await page.keyboard.press('Escape');
   const overlayPage = await page.context().newPage();
   await overlayPage.emulateMedia({ reducedMotion: 'reduce' });
-  await overlayPage.goto('/overlay.html');
-  for (const selector of ['.wave i', '.hud-signal']) {
+  await openOverlay(overlayPage);
+  for (const selector of ['.wave i', '.hud-signal', '.hud-ring']) {
     const transitionDuration = await overlayPage.locator(selector).first()
       .evaluate((element) => getComputedStyle(element).transitionDuration);
     expect(Number.parseFloat(transitionDuration), selector).toBeLessThanOrEqual(0.00001);
   }
+  await emit(overlayPage, 'overlay:waveform', { waveform: 'processing' });
+  await expect(overlayPage.locator('.hud-capsule')).toHaveAttribute('data-waveform', 'processing');
+  const arc = overlayPage.locator('.hud-ring');
+  await expect(arc).toHaveCSS('animation-duration', '0s');
+  await expect(arc).toHaveCSS('transition-duration', '0s');
   await overlayPage.close();
   await page.screenshot({
     fullPage: true,
