@@ -158,7 +158,7 @@ export function OutputPane() {
         <span className="frow__label">
           <span>Clipboard fallback</span>
           <small className="frow__help" id="settings-output-help">
-            When on, Voxloom pastes through your clipboard and then restores it. If inserting can’t safely start, it may copy your words for you to paste.
+            When on, Voxloom pastes through your clipboard when safe and tries to restore it without overwriting a newer copy. If insertion can’t safely start, your words may be copied for manual paste.
           </small>
         </span>
         <Switch

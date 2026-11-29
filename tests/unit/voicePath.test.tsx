@@ -23,7 +23,7 @@ describe('voice path stops (ui-iter-04)', () => {
       ['System default', 'Input device'],
       ['Whisper Base', 'English · local'],
       ['Off', 'Formal when on'],
-      ['Insert', 'Falls back to Copy'],
+      ['Paste', 'May copy instead'],
       ['Kept 30 days', 'On this Mac'],
     ]);
     // Every accessible name starts with the visible label.
@@ -32,7 +32,7 @@ describe('voice path stops (ui-iter-04)', () => {
       'Microphone: System default',
       'Speech: Whisper Base, English · local',
       'Cleanup: off, Formal when on',
-      'Output: insert, falls back to copy',
+      'Output: paste, may copy instead',
       'Transcripts: kept 30 days, on this mac',
     ]);
   });

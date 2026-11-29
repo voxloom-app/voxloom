@@ -52,7 +52,8 @@ export function voicePathStops(settings: Settings, shortcutActive: boolean, mac?
   const style = styleNames[settings.style] ?? 'Formal';
   const speech = speechModel(settings.transcriptionModel);
   const mic = settings.microphone === SYSTEM_DEFAULT_DEVICE_ID ? 'System default' : 'Chosen microphone';
-  const output = settings.clipboardFallback ? 'Falls back to Copy' : 'No clipboard fallback';
+  const output = settings.clipboardFallback ? 'Paste' : 'Insert';
+  const outputDetail = settings.clipboardFallback ? 'May copy instead' : 'No clipboard fallback';
   const transcripts = kept[settings.transcriptRetention] ?? 'Kept 30 days';
   const speechDetail = speech.language ? `${speech.language} · local` : 'Local';
   const cleanupDetail = cleanupOn ? `${style} style` : `${style} when on`;
@@ -67,7 +68,8 @@ export function voicePathStops(settings: Settings, shortcutActive: boolean, mac?
       value: speech.name },
     { detail: cleanupDetail, id: 'cleanup', label: 'Cleanup', name: `Cleanup: ${cleanupOn ? 'on' : 'off'}, ${cleanupDetail}`,
       value: cleanupOn ? 'On' : 'Off' },
-    { detail: output, id: 'output', label: 'Output', name: `Output: insert, ${output.toLowerCase()}`, value: 'Insert' },
+    { detail: outputDetail, id: 'output', label: 'Output',
+      name: `Output: ${output.toLowerCase()}, ${outputDetail.toLowerCase()}`, value: output },
     { detail: transcriptDetail, id: 'transcripts', label: 'Transcripts',
       name: `Transcripts: ${transcripts.toLowerCase()}, ${transcriptDetail.toLowerCase()}`, value: transcripts },
   ];

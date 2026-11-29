@@ -118,7 +118,9 @@ describe('Settings panes are the voice path (UI PR 6a, ui-iter-13)', () => {
     const before = fallback.getAttribute('aria-checked');
     await user.click(fallback);
     expect(fallback.getAttribute('aria-checked')).not.toBe(before);
-    expect(fallback).toHaveAccessibleDescription(/pastes through your clipboard/);
+    expect(fallback).toHaveAccessibleDescription(
+      /pastes through your clipboard when safe and tries to restore it without overwriting a newer copy\. If insertion can’t safely start, your words may be copied for manual paste\./,
+    );
   });
 
   it('hides browser-only rows in the native app', async () => {
