@@ -83,6 +83,18 @@ describe('desktop Settings in the main shell', () => {
     expectSettings();
   });
 
+  it('opens Settings after the modal that blocked the native menu request closes', async () => {
+    const user = await start();
+    await user.click(rail('Dictionary'));
+    await user.click(rail('Add a word'));
+    const editor = screen.getByRole('dialog');
+    await act(() => emit('settings:open'));
+    expect(editor).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Settings' })).not.toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expectSettings();
+  });
+
   it('opens the retention and failed download notes at their named stops', async () => {
     const user = await start();
     await user.click(rail('History'));

@@ -21,7 +21,7 @@ import { BootHydratePlaceholder } from './shell/BootHydratePlaceholder';
 import { RailTools } from './shell/RailTools';
 import { Recall } from './shell/Recall';
 import { Sidebar } from './shell/Sidebar';
-import { hasOpenModal } from './modalState';
+import { hasOpenModal, subscribeModal } from './modalState';
 import { useAppKeys } from './useAppKeys';
 import { useDevSession } from './useDevSession';
 import { toGestureDogfoodBridge, useShortcutGestures } from './useShortcutGestures';
@@ -93,12 +93,21 @@ export function App() {
   const native = isTauriEnv();
   const recallInput = useRef<HTMLInputElement | null>(null);
   const navigate = useCallback((screen: Screen) => dispatch({ screen, type: 'set-screen' }), [dispatch]);
-  useEffect(() => subscribe(() => listenSettingsOpen(() => {
-    // Match the keyboard route: never navigate away from an open editor or setup.
-    if (hasOpenModal()) return;
-    recallInput.current?.blur();
-    navigate('settings');
-  })), [navigate]);
+  useEffect(() => {
+    let pending = false;
+    const openWhenUnblocked = () => {
+      if (!pending || hasOpenModal()) return;
+      pending = false;
+      recallInput.current?.blur();
+      navigate('settings');
+    };
+    const unwatchModal = subscribeModal(openWhenUnblocked);
+    const unlisten = subscribe(() => listenSettingsOpen(() => {
+      pending = true;
+      openWhenUnblocked();
+    }));
+    return () => { unlisten(); unwatchModal(); };
+  }, [navigate]);
   const openHelp = useCallback((opener: HTMLElement) => {
     modalOpener.current = opener;
     setShortcutOpen(true);
