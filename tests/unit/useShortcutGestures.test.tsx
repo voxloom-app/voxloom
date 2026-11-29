@@ -1,4 +1,6 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { AppProvider } from '../../src/app/AppContext';
+import { DictationReader } from '../../src/features/home/DictationReader';
 import { isTauri } from '@tauri-apps/api/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createInitialState } from '../../src/app/initialState';
@@ -560,6 +562,37 @@ describe('useShortcutGestures', () => {
   });
 
   describe('product gesture → dogfood delivery', () => {
+    it('finishes a hands-free capture under the reader without allowing a new start', () => {
+      vi.useFakeTimers();
+      let now = 0;
+      const dogfood = makeDogfood();
+      const options = makeOptions({ dogfood, now: () => now });
+      function press(duration: number) {
+        act(() => document.dispatchEvent(shortcutEvent('keydown')));
+        now += duration;
+        act(() => vi.advanceTimersByTime(duration));
+        act(() => document.dispatchEvent(shortcutEvent('keyup')));
+      }
+      function Fixture({ readerOpen, phase }: { readerOpen: boolean; phase: DogfoodPhase }) {
+        useShortcutGestures({ ...options, dogfood: { ...dogfood, phase } });
+        return <AppProvider>{readerOpen && <DictationReader
+          count={1} index={0} onClose={vi.fn()} onTurn={vi.fn()}
+          opener={document.createElement('button')} record={options.state.records[0]}
+        />}</AppProvider>;
+      }
+      const { rerender } = render(<Fixture phase="idle" readerOpen={false} />);
+      press(35);
+      press(35);
+      expect(dogfood.start).toHaveBeenCalledOnce();
+      rerender(<Fixture phase="recording" readerOpen />);
+      expect(screen.getByRole('dialog', { name: 'Recent dictations' })).toBeVisible();
+      press(35);
+      expect(dogfood.stop).toHaveBeenCalledOnce();
+      rerender(<Fixture phase="idle" readerOpen />);
+      press(320);
+      expect(dogfood.start).toHaveBeenCalledOnce();
+    });
+
     it('hold-start calls dogfood.start and dictation.start (snapshot at start)', () => {
       vi.mocked(isTauri).mockReturnValue(false);
       vi.useFakeTimers();

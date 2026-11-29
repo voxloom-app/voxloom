@@ -2,7 +2,7 @@ import { isTauri } from '@tauri-apps/api/core';
 import type { OverlayResult } from '../services/shortcut/overlayVisibility';
 import { useEffect, useRef } from 'react';
 import { subscribeModal } from './modalState';
-import { handlePractice, interactionContext, setupOverProductCapture } from './gestureContext';
+import { handlePractice, interactionContext, productCaptureActive, productModalOpen, setupOverProductCapture } from './gestureContext';
 import { subscribePracticeReset } from '../features/onboarding/practiceBridge';
 import { suspendable } from '../services/shortcut/recordingSuspend';
 import { unbindWhileRecording } from '../services/shortcut/recordingUnbind';
@@ -298,13 +298,13 @@ export function useShortcutGestures(options: GestureOptions) {
     options.state.settings.shortcut, nativeControllerRef, registeredRef, optionsRef, settingsOpen, bootReady,
   );
 
-  const overProductCapture = setupOverProductCapture(options);
+  const captureActive = productCaptureActive(options);
   useEffect(() => {
     const ctx = interactionContext(options);
     documentControllerRef.current?.setContext(ctx);
     nativeControllerRef.current?.setContext(ctx);
   }, [options.onboardingOpen, options.shortcutOpen,
-    options.state.onboarding.step, overProductCapture]);
+    options.state.onboarding.step, captureActive]);
 
   // Gesture runs and Home capture share the single native overlay.
   useEffect(() => {
@@ -378,12 +378,12 @@ function handleGesture(
   optionsRef: { current: GestureOptions },
   phaseGuard: PhaseGuard,
 ) {
-  const { dictation, dogfood, onboardingOpen, shortcutOpen, state } = options;
-  if (shortcutOpen) return;
-  // Setup opened over a live product capture: the shortcut can still finish
-  // it, but starts nothing (no new product run, no practice try) meanwhile.
-  if (setupOverProductCapture(options)) {
-    if (gesture === 'hold-finish' || gesture === 'latch-finish') finishProductCapture(options, pending, optionsRef);
+  const { dictation, dogfood, onboardingOpen, state } = options;
+  // Keep finish gestures under a modal, but never start a product run there.
+  if (setupOverProductCapture(options) || (!onboardingOpen && productModalOpen(options))) {
+    if (productCaptureActive(options) && (gesture === 'hold-finish' || gesture === 'latch-finish')) {
+      finishProductCapture(options, pending, optionsRef);
+    }
     return;
   }
   if (onboardingOpen && state.onboarding.step === 3) {
