@@ -26,7 +26,11 @@ it('opens the recording behind a timestamp without copying, retrying, or changin
   for (const field of ['Unverified', '16s', 'Example model', 'Very Casual']) {
     expect(within(slip).getByText(field)).toBeVisible();
   }
-  expect(within(slip).getByText('May have been inserted (also copied). Check the field before copying or retrying.')).toBeVisible();
+  const caution = 'May have been inserted (also copied). Check the field before copying or retrying.';
+  const actions = screen.getByRole('group', { name: 'Transcript actions' });
+  expect(within(actions).getByText(caution)).toBeVisible();
+  expect(within(slip).queryByText(caution)).not.toBeInTheDocument();
+  expect(screen.getAllByText(caution)).toHaveLength(1);
   await user.keyboard(' ');
   expect(screen.queryByRole('region', { name: /Recording details/ })).toBeNull();
   expect(stamp).toHaveFocus();

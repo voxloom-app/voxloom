@@ -31,15 +31,18 @@ describe('History Pasted rows', () => {
     expect(within(article).queryByText(/Unverified|not verified/)).toBeNull();
   });
 
-  it('keeps the warning on a legacy unflagged Unverified row', () => {
+  it('shows the legacy Unverified caution beside Copy on the collapsed row, without repeating it', () => {
     const article = row({ ...base, status: 'unverified' });
-    expect(within(article).getByRole('button', { name: /^Recording details.*, Unverified$/ })).toBeInTheDocument();
-    // Said once for screen readers while the slip is closed, then in the slip.
-    expect(within(article).getByText(/Input not verified\. Inspect before copying or retrying\./))
-      .toBeInTheDocument();
+    expect(within(article).getByRole('button', { name: /^Recording details.*, Unverified$/ })).toHaveAttribute('aria-expanded', 'false');
+    const actions = within(article).getByRole('group', { name: 'Transcript actions' });
+    expect(within(actions).getByRole('button', { name: 'Copy transcript' })).toBeVisible();
+    const note = 'Input not verified. Inspect before copying or retrying.';
+    const caution = within(actions).getByText(note);
+    expect(caution).toBeVisible();
+    expect(caution).not.toHaveClass('sr-only');
     const slip = openSlip(article);
     expect(within(slip).getByText('Unverified')).toBeInTheDocument();
-    expect(within(slip).getByText(/Input not verified\. Inspect before copying or retrying\./))
-      .toBeInTheDocument();
+    expect(within(slip).queryByText(note)).not.toBeInTheDocument();
+    expect(within(article).getAllByText(note)).toEqual([caution]);
   });
 });

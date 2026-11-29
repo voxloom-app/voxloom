@@ -53,6 +53,10 @@
 .history-row.recent-row > .history-row__body { grid-area: body; min-width: 0; }
 .history-row .history-row__text { font-family: var(--font-words); font-size: calc(var(--fs-emph) * 1.12); font-weight: 400; letter-spacing: .002em; line-height: var(--line-h); margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .history-row.recent-row > .action-group { gap: 2px; grid-area: actions; }
+.history-row .history-row__caution {
+  color: var(--mut); font-size: var(--fs-label); line-height: 1.35;
+  margin: 0 4px 0 0; max-inline-size: 19ch;
+}
 .history-row.recent-row:is(:hover, :focus-within) { background: color-mix(in srgb, var(--mut) 5%, transparent); }
 .history-row.recent-row[data-status="failed"] { background: var(--panel); box-shadow: inset -2px 0 var(--err); --knot-fill: var(--panel); }
 .history-row .recovery-state, .history-row .history-row__exception { color: var(--mut); font-size: var(--fs-secondary); margin: 2px 0 0; }

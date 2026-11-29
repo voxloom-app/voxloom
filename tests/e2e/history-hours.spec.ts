@@ -86,6 +86,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.keyboard.press('Tab');
     const copy = target.getByRole('button', { name: 'Copy transcript' });
     await expect(copy).toBeFocused();
-    await expect(target.getByRole('group', { name: 'Transcript actions' })).toHaveCSS('opacity', '1');
+    const actions = target.getByRole('group', { name: 'Transcript actions' });
+    await expect(actions).toHaveCSS('opacity', '1');
+    const caution = actions.getByText('Input not verified. Inspect before copying or retrying.');
+    await expect(caution).toBeVisible();
+    expect((await caution.boundingBox())!.width).toBeGreaterThan(1);
   });
 }

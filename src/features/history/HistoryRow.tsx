@@ -35,7 +35,7 @@ export function HistoryRow({ record, isNative, currentTime, canStart, onCopy, on
     : record.status === 'unverified'
     ? 'Input not verified. Inspect before copying or retrying.'
     : record.status === 'failed' ? failedNote : null;
-  const saidOnce = record.status === 'unverified';
+  const unverified = record.status === 'unverified';
 
   const [open, setOpen] = useState(false);
   const slipId = `recording-slip-${record.id}`;
@@ -55,8 +55,7 @@ export function HistoryRow({ record, isNative, currentTime, canStart, onCopy, on
         <h3 className="history-row__text" id={textId}>{record.text}</h3>
         {record.mayHaveInserted?.copied && !open && <p aria-hidden="true" className="history-row__exception">Also copied</p>}
         {record.cleanup?.status === 'fallback' && <p className="history-row__exception">{cleanup}</p>}
-        {note && saidOnce && !open && <p className="sr-only">{note}</p>}
-        {note && !saidOnce && (
+        {note && !unverified && (
           <p className="recovery-state">
             <Icon name="warn" size={13} /> {note}
           </p>
@@ -64,9 +63,9 @@ export function HistoryRow({ record, isNative, currentTime, canStart, onCopy, on
       </div>
       <section aria-label={`Recording details at ${time}`} className="recording-slip" hidden={!open} id={slipId}>
         {open && <RecordingSlip cleanup={cleanup} record={record} />}
-        {open && saidOnce && <p>{note}</p>}
       </section>
       <div aria-label="Transcript actions" className="action-group" role="group">
+        {unverified && <p className="history-row__caution">{note}</p>}
         {/* Only the first action is described by the transcript, so VoiceOver reads it once. */}
         {hasText && (
           <IconButton icon="copy" aria-describedby={textId} label="Copy transcript" onClick={() => onCopy(record.text)} />

@@ -37,9 +37,10 @@ describe('History says it once (ui-iter-23)', () => {
     // the rows counts or cautions the day.
     expect(document.querySelector('.history-key, .history-day__unsure')).toBeNull();
     expect(screen.queryByText(/couldn’t confirm/i)).toBeNull();
-    // Each row still carries its note for screen readers, just not as a visible warning.
+    // Each row carries its note once, with the actions that show on hover or focus.
     for (const row of rows) {
-      expect(within(row).getByText(NOT_VERIFIED)).toHaveClass('sr-only');
+      const actions = within(row).getByRole('group', { name: 'Transcript actions' });
+      expect(within(row).getAllByText(NOT_VERIFIED)).toEqual([within(actions).getByText(NOT_VERIFIED)]);
       expect(row.querySelector('.recovery-state')).toBeNull();
       expect(within(row).getByRole('button', { name: /Recording details.*Unverified/ })).toHaveAttribute('aria-expanded', 'false');
       expect(row.querySelector('.ledger-knot')).toHaveAttribute('data-status', 'unverified');
@@ -47,14 +48,15 @@ describe('History says it once (ui-iter-23)', () => {
     }
   });
 
-  it('keeps a lone unverified dictation’s note and badge in its Recording details', async () => {
+  it('shows the badge in Recording details without repeating the actions’ caution', async () => {
     const user = userEvent.setup();
     renderUnverifiedDay(1);
     const [row] = screen.getAllByRole('article');
     await user.click(within(row).getByRole('button', { name: /Recording details.*Unverified/ }));
     const slip = within(row).getByRole('region', { name: /^Recording details at / });
     expect(within(slip).getByText('Unverified')).toBeInTheDocument();
-    expect(within(slip).getByText(NOT_VERIFIED)).toBeInTheDocument();
+    expect(within(slip).queryByText(NOT_VERIFIED)).not.toBeInTheDocument();
+    expect(within(row).getAllByText(NOT_VERIFIED)).toHaveLength(1);
   });
 
   it('keeps failed rows on their own panel with a visible note', () => {
@@ -86,7 +88,8 @@ describe('History says it once (ui-iter-23)', () => {
       expect(within(row).getByRole('button', { name: 'Delete transcript' })).toBeInTheDocument();
     }
     const [, maybe, unverified] = rows;
-    expect(within(unverified).getByText(NOT_VERIFIED)).toHaveClass('sr-only');
+    const actions = within(unverified).getByRole('group', { name: 'Transcript actions' });
+    expect(within(actions).getByText(NOT_VERIFIED)).not.toHaveClass('sr-only');
     expect(within(maybe).getByText(/^May have been inserted \(also copied\)/)).toBeInTheDocument();
     expect(within(maybe).getByText('Also copied')).toBeInTheDocument();
     // Rows end at their actions, with no styles left for a clip column, tab or sheet.

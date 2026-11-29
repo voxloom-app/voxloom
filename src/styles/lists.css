@@ -14,9 +14,8 @@
 .history-list .recent-row:focus-within .action-group,
 .history-list .recent-row:hover .action-group { opacity: 1; }
 
-/* Failed rows need recovery at a glance: actions always shown. Unverified rows keep their
-   caution in a screen-reader note and their Recording details, so their tools show on hover
-   or focus like the rest (ui-iter-39); touch and narrow windows always show them (responsive.css). */
+/* Failed rows need recovery at a glance: actions always shown. Unverified rows show their
+   caution with their tools on hover or focus; touch and narrow windows always show them. */
 .history-list .recent-row[data-status="failed"] .action-group { opacity: 1; }
 
 .icon-btn {

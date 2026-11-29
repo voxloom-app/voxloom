@@ -129,7 +129,7 @@ describe('one knot per outcome, everywhere a dictation shows its status', () => 
       }
       if (status === 'unverified') {
         expect(stamp).not.toHaveAccessibleName(/Inserted/);
-        expect(within(row).getByText('Input not verified. Inspect before copying or retrying.')).toHaveClass('sr-only');
+        expect(within(row).getByText('Input not verified. Inspect before copying or retrying.')).not.toHaveClass('sr-only');
       }
     }
   });
