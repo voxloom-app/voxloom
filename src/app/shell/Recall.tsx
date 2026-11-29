@@ -15,6 +15,7 @@ const pages: Page[] = [
 ];
 
 type Option = { kind: 'words'; record: DictationRecord } | { kind: 'page'; page: Page };
+const optionKey = (option: Option) => option.kind === 'words' ? `record:${option.record.id}` : `page:${option.page.screen}`;
 
 const shortDate = new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short' });
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -42,7 +43,8 @@ export function Recall({ records, now, inputRef, onCopy, onShow, onNavigate }: P
   const base = useId();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(0);
+  // undefined picks the first new search result; null means a selection was lost.
+  const [activeKey, setActiveKey] = useState<string | null>();
   const [openedAt, setOpenedAt] = useState(0);
   // Where focus was before Recall, so closing it hands focus straight back.
   const opener = useRef<HTMLElement | null>(null);
@@ -55,12 +57,21 @@ export function Recall({ records, now, inputRef, onCopy, onShow, onNavigate }: P
     ...shown.map((record) => ({ kind: 'words', record }) as const),
     ...goTo.map((page) => ({ kind: 'page', page }) as const),
   ];
-  const current = options.length ? Math.min(active, options.length - 1) : -1;
+  const firstKey = options[0] && optionKey(options[0]);
+  const current = options.findIndex((option) => optionKey(option) === (activeKey === undefined ? firstKey : activeKey));
   const listId = `${base}-list`;
   const optionId = (index: number) => `${base}-opt-${index}`;
   const expanded = open && options.length > 0;
   const selected = options[current];
   const list = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!open) return;
+    if (activeKey === undefined && firstKey) setActiveKey(firstKey);
+    else if (activeKey != null && current < 0) {
+      setActiveKey(null);
+      inputRef.current?.focus({ preventScroll: true });
+    }
+  }, [activeKey, current, firstKey, inputRef, open]);
   // The drawer opens level with the field, wherever the rail's brand left it (ui-iter-27).
   const tab = useRef<HTMLLabelElement>(null);
   useLayoutEffect(() => {
@@ -87,7 +98,7 @@ export function Recall({ records, now, inputRef, onCopy, onShow, onNavigate }: P
   const close = (restore: boolean) => {
     setOpen(false);
     setQuery('');
-    setActive(0);
+    setActiveKey(undefined);
     if (!restore) return;
     const back = opener.current;
     opener.current = null;
@@ -124,7 +135,9 @@ export function Recall({ records, now, inputRef, onCopy, onShow, onNavigate }: P
         setOpen(true);
       } else if (options.length) {
         const step = event.key === 'ArrowDown' ? 1 : -1;
-        setActive((current + step + options.length) % options.length);
+        const next = current < 0 ? (step === 1 ? 0 : options.length - 1)
+          : (current + step + options.length) % options.length;
+        setActiveKey(optionKey(options[next]));
       }
       return;
     }
@@ -142,7 +155,7 @@ export function Recall({ records, now, inputRef, onCopy, onShow, onNavigate }: P
       onClick: (event: { shiftKey: boolean }) => {
         if (option.kind === 'page' || event.shiftKey) choose(option, event.shiftKey);
         else {
-          setActive(index);
+          setActiveKey(optionKey(option));
           inputRef.current?.focus({ preventScroll: true });
         }
       },
@@ -210,7 +223,7 @@ export function Recall({ records, now, inputRef, onCopy, onShow, onNavigate }: P
           }}
           onChange={(event) => {
             setQuery(event.target.value);
-            setActive(0);
+            setActiveKey(undefined);
             if (!open) setOpenedAt(now());
             setOpen(true);
           }}

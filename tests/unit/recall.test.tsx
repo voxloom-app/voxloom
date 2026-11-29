@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { createRef } from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/app/App';
 import { Recall } from '../../src/app/shell/Recall';
 import { RECALL_LIMIT, recallMatches, recallSnippet, recallTerms } from '../../src/app/shell/recallSearch';
@@ -177,6 +177,46 @@ describe('Recall at the top of the rail (ui-iter-11, moved by ui-iter-27)', () =
     expect(quote.querySelector('mark')).toHaveTextContent('needle');
     await user.keyboard('{Enter}');
     expect(copied).toBe(text);
+  });
+
+  it('keeps Copy on the selected passage when a newer match arrives', async () => {
+    const user = userEvent.setup();
+    const first = { ...records[0], text: 'Synthetic match one' };
+    const selected = { ...records[1], text: 'Synthetic match two' };
+    const incoming = { ...first, createdAt: first.createdAt + 1, id: 'incoming', text: 'Synthetic match three' };
+    const onCopy = vi.fn();
+    const inputRef = createRef<HTMLInputElement>();
+    const ui = (matches: typeof records) => <Recall records={matches} now={() => NOW} inputRef={inputRef}
+      onCopy={onCopy} onShow={vi.fn()} onNavigate={vi.fn()} />;
+    const view = render(ui([first, selected]));
+    await user.type(field(), 'match');
+    await user.keyboard('{ArrowDown}');
+    await user.tab(); // The quote is also a tab stop.
+    await user.tab();
+    const copy = screen.getByRole('button', { name: /Copy passage/ });
+    expect(copy).toHaveFocus();
+    view.rerender(ui([incoming, first, selected]));
+    expect(copy).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(onCopy).toHaveBeenCalledExactlyOnceWith(selected.text);
+  });
+
+  it('clears a vanished selection and returns focus to the Recall field', async () => {
+    const user = userEvent.setup();
+    const inputRef = createRef<HTMLInputElement>();
+    const onCopy = vi.fn();
+    const ui = (matches: typeof records) => <Recall records={matches} now={() => NOW} inputRef={inputRef}
+      onCopy={onCopy} onShow={vi.fn()} onNavigate={vi.fn()} />;
+    const view = render(ui(records));
+    await user.click(field());
+    await user.tab();
+    await user.tab();
+    expect(screen.getByRole('button', { name: /Copy passage/ })).toHaveFocus();
+    view.rerender(ui(records.slice(1)));
+    expect(field()).toHaveFocus();
+    expect(field()).not.toHaveAttribute('aria-activedescendant');
+    await user.keyboard('{Enter}');
+    expect(onCopy).not.toHaveBeenCalled();
   });
 
   it('Shift+Enter shows the dictation in History and focuses its row', async () => {
