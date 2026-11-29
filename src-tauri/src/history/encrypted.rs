@@ -275,8 +275,10 @@ fn read_optional(path: &Path) -> Result<Option<Vec<u8>>, String> {
 fn supported_document(bytes: &[u8]) -> Result<(), String> {
     let v: serde_json::Value =
         serde_json::from_slice(bytes).map_err(|_| "History is not valid JSON; files preserved")?;
-    if !matches!(v.get("version").and_then(|v| v.as_f64()), Some(1.0 | 2.0))
-        || !v.get("records").is_some_and(|v| v.is_array())
+    if !matches!(
+        v.get("version").and_then(|v| v.as_f64()),
+        Some(1.0 | 2.0 | 3.0)
+    ) || !v.get("records").is_some_and(|v| v.is_array())
     {
         return Err("Unsupported history schema; files preserved".into());
     }

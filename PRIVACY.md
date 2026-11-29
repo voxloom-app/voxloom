@@ -84,6 +84,10 @@ it, Voxloom saves the original bytes in an encrypted backup, then encrypts the
 active file on the next successful save. Older Voxloom versions can't read
 encrypted history and should refuse it rather than overwrite it.
 
+History written by this version uses format version 3, which adds the
+Pasted result. Versions that read only formats 1 and 2 refuse it and leave the
+file untouched, so they show no history until you upgrade again.
+
 Existing `history.json.unreadable-*.bak` backups and any leftover
 `history.json.tmp` are encrypted during the upgrade; a leftover file is never
 restored as active history. The upgrade works one file at a time and resumes

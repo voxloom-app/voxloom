@@ -100,7 +100,7 @@ describe('BUS-42 history file version compatibility', () => {
     expect(result.ok).toBe(false);
   });
 
-  it('app boots with v1 history, shows it, and only then rewrites it as v2', async () => {
+  it('app boots with v1 history, shows it, and only then rewrites it as v3', async () => {
     const io = createMemoryHistoryIo(V1);
     boot(io);
     await waitFor(() => expect(api?.bootReady).toBe(true));
@@ -112,7 +112,7 @@ describe('BUS-42 history file version compatibility', () => {
     act(() => api!.dispatch({ record: newRow, type: 'append-record' }));
     await waitFor(() => expect(io.snapshot() ?? '').toContain('new-after-boot'));
     const disk = JSON.parse(io.snapshot()!) as { records: { id: string }[]; version: number };
-    expect(disk.version).toBe(2);
+    expect(disk.version).toBe(3);
     expect(disk.records.map((r) => r.id).sort()).toEqual(
       ['new-after-boot', ...V1_IDS].sort(),
     );
