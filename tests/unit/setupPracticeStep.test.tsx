@@ -40,8 +40,8 @@ function renderStep(patch: Partial<Parameters<typeof PracticeStep>[0]> = {}) {
     status: 'Ready when you are', busy: false, attempted: false, shortcut: SHORTCUT,
     onRetry: vi.fn(), onCheck: vi.fn(), ...patch,
   };
-  render(<PracticeStep {...props} />);
-  return props;
+  const { rerender } = render(<PracticeStep {...props} />);
+  return { ...props, update: (next: Partial<typeof props>) => rerender(<PracticeStep {...props} {...next} />) };
 }
 const beats = () => within(screen.getByRole('list')).getAllByRole('listitem');
 /** What a screen reader hears: the caps are aria-hidden, their spoken names are not. */
@@ -106,6 +106,15 @@ describe('PracticeStep', () => {
     expect(screen.getByText(/Check permissions, voice pack/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Check again' }));
     expect(props.onCheck).toHaveBeenCalledOnce();
+  });
+  it('moves focus to the practice note when the focused readiness button goes away', async () => {
+    const { update } = renderStep({ ready: false });
+    const check = screen.getByRole('button', { name: 'Check again' });
+    await userEvent.click(check);
+    expect(check).toHaveFocus();
+    update({ ready: true });
+    expect(check).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Practice dictation field' })).toHaveFocus();
   });
   it('celebrates both ways once both are tied off', () => {
     renderStep({ mode: 'tap', holdDone: true, tapDone: true, look: 'done' });

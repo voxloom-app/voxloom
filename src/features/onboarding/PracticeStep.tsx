@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useState, type ReactNode, type RefObject } from 'react';
 import { HudSignal } from '../../components/HudSignal';
 import { KeyCombo } from '../../components/KeyCombo';
 import type { DeliveryOutcome } from '../../services/delivery/types';
@@ -38,6 +38,12 @@ interface PracticeStepProps {
 /** Step 3: three beats beside one note. The beats follow the real capture, not a script. */
 export function PracticeStep({ heading, field, mode, holdDone, tapDone, ready, look, status, busy, attempted, shortcut, onRetry, onCheck }: PracticeStepProps) {
   const [armed, setArmed] = useState(false);
+  const checkButton = useCallback((button: HTMLButtonElement | null) => {
+    if (!button) return;
+    return () => {
+      if (document.activeElement === button) field.current?.focus();
+    };
+  }, [field]);
   const both = holdDone && tapDone;
   const keys = <KeyCombo combo={shortcut} />;
   const beats: ReactNode[] = mode === 'tap'
@@ -74,7 +80,7 @@ export function PracticeStep({ heading, field, mode, holdDone, tapDone, ready, l
         {!ready && <p className="form-error">Check permissions, voice pack and registered shortcut before retrying.</p>}
         <div className="guided-practice-actions">
           {(busy || attempted) && <button className="btn" onClick={onRetry} type="button">{busy ? 'Cancel dictation' : 'Try again'}</button>}
-          {!ready && <button className="btn" onClick={onCheck} type="button">Check again</button>}
+          {!ready && <button className="btn" onClick={onCheck} ref={checkButton} type="button">Check again</button>}
           <p className="guided-mini">Esc cancels without inserting.</p>
         </div>
       </div>
