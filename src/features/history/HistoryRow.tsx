@@ -16,15 +16,13 @@ type Props = {
   isNative: boolean;
   currentTime: number;
   canStart: boolean;
-  clipNumber?: number;
-  onClip?: (id: string) => void;
   onCopy: (text: string) => void;
   onRetry: (record: DictationRecord) => void;
   onDelete: (id: string) => void;
 };
 
 /** A ledger entry. Inspect the recording by its time; recovery stays outside the slip. */
-export function HistoryRow({ record, isNative, currentTime, canStart, clipNumber, onClip, onCopy, onRetry, onDelete }: Props) {
+export function HistoryRow({ record, isNative, currentTime, canStart, onCopy, onRetry, onDelete }: Props) {
   const textId = `history-text-${record.id}`;
   const retryable = !isNative && canRetry(record, currentTime);
   const failedNote = isNative
@@ -45,7 +43,7 @@ export function HistoryRow({ record, isNative, currentTime, canStart, clipNumber
   const hasText = Boolean(record.text.trim());
   const cleanup = cleanupLabel(record.cleanup);
   return (
-    <article id={`history-record-${record.id}`} className="recent-row history-row" data-clipped={clipNumber ? true : undefined} data-record={record.id} data-status={record.status} tabIndex={0}>
+    <article id={`history-record-${record.id}`} className="recent-row history-row" data-record={record.id} data-status={record.status} tabIndex={0}>
       <button
         aria-controls={slipId} aria-expanded={open} aria-label={`Recording details, ${time}, ${statusLabels[record.status]}`}
         className="ledger-stamp" onClick={() => setOpen(!open)} title={`Recording details · ${statusLabels[record.status]}`} type="button"
@@ -78,16 +76,6 @@ export function HistoryRow({ record, isNative, currentTime, canStart, clipNumber
         )}
         <IconButton icon="trash" aria-describedby={hasText || retryable ? undefined : textId} label="Delete transcript" onClick={() => onDelete(record.id)} tone="danger" />
       </div>
-      {onClip && (
-        <button
-          aria-label={`Clip passage from ${time}`} aria-pressed={Boolean(clipNumber)}
-          className="clip-tab" onClick={() => onClip(record.id)}
-          title={clipNumber ? 'Remove from clipping sheet' : 'Add to clipping sheet'} type="button"
-        >
-          <Icon name="clip" size={16} />
-          <span aria-hidden="true">{clipNumber ? String(clipNumber).padStart(2, '0') : '+'}</span>
-        </button>
-      )}
     </article>
   );
 }

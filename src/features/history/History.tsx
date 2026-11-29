@@ -7,7 +7,6 @@ import { SegmentedControl } from '../../components/SegmentedControl';
 import { canRetry } from '../../domain/records';
 import type { DictationRecord, HistoryStatus, Settings } from '../../domain/types';
 import { isTauriEnv } from '../../services/capture/captureService';
-import { canClip, ClippingSheet } from './ClippingSheet';
 import { SettingsStopLink } from '../settings/SettingsStopLink';
 import { hourRuns } from './hourRuns';
 import { HistoryRow } from './HistoryRow';
@@ -61,25 +60,9 @@ export function History({ onToast }: HistoryProps) {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<Filter>('all');
   const sorted = [...state.records].sort((a, b) => b.createdAt - a.createdAt);
-  // Keep only IDs here. Filtering does not discard a clip; deleting a record does.
-  const [clipIds, setClipIds] = useState<Set<string>>(() => new Set());
-  const passages = sorted.filter((record) => clipIds.has(record.id) && canClip(record)).reverse();
-  // Forget withdrawn passages even if a later store reload reuses their IDs.
-  if (passages.length < clipIds.size) setClipIds(new Set(passages.map(({ id }) => id)));
-  const numbers = new Map(passages.map((record, i) => [record.id, i + 1]));
-  function toggleClip(id: string) {
-    setClipIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      return next;
-    });
-  }
   const found = sorted.filter((record) => record.text.toLowerCase().includes(query.toLowerCase()));
   const records = found.filter((record) => status === 'all' || record.status === status);
   const groups = groupByDay(records, currentTime);
-
-  // The clipping sheet only earns a place once something can be clipped.
-  const clippable = passages.length > 0 || state.records.some(canClip);
 
   useEffect(() => {
     const timer = window.setInterval(() => setCurrentTime(now()), 1_000);
@@ -120,11 +103,10 @@ export function History({ onToast }: HistoryProps) {
         <SearchField label="Search history" onChange={setQuery} placeholder="Search transcripts" value={query} />
       </header>
       <div className="page-body">
-        <div className="history-tools" data-clipping={passages.length > 0 || undefined}>
+        <div className="history-tools">
           <div className="history-filter">
             <SegmentedControl label="History status" onChange={setStatus} options={filterOptions(found)} size="sm" value={status} />
           </div>
-          {clippable && <ClippingSheet onCopy={(text) => clipboard.copy(text)} passages={passages} />}
         </div>
         <div className="history-timeline">
           {groups.map((group) => (
@@ -138,11 +120,9 @@ export function History({ onToast }: HistoryProps) {
                     {run.records.map((record) => (
                       <HistoryRow
                         canStart={canStartDictation(state.dictation)}
-                        clipNumber={numbers.get(record.id)}
                         currentTime={currentTime}
                         isNative={isNative}
                         key={record.id}
-                        onClip={canClip(record) ? toggleClip : undefined}
                         onCopy={(text) => { void copy(text); }}
                         onDelete={(id) => history.delete(id)}
                         onRetry={retry}

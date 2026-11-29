@@ -54,11 +54,10 @@ describe('History masthead', () => {
     expect(screen.queryByRole('button', { name: /^Show (failed|unverified)$/ })).toBeNull();
   });
 
-  it('leaves the empty state to the timeline, without hour marks or a clipping sheet', () => {
+  it('leaves the empty state to the timeline, without hour marks', () => {
     renderWithApp(<History onToast={vi.fn()} />, () => NOW);
     for (const button of screen.getAllByRole('button', { name: 'Delete transcript' })) fireEvent.click(button);
     expect(document.querySelector('.history-hour')).toBeNull();
-    expect(screen.queryByRole('button', { name: /^Open clipping sheet/ })).toBeNull();
     expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(0);
     expect(screen.getByText('No dictations yet')).toBeInTheDocument();
   });

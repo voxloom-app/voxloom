@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -89,30 +89,33 @@ describe('History says it once (ui-iter-23)', () => {
     expect(rows).not.toMatch(/\[data-status="unverified"\][^{]*\{[^}]*background: var\(--panel\)/);
   });
 
-  it('offers the clipping sheet only once something can be clipped', () => {
-    const failed = unverifiedDay(NOON(), 3).map((record): DictationRecord => ({ ...record, status: 'failed' }));
-    renderDay([...failed, { ...failed[0], id: 'synthetic-blank', status: 'copied', text: '  ' }]);
-    expect(screen.getAllByRole('article')).toHaveLength(4);
-    expect(screen.queryByRole('button', { name: /^Open clipping sheet/ })).toBeNull();
+  it('has no clipping sheet or clip tabs, even beside copyable Inserted and Unverified rows', () => {
+    const base = { durationSeconds: 4, model: null, recoveryExpiresAt: null, style: 'formal' } as const;
+    const ago = (minutes: number) => NOON() - minutes * 60_000;
+    renderDay([
+      { ...base, createdAt: ago(40), id: 'synthetic-inserted', status: 'inserted', text: 'Water the fern on the north sill.' },
+      { ...base, createdAt: ago(30), id: 'synthetic-unverified', status: 'unverified', text: 'Bring the blue folder to the porch.' },
+      { ...base, createdAt: ago(20), id: 'synthetic-maybe', mayHaveInserted: { copied: true }, status: 'unverified', text: 'Label the spare keys by colour.' },
+      { ...base, createdAt: ago(10), id: 'synthetic-failed', status: 'failed', text: 'Sweep the back step.' },
+    ]);
+    const rows = screen.getAllByRole('article');
+    expect(rows.map((row) => row.dataset.status)).toEqual(['failed', 'unverified', 'unverified', 'inserted']);
+    expect(screen.queryByRole('button', { name: /clipping sheet/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Clip passage/ })).toBeNull();
-  });
-
-  it('lets a day of Unverified rows use the clipping sheet, one tab per row', () => {
-    renderUnverifiedDay();
-    expect(screen.getByRole('button', { name: 'Open clipping sheet, 0 passages' })).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /^Clip passage from / })).toHaveLength(38);
-  });
-
-  it('puts the clipping sheet in the search row, which sticks once it holds a passage', () => {
-    renderWithApp(<History onToast={vi.fn()} />, NOON);
-    const tools = document.querySelector<HTMLElement>('.history-tools')!;
-    const sheet = within(tools).getByRole('button', { name: 'Open clipping sheet, 0 passages' });
-    expect(tools).not.toHaveAttribute('data-clipping');
-    act(() => within(screen.getAllByRole('article')[0]).getByRole('button', { name: /^Clip passage/ }).click());
-    expect(sheet).toHaveAccessibleName('Open clipping sheet, 1 passage');
-    expect(sheet).toHaveAttribute('data-filled', 'true');
-    expect(tools).toHaveAttribute('data-clipping', 'true');
-    expect(css('history-clips.css')).toMatch(/\.history-tools\[data-clipping\] \{[^}]*position: sticky; top: 0;/);
+    expect(document.querySelector('.clip-tab, [data-clipped], [data-clipping]')).toBeNull();
+    // Each row keeps its own Copy and Delete, and its own caution.
+    for (const row of rows) {
+      expect(within(row).getByRole('button', { name: 'Copy transcript' })).toBeInTheDocument();
+      expect(within(row).getByRole('button', { name: 'Delete transcript' })).toBeInTheDocument();
+    }
+    const [, maybe, unverified] = rows;
+    expect(within(unverified).getByText(NOT_VERIFIED)).toHaveClass('sr-only');
+    expect(within(maybe).getByText(/^May have been inserted \(also copied\)/)).toBeInTheDocument();
+    expect(within(maybe).getByText('Also copied')).toBeInTheDocument();
+    // Rows end at their actions, with no styles left for a clip column, tab or sheet.
+    expect(css('history.css')).toMatch(/\.history-row\.recent-row \{[^}]*grid-template-areas: "time body actions";/);
+    const styles = readdirSync(join(__dirname, '../../src/styles')).filter((name) => name.endsWith('.css')).map(css).join('\n');
+    expect(styles).not.toMatch(/\.clip-(tab|ticket|proof|mark)|data-clipp(ed|ing)/);
   });
 
   it('reads Unverified as unknown rather than a warning in every list', () => {

@@ -29,7 +29,4 @@
 
 @media (max-width: 780px) {
   .history-stage > .search { flex-basis: 100%; }
-  /* The clipping chip keeps its clip and count; its name stays in the label. */
-  .history-tools .clip-ticket { gap: var(--s-2); padding-left: var(--s-4); }
-  .history-tools .clip-ticket__title { clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
 }

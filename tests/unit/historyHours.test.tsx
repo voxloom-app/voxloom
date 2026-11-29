@@ -73,7 +73,5 @@ describe('History hour marks', () => {
     expect(css).toMatch(/\.history-hour > span \{[^}]*width: calc\(var\(--stamp-w\) - var\(--s-6\)\);/);
     // Rows leave room under the mark when Recall or a jump brings them into view.
     expect(css).toMatch(/\.history-row\.recent-row \{[^}]*scroll-margin-block: 3\.5rem 1rem;/);
-    // With a clipped passage the tools row sticks too; the mark rides below it.
-    expect(css).toContain('.history .page-body:has(> .history-tools[data-clipping]) .history-hour { top:');
   });
 });

@@ -84,7 +84,6 @@
   font: 650 var(--fs-micro)/1 var(--mono); justify-self: start; letter-spacing: .04em;
   padding: 5px 8px; text-align: center; width: calc(var(--stamp-w) - var(--s-6));
 }
-.history .page-body:has(> .history-tools[data-clipping]) .history-hour { top: calc(36px + var(--s-4) * 2); }
 
 /* The slip opens on the same baseline grid, outside the word measure. */
 .history-row.recent-row > .recording-slip { border-block: 1px dashed var(--ctl-line); grid-column: 2 / -1; margin: var(--s-6) 0 var(--s-2); padding: var(--s-6) 0; }
@@ -99,4 +98,8 @@
 @media (max-width: 780px) {
   .history-day { --row-gap-x: 12px; }
   .recording-slip__fields { gap: var(--s-4) var(--s-8); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* In the smallest windows keep words beside the time; tools wrap below them. */
+@media (max-width: 620px) {
+  .history-row.recent-row { grid-template-areas: "time body" ". actions"; grid-template-columns: var(--stamp-w) minmax(0, 1fr); row-gap: 4px; }
 }
