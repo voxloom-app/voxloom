@@ -1,4 +1,40 @@
 import { expect, test } from '@playwright/test';
+import { STT_MODEL_CATALOG } from '../../src/services/stt/types';
+
+for (const width of [641, 760]) {
+  test(`Speech model name and Downloading badge do not overlap at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 720 });
+    const model = { ...STT_MODEL_CATALOG.find(({ id }) => id === 'whisper-tiny.en')!, status: 'downloading' };
+    // A synthetic download already in progress; no network or native commands are issued.
+    await page.addInitScript((item) => {
+      Object.assign(window, {
+        isTauri: true,
+        __TAURI_INTERNALS__: {
+          invoke: async (cmd: string) => cmd === 'stt_list_models' ? [item] : null,
+          metadata: { currentWebview: { label: 'main', windowLabel: 'main' }, currentWindow: { label: 'main' } },
+          transformCallback: () => 1,
+          unregisterCallback: () => {},
+        },
+        __TAURI_EVENT_PLUGIN_INTERNALS__: { unregisterListener: () => {} },
+      });
+    }, model);
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Set up later' }).click();
+    await page.getByRole('button', { exact: true, name: 'Settings' }).click();
+    await page.getByRole('tab', { name: /^Speech:/ }).click();
+    const card = page.getByRole('listitem').filter({ has: page.getByRole('radio', { name: /Whisper Tiny/ }) });
+    await expect(card.getByText('Downloading', { exact: true })).toBeVisible();
+    const overlaps = await card.evaluate((el) => {
+      const badge = el.querySelector('.badge')!.getBoundingClientRect();
+      // Measure the actual text, not a grid cell that can be narrower than its contents.
+      const range = document.createRange();
+      range.selectNodeContents(el.querySelector('.stt-model-select > span')!);
+      return [...range.getClientRects()].some((rect) => rect.left < badge.right && rect.right > badge.left
+        && rect.top < badge.bottom && rect.bottom > badge.top);
+    });
+    expect(overlaps).toBe(false);
+  });
+}
 
 for (const [width, height] of [[640, 620], [1470, 900]]) {
   test(`Settings leaves room for its controls beside the rail at ${width}px`, async ({ page }) => {

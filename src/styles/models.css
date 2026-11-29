@@ -33,7 +33,9 @@
 .stt-model-row > p { grid-column: 1 / -1; margin: 0; }
 .stt-model-error { font-size: var(--fs-secondary); }
 
-@media (max-width: 640px) {
+.settings-panel[data-pane="speech"] { container: speech-models / inline-size; }
+
+@container speech-models (max-width: 640px) {
   .stt-model-row { grid-template-columns: minmax(0, 1fr) auto; }
   .stt-model-actions { grid-column: 1 / -1; justify-content: flex-start; }
 }
