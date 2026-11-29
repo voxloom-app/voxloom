@@ -158,7 +158,9 @@ for (const width of [640, 1120, 1600]) {
         bottom: rect.bottom, clientHeight: element.clientHeight, scrollHeight: element.scrollHeight,
         rows: [...element.children].map((child) => {
           const { height, x, y } = child.getBoundingClientRect();
-          return { height, word: child.querySelector('strong')?.textContent, x, y };
+          const forms = child.querySelector('.term-row__replaces');
+          const multiline = forms && forms.getBoundingClientRect().height > parseFloat(getComputedStyle(forms).lineHeight) + 1;
+          return { height, multiline, word: child.querySelector('strong')?.textContent, x, y };
         }),
       };
     });
@@ -169,8 +171,9 @@ for (const width of [640, 1120, 1600]) {
     expect(geometry.rows.map(({ word }) => word)).toEqual(expected);
     for (const [index, row] of geometry.rows.entries()) {
       expect(row.x).toBeCloseTo(geometry.rows[0].x, 1);
-      expect(row.height).toBe(44);
-      if (index) expect(row.y - geometry.rows[index - 1].y).toBe(44);
+      if (row.multiline) expect(row.height).toBeGreaterThanOrEqual(44);
+      else expect(row.height).toBe(44);
+      if (index) expect(row.y - geometry.rows[index - 1].y).toBeCloseTo(geometry.rows[index - 1].height, 1);
     }
     await expect(list).toHaveCSS('border-top-width', '1px');
     await expect(list.getByRole('listitem').first()).toHaveCSS('border-top-width', '0px');
@@ -337,6 +340,23 @@ for (const [width, colorScheme] of [[640, 'light'], [1120, 'dark']] as const) {
     await expect(page.getByText('1 of 4 words')).toBeVisible();
     const list = page.getByRole('list', { name: 'Dictionary words, alphabetical' });
     await expect(list.getByRole('listitem')).toHaveText(['TTanStack Queryreplaces tan stack query, tanstack query, tan-stack query']);
+    if (width === 1120) {
+      const forms = list.locator('.term-row__replaces');
+      await expect(forms).toBeInViewport({ ratio: 1 });
+      expect(await forms.evaluate((column) => {
+        const text = column.querySelector('[dir="auto"]')!.firstChild!;
+        const match = 'tan-stack query';
+        const start = text.textContent!.lastIndexOf(match);
+        const range = document.createRange();
+        range.setStart(text, start);
+        range.setEnd(text, start + match.length);
+        const box = column.getBoundingClientRect();
+        const lines = [...range.getClientRects()];
+        return lines.length > 0 && lines.every((line) => line.width > 0 &&
+          line.left >= box.left - 1 && line.right <= box.right + 1 &&
+          line.top >= box.top - 1 && line.bottom <= box.bottom + 1);
+      })).toBe(true);
+    }
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: 'Edit TanStack Query', exact: true })).toBeFocused();
     if (width === 640) {

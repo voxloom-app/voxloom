@@ -43,14 +43,15 @@
   min-width: 0;
   padding: var(--s-3) 0 var(--s-3) var(--s-1);
 }
-/* What the row replaces gives way to the word: it shortens, then disappears. */
+/* Leave room for forms even when the saved word is long. */
+.term-row__word:has(.term-row__replaces) {
+  grid-template-columns: 1.7em minmax(0, max-content) minmax(min(30%, 8rem), 1fr);
+}
 .term-row__replaces {
   color: var(--mut);
   font: var(--fs-micro)/1.5 var(--mono);
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .term-row__verb { font-family: var(--font); font-style: italic; }
 .term-row__initial {
