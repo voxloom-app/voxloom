@@ -8,7 +8,7 @@ const ERROR_MS = 4_000;
  * store errors) for 4 s. One timer at a time: a newer toast clears the older
  * timer, so an old timeout can never hide it early.
  */
-export function useToastMessages(errors: (string | null | undefined)[], settingsPageShown: boolean) {
+export function useToastMessages(errors: (string | null | undefined)[], settingsPageShown = false) {
   const [toast, setToast] = useState('');
   const [errorTone, setErrorTone] = useState(false);
   const timer = useRef<number | undefined>(undefined);
