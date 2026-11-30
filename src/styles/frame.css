@@ -110,7 +110,7 @@
   padding: 0;
 }
 @media (max-width: 959px) {
-  .main .dictionary > .dictionary-book { grid-template: minmax(200px, 1fr) minmax(0, max-content) / minmax(0, 1fr); }
+  .main .dictionary > .dictionary-book { grid-template: minmax(260px, 1fr) minmax(0, max-content) / minmax(0, 1fr); }
 }
 
 /* Boot placeholder: the title on the frame, the loading line on the open page. */

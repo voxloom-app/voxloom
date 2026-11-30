@@ -1,9 +1,9 @@
 // Pasted (PR #204) is a clean ⌘V paste that restored the clipboard. Inserted (typed and read
 // back) no longer happens in practice, so since 2026-11-29 Pasted ties Inserted's solid green
-// knot everywhere knots appear: History rows, Home's Earlier rows, key and weft, and Recall.
+// knot everywhere knots appear: History rows, Home's Earlier rows and weft, and Recall.
 // Only the knot is shared. The words still say Pasted (badge, Recording details, screen-reader
-// names, Home's key), never Inserted. It is success everywhere: never a loose thread, never a
-// caution. Rows saved before Pasted existed stay Unverified.
+// names), never Inserted. It is success everywhere: never a loose thread, never a caution.
+// Rows saved before Pasted existed stay Unverified.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ReactNode } from 'react';
@@ -107,7 +107,7 @@ describe('Pasted’s knot is Inserted’s', () => {
     expectInsertedKnot(knot('pasted'), knot('inserted')[0]);
   });
 
-  it('ties Home’s Pasted weft, Earlier rows and key as it ties Inserted', () => {
+  it('ties Home’s Pasted weft and Earlier rows as it ties Inserted', () => {
     withKnotStyles();
     withRecords(<Home dogfood={dogfood()} onToast={vi.fn()} />,
       [record('pasted', 2), record('inserted', 5), record('pasted', 8), record('copied', 11)]);
@@ -116,9 +116,8 @@ describe('Pasted’s knot is Inserted’s', () => {
     expectInsertedKnot([
       document.querySelector('.pick__weft > .knot')!,
       ...list.querySelectorAll('.recent-row[data-status="pasted"] > .knot'),
-      ...list.querySelectorAll('.earlier__key .knot[data-status="pasted"]'),
     ], inserted);
-    expect(tie(list.querySelector('.earlier__key .knot[data-status="inserted"]'))).toEqual(tie(inserted));
+    expect(list.querySelector('.earlier__key')).toBeNull();
   });
 
   it('ties Recall’s Pasted entries as it ties the Inserted one', async () => {
@@ -221,7 +220,7 @@ describe('Pasted is success', () => {
     expect(within(legacy).getByText('Input not verified. Inspect before copying or retrying.')).toBeInTheDocument();
   });
 
-  it('names Home’s Pasted weft, Earlier rows and key Pasted, and the reader adds no caution', async () => {
+  it('names Home’s Pasted weft and Earlier rows Pasted, and the reader adds no caution', async () => {
     const user = userEvent.setup();
     withRecords(<Home dogfood={dogfood()} onToast={vi.fn()} />,
       [record('pasted', 2), record('pasted', 5), record('inserted', 8), record('unverified', 11)]);
@@ -233,10 +232,7 @@ describe('Pasted is success', () => {
     expect(pasted.querySelector(':scope > .knot')).toHaveAttribute('data-status', 'pasted');
     expect(within(pasted).getByText('Pasted')).toHaveClass('sr-only');
     expect(pasted).not.toHaveTextContent(/Inserted/);
-    // The key still counts Pasted and Inserted in their own words, though their knots match.
-    const key = list.querySelector('.earlier__key')!;
-    expect(key.querySelector('[data-status="pasted"]')).toHaveTextContent(/^1 pasted$/);
-    expect(key).toHaveTextContent('1 unverified · Couldn’t confirm it was typed.1 pasted1 inserted');
+    expect(list.querySelector('.earlier__key')).toBeNull();
     await user.click(within(pick).getByRole('button', { name: 'Read in full' }));
     const reader = within(screen.getByRole('dialog', { name: 'Recent dictations' }));
     expect(reader.getByText('Pasted')).toHaveClass('badge--pasted');

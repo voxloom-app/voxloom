@@ -134,7 +134,7 @@ describe('one knot per outcome, everywhere a dictation shows its status', () => 
     }
   });
 
-  it('ties Home’s Earlier rows, its key and the weft with the same knots', () => {
+  it('ties Home’s Earlier rows and the weft with the same knots', () => {
     withApi(<Home dogfood={dogfood()} onToast={vi.fn()} />, [record('inserted', 2), record('unverified', 5), record('copied', 8), record('pasted', 10), record('inserted', 11)]);
     const list = screen.getByRole('region', { name: 'Earlier dictations' });
     const rows = [...list.querySelectorAll<HTMLElement>('.recent-row')];
@@ -144,10 +144,7 @@ describe('one knot per outcome, everywhere a dictation shows its status', () => 
       // Screen readers still hear each row's status in words.
       expect(within(row).getByText(statusLabels[row.dataset.status as HistoryStatus])).toHaveClass('sr-only');
     }
-    const key = list.querySelector('.earlier__key')!;
-    expect(key).toHaveTextContent('1 unverified · Couldn’t confirm it was typed.1 copied1 pasted1 inserted');
-    expect([...key.querySelectorAll('.knot')].map((knot) => knot.getAttribute('data-status'))).toEqual(['unverified', 'copied', 'pasted', 'inserted']);
-    key.querySelectorAll('.knot').forEach((knot) => expectKnot(knot, knot.getAttribute('data-status')!));
+    expect(list.querySelector('.earlier__key')).toBeNull();
     expectKnot(document.querySelector('.pick__weft > .knot'), 'inserted');
   });
 
@@ -230,7 +227,7 @@ describe('the knots’ styles', () => {
       for (const [list] of source.matchAll(/[^{}]+(?=\{)/g)) {
         for (const selector of list.split(',').map((text) => text.trim())) {
           if (!selector.includes('[data-status')) continue;
-          expect(selector, name).not.toMatch(/knot|::before|earlier__key|pick__weft/);
+          expect(selector, name).not.toMatch(/knot|::before|pick__weft/);
         }
       }
       expect(source, name).not.toContain('--pick-tone');

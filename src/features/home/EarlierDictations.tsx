@@ -4,7 +4,6 @@ import { EmptyState } from '../../components/EmptyState';
 import { IconButton } from '../../components/IconButton';
 import type { DictationRecord } from '../../domain/types';
 import { formatTime } from '../history/HistoryRow';
-import { knotKey } from './pickWords';
 
 type Props = {
   /** Up to five dictations before the last pick, newest first. */
@@ -18,13 +17,12 @@ type Props = {
 /**
  * The dictations woven before the last pick, hanging under the stage's weft on the open
  * page (ui-iter-29): no card, no per-row pill. Each knot (knots.css) says how the words
- * ended (solid green typed or pasted, cored ring copied, hollow bead unconfirmed);
- * the key beneath says it once, with the count, and every row still names its status, in
- * the badge's words, for screen readers. Failed runs never reach this list (pickWords.ts).
+ * ended (solid green typed or pasted, cored ring copied, hollow bead unconfirmed), and
+ * every row still names its status, in the badge's words, for screen readers. Failed
+ * runs never reach this list (pickWords.ts).
  */
 export function EarlierDictations({ earlier, hasWords, onCopy, onRead }: Props) {
   const { dispatch } = useApp();
-  const key = knotKey(earlier);
   return (
     <section aria-labelledby="recent-title" className="earlier">
       <div className="earlier__head">
@@ -52,17 +50,6 @@ export function EarlierDictations({ earlier, hasWords, onCopy, onRead }: Props) 
           <EmptyState compact icon="clock" title={hasWords ? 'Nothing earlier yet.' : 'No dictations yet.'} />
         )}
       </div>
-      {key.length > 0 && (
-        <p className="earlier__key">
-          {key.map(({ count, status }) => (
-            <span data-status={status} key={status}>
-              <i aria-hidden="true" className="knot" data-status={status} />
-              {`${count} ${statusLabels[status].toLowerCase()}`}
-              {status === 'unverified' && ` · Couldn’t confirm ${count === 1 ? 'it was' : 'they were'} typed.`}
-            </span>
-          ))}
-        </p>
-      )}
     </section>
   );
 }

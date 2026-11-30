@@ -3,10 +3,8 @@ import { join } from 'node:path';
 import { act, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { useApp } from '../../src/app/AppContext';
-import type { DictationRecord } from '../../src/domain/types';
 import { unverifiedDay } from '../../src/dev/ScenarioPanel';
 import { Home } from '../../src/features/home/Home';
-import { knotKey } from '../../src/features/home/pickWords';
 import type { UseDogfoodCaptureResult } from '../../src/services/stt/useDogfoodCapture';
 import { renderWithApp } from './testUtils';
 
@@ -31,12 +29,8 @@ function renderUnverifiedHome(count = 38) {
   });
 }
 
-const record = (status: DictationRecord['status'], id: string): DictationRecord => ({
-  createdAt: NOON(), durationSeconds: 3, id, model: null, recoveryExpiresAt: null, status, style: 'formal', text: 'Synthetic.',
-});
-
 describe('Home opens into one page (ui-iter-29)', () => {
-  it('names an all-Unverified list once, in the key, with no pill on any row', () => {
+  it('names each Unverified earlier row for screen readers, with no pill on any row', () => {
     renderUnverifiedHome();
     const list = screen.getByRole('region', { name: 'Earlier dictations' });
     const rows = list.querySelectorAll('.recent-row');
@@ -47,34 +41,13 @@ describe('Home opens into one page (ui-iter-29)', () => {
       // Screen readers still hear each row's status.
       expect(within(row as HTMLElement).getByText('Unverified')).toHaveClass('sr-only');
     }
-    const keys = list.querySelectorAll('.earlier__key');
-    expect(keys).toHaveLength(1);
-    expect(keys[0]).toHaveTextContent('5 unverified · Couldn’t confirm they were typed.');
-    // The knot in the key is decoration; the words carry the meaning.
-    expect(keys[0].querySelector('i')).toHaveAttribute('aria-hidden', 'true');
+    expect(list.querySelector('.earlier__key')).toBeNull();
   });
 
-  it('uses the singular when only one earlier dictation is unverified', () => {
-    renderUnverifiedHome(2);
-    expect(document.querySelectorAll('.home .recent-row')).toHaveLength(1);
-    expect(document.querySelector('.earlier__key')).toHaveTextContent('1 unverified · Couldn’t confirm it was typed.');
-  });
-
-  it('shows no key when nothing hangs under the stage', () => {
+  it('shows the empty earlier state when nothing hangs under the stage', () => {
     renderUnverifiedHome(1);
     expect(screen.getByText('Nothing earlier yet.')).toBeInTheDocument();
     expect(document.querySelector('.earlier__key')).toBeNull();
-  });
-
-  it('counts the key unverified first, then copied, then inserted, skipping absent outcomes', () => {
-    const records = [record('inserted', 'a'), record('copied', 'b'), record('unverified', 'c'), record('inserted', 'd')];
-    expect(knotKey(records)).toEqual([
-      { count: 1, status: 'unverified' },
-      { count: 1, status: 'copied' },
-      { count: 2, status: 'inserted' },
-    ]);
-    expect(knotKey([record('copied', 'e')])).toEqual([{ count: 1, status: 'copied' }]);
-    expect(knotKey([])).toEqual([]);
   });
 
   it('lays the earlier words and the colophon on the open page, not a sheet', () => {
@@ -90,12 +63,11 @@ describe('Home opens into one page (ui-iter-29)', () => {
     expect(home.querySelector('.stage .home-colophon, .stage .home-style')).toBeNull();
   });
 
-  it('gives the open page the frame’s linen in light, and the key the list’s own knot shapes', () => {
+  it('gives the open page the frame\u2019s linen in light, and the earlier rows the list\u2019s own knot shapes', () => {
     expect(css('daylight.css')).toMatch(/:is\(\.stage, \.sidebar, [^)]*, \.main \.home-page\) \{/);
     const page = css('home-page.css');
     const rows = css('home.css');
-    // The key and the rows tie the same 12px knots (knots.css), so one shape means one thing.
-    expect(page).toContain('.earlier__key .knot { --knot-size: 12px;');
+    expect(page).not.toContain('.earlier__key');
     expect(rows).toMatch(/\.home \.recent-list \{\n {2}--knot-size: 12px;/);
     expect(rows).toContain('.home .recent-row > .knot {');
     for (const source of [page, rows]) expect(source).not.toMatch(/dotted|\[data-status/);

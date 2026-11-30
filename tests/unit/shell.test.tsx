@@ -147,7 +147,7 @@ describe('App shell (UI PR 3)', () => {
 });
 
 describe('Home (UI PR 3)', () => {
-  it('shows a status badge on the last pick; earlier rows name theirs once, in the knot key', () => {
+  it('shows a status badge on the last pick; earlier rows name theirs for screen readers', () => {
     renderWithApp(<Home dogfood={dogfood()} onToast={vi.fn()} />);
     const rows = document.querySelectorAll('.home .recent-row');
     expect(rows).toHaveLength(4);
@@ -157,7 +157,7 @@ describe('Home (UI PR 3)', () => {
       expect(row.querySelector('.badge')).toBeNull();
       expect(row.querySelector('.sr-only')?.textContent).toMatch(/^(Inserted|Pasted|Copied|Unverified)$/);
     });
-    expect(document.querySelector('.earlier__key')).toHaveTextContent('2 copied1 pasted1 inserted');
+    expect(document.querySelector('.earlier__key')).toBeNull();
   });
 
   it('keeps the writing style caption ahead of its control', () => {
