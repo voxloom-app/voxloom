@@ -53,9 +53,17 @@ export function MicrophoneRows() {
   return (
     <>
       <div className="frow" data-path-stop="microphone">
-        <span className="frow__label"><label htmlFor="settings-microphone">Microphone</label></span>
+        <span className="frow__label">
+          <label htmlFor="settings-microphone">Microphone</label>
+          {selectionUnavailable && (
+            <small className="frow__help" id="settings-microphone-help">
+              Reselect a microphone above or choose System default.
+            </small>
+          )}
+        </span>
         <span className="frow__control">
           <select
+            aria-describedby={selectionUnavailable ? 'settings-microphone-help' : undefined}
             disabled={!isNative || !captureReady || micSwitching}
             id="settings-microphone"
             onChange={(event) => { void handleDeviceChange(event.target.value); }}
