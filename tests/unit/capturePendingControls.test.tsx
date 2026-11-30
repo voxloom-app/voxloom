@@ -69,6 +69,24 @@ describe('cancellable startup controls', () => {
     expect(h.live.phase).toBe('recording');
   });
 
+  it('honors a new hold after release during validation while coalescing repeated Start', async () => {
+    const h = setup();
+    let first!: Promise<void>;
+    act(() => { first = h.live.start('gesture'); });
+    await waitFor(() => expect(h.status).toHaveBeenCalledOnce());
+    let second!: Promise<void>;
+    let repeated!: Promise<void>;
+    act(() => {
+      void h.live.stop();
+      second = h.live.start('gesture');
+      repeated = h.live.start('gesture');
+    });
+    await act(async () => { h.pending.resolve(available); await Promise.all([first, second, repeated]); });
+    expect(h.status).toHaveBeenCalledTimes(2);
+    expect(h.capture.startFullCaptureSession).toHaveBeenCalledOnce();
+    expect(h.live.phase).toBe('recording');
+  });
+
   it('allows cancel/restart while the predecessor validation is still pending', async () => {
     const h = setup();
     let old!: Promise<void>;

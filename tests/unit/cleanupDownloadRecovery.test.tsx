@@ -91,6 +91,46 @@ describe('authoritative cleanup download ownership', () => {
     expect(verified).not.toHaveBeenCalled();
   });
 
+  it('ignores delayed same-model progress from the failed prior transfer before the new owner has a native ID', async () => {
+    const b = backend();
+    const { result } = await renderer(b.store);
+    let first!: Promise<void>;
+    act(() => { first = result.current.download.start(M); });
+    act(() => { b.emit(active(M, 1, 1)); });
+    // Failure settles locally before its recovery status arrives. Native has
+    // finished revision 3, but an earlier revision-2 event is still queued.
+    let recovery!: (status: CleanupModelStatus) => void;
+    b.store.status.mockImplementationOnce(() => new Promise<CleanupModelStatus>((resolve) => { recovery = resolve; }));
+    await act(async () => { b.pending[0].reject(new CleanupDownloadError('failed', 'synthetic transfer failure')); await first; });
+    const verified = vi.fn();
+    let second!: Promise<void>;
+    act(() => { second = result.current.download.start(M, verified); });
+    act(() => { b.emit(active(M, 1, 2, 0.9)); });
+    act(() => { b.emit(active(M, 4, 5, 0.2)); });
+    const status = { ...cleanupStatus(), download: null, downloadRevision: 6 };
+    await act(async () => { b.pending[1].resolve(status); await second; recovery(idle(3)); });
+    expect(verified).toHaveBeenCalledExactlyOnceWith(status);
+    expect(result.current.download).toMatchObject({ downloading: false, modelId: M, note: null });
+    expect(result.current.model.view).toMatchObject({ kind: 'status', status: { downloadRevision: 6 } });
+  });
+
+  it.each([M, Q])('a genuinely newer peer transfer for %s still retires the local completion action', async (peerModel) => {
+    const b = backend();
+    const { result } = await renderer(b.store);
+    const verified = vi.fn();
+    let local!: Promise<void>;
+    act(() => { local = result.current.download.start(M, verified); });
+    act(() => { b.emit(active(M, 1, 2, 0.2)); });
+    act(() => { b.emit(active(peerModel, 4, 5, 0.7)); });
+    // A status built after both operations settle is newer than their events,
+    // but cannot restore the old owner's opt-in action.
+    await act(async () => { b.pending[0].resolve({ ...cleanupStatus(), download: null, downloadRevision: 6 }); await local; });
+    expect(verified).not.toHaveBeenCalled();
+    expect(result.current.download).toMatchObject({ downloading: true, modelId: peerModel, ratio: 0.7 });
+    act(() => { result.current.download.cancel(); });
+    await waitFor(() => expect(b.store.cancelDownload).toHaveBeenCalledWith(peerModel));
+  });
+
   it('the cache fences an old completion action before its newer deletion reaches the owner render', async () => {
     const b = backend();
     const view = await renderer(b.store);

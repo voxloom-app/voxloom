@@ -73,6 +73,9 @@ function adopt(progress: CleanupDownloadProgress | null | undefined, statusRevis
     return;
   }
   if (pending) {
+    // A local retry can precede its recovery status. Events from an operation
+    // already observed before Start must not acquire or retire the new owner.
+    if (progress.downloadId! <= pending.baseline) return;
     if (pending.nativeId === null && pending.modelId === progress.modelId) pending.nativeId = progress.downloadId ?? null;
     else if (pending.nativeId !== progress.downloadId) pending.retired = true;
   }

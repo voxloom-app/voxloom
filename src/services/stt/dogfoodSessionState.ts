@@ -12,6 +12,9 @@ import type { OwnFieldDeliveryGuard } from './dogfoodPath';
 export interface Cancellation {
   deliveryGuard?: OwnFieldDeliveryGuard;
   cancelled: boolean;
+  /** A released startup still owns its eventual stop and native terminal. */
+  stopRequested?: boolean;
+  captureEnd?: Promise<void>;
   modelId?: string;
   preparation?: PreparedSttSession;
   transcribing?: boolean;

@@ -75,7 +75,7 @@ export function useDogfoodProcessing({
     cancellation.transcribing = true;
     const current = () => session === live.session && !cancellation.cancelled;
     const platform = platformRef.current;
-    let settlement: Promise<void> | undefined;
+    let settlement = cancellation.settle?.();
     // Both STT success and failure must consult the native latch, whose
     // notification may still be queued. Share the barrier so it runs once.
     const settleCancellation = () => settlement ??= (async () => {
@@ -242,7 +242,11 @@ export function useDogfoodProcessing({
     if (captureState.kind === 'error') {
       if (!current) return;
       setPhase('error');
-      setMessage(captureState.message);
+      // Native terminals carry a generation and have no rejecting start
+      // continuation to announce them. Local command failures lack one and
+      // are already announced by the awaiting session's onError path.
+      if (captureState.generation !== undefined) announce(captureState.message);
+      else setMessage(captureState.message);
       return;
     }
     if (captureState.kind !== 'stopped') return;
