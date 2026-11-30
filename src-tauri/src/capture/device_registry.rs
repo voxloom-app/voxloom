@@ -110,30 +110,41 @@ fn prune_tombstones<T>(state: &mut RegistryState<T>) {
     }
 }
 
+/// `Ok(None)`: this process never enumerated the saved ID (a legacy
+/// process-local `input-N`, or a stable ID whose device is absent). A device
+/// seen this session and since unplugged stays an error.
 pub(super) fn resolve_registered<T: Clone>(
     state: &RegistryState<T>,
     id: &str,
-) -> Result<T, String> {
-    state
-        .entries
-        .iter()
-        .find(|entry| entry.descriptor.id == id)
-        .ok_or_else(|| {
-            String::from(
-                "capture-unavailable: unknown microphone id; reselect a microphone in Settings > \
-                 Microphone or choose System default",
-            )
-        })
-        .and_then(|entry| {
-            if entry.descriptor.available {
-                Ok(entry.identity.clone())
-            } else {
-                Err(format!(
-                    "capture-unavailable: microphone {} is disconnected",
-                    entry.descriptor.label,
-                ))
-            }
-        })
+) -> Result<Option<T>, String> {
+    let Some(entry) = state.entries.iter().find(|entry| entry.descriptor.id == id) else {
+        return Ok(None);
+    };
+    if entry.descriptor.available {
+        Ok(Some(entry.identity.clone()))
+    } else {
+        Err(format!(
+            "capture-unavailable: microphone {} is disconnected",
+            entry.descriptor.label,
+        ))
+    }
+}
+
+/// An unmatched saved selection quietly uses System default. The setting is
+/// kept, so the chosen microphone is used again once it is connected. The log
+/// never names the saved identifier.
+pub(super) fn registered_or_system_default<T, D>(
+    registered: Option<T>,
+    resolve: impl FnOnce(T) -> Result<D, String>,
+    system_default: impl FnOnce() -> Result<D, String>,
+) -> Result<D, String> {
+    match registered {
+        Some(identity) => resolve(identity),
+        None => {
+            eprintln!("[capture] saved microphone not found; using System default");
+            system_default()
+        }
+    }
 }
 
 #[cfg(test)]
@@ -267,9 +278,7 @@ mod tests {
         assert!(resolve_registered(&state, &id)
             .unwrap_err()
             .contains("disconnected"));
-        assert!(resolve_registered(&state, "input-404")
-            .unwrap_err()
-            .contains("unknown microphone id"));
+        assert_eq!(resolve_registered(&state, "input-404"), Ok(None));
     }
 
     #[test]

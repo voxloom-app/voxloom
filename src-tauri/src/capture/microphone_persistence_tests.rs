@@ -19,7 +19,7 @@ fn saved_selection_never_rebinds_to_remaining_device_after_restart() {
     )
     .unwrap();
     let saved = descriptors(&first)[0].id.clone();
-    assert_eq!(resolve_registered(&first, &saved), Ok(chosen.clone()));
+    assert_eq!(resolve_registered(&first, &saved), Ok(Some(chosen.clone())));
 
     let mut restarted = RegistryState::default();
     reconcile_devices(
@@ -29,13 +29,13 @@ fn saved_selection_never_rebinds_to_remaining_device_after_restart() {
     .unwrap();
     let resolved = resolve_registered(&restarted, &saved);
     assert!(
-        resolved.is_err() || resolved == Ok(chosen),
+        resolved == Ok(None) || resolved == Ok(Some(chosen)),
         "saved selection silently rebound: {resolved:?}"
     );
 }
 
 #[test]
-fn legacy_or_unknown_selection_has_a_clear_reselect_path_without_echoing_ids() {
+fn legacy_or_unknown_selection_falls_back_to_system_default() {
     let mut state = RegistryState::default();
     reconcile_devices(
         &mut state,
@@ -48,17 +48,39 @@ fn legacy_or_unknown_selection_has_a_clear_reselect_path_without_echoing_ids() {
         "Built-in Mic",
         "input-v1:unknown:private-uid",
     ] {
-        let error = resolve_registered(&state, saved).unwrap_err();
-        assert!(
-            error.contains("reselect a microphone in Settings"),
-            "{error}"
+        let registered = resolve_registered(&state, saved).unwrap();
+        assert_eq!(registered, None, "{saved}");
+        let opened = registered_or_system_default(
+            registered,
+            |_| panic!("an unmatched selection must not resolve a device"),
+            || Ok("system default"),
         );
-        assert!(error.contains("System default"), "{error}");
-        assert!(
-            !error.contains(saved),
-            "do not expose opaque saved identities: {error}"
-        );
+        assert_eq!(opened, Ok("system default"), "{saved}");
     }
+}
+
+#[test]
+fn a_matched_selection_never_falls_back() {
+    let chosen = identity("chosen");
+    let opened = registered_or_system_default(Some(chosen.clone()), Ok, || {
+        panic!("a matched selection must not use System default")
+    });
+    assert_eq!(opened, Ok(chosen));
+}
+
+#[test]
+fn a_microphone_unplugged_this_session_keeps_its_error() {
+    let chosen = identity("chosen");
+    let mut state = RegistryState::default();
+    reconcile_devices(&mut state, vec![(chosen, "Desk microphone".into())]).unwrap();
+    let saved = descriptors(&state)[0].id.clone();
+    reconcile_devices(&mut state, vec![]).unwrap();
+    let error = resolve_registered(&state, &saved).unwrap_err();
+    assert!(error.contains("is disconnected"), "{error}");
+    assert!(
+        !error.contains(&saved),
+        "do not expose opaque saved identities: {error}"
+    );
 }
 
 #[test]
@@ -82,7 +104,7 @@ fn saved_selection_survives_restart_reordering_and_label_change() {
         vec![(other, "Other".into()), (chosen.clone(), "Renamed".into())],
     )
     .unwrap();
-    assert_eq!(resolve_registered(&restarted, &saved), Ok(chosen));
+    assert_eq!(resolve_registered(&restarted, &saved), Ok(Some(chosen)));
     assert_eq!(descriptors(&restarted)[1].id, saved);
     assert_eq!(descriptors(&restarted)[1].label, "Renamed");
 }
@@ -109,5 +131,8 @@ fn pinned_cpal_device_id_display_preserves_host_and_opaque_uid() {
     .unwrap();
     let descriptor = &descriptors(&state)[0];
     assert_eq!(descriptor.id, format!("input-v1:{serialized}"));
-    assert_eq!(resolve_registered(&state, &descriptor.id), Ok(device_id));
+    assert_eq!(
+        resolve_registered(&state, &descriptor.id),
+        Ok(Some(device_id))
+    );
 }

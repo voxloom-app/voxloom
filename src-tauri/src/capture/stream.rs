@@ -31,7 +31,9 @@ pub const SYSTEM_DEFAULT_ID: &str = "system-default";
 #[path = "device_registry.rs"]
 mod device_registry;
 pub use device_registry::InputDeviceDescriptor;
-use device_registry::{descriptors, refresh_registry, resolve_registered, RegistryState};
+use device_registry::{
+    descriptors, refresh_registry, registered_or_system_default, resolve_registered, RegistryState,
+};
 
 /// Typed device selection.
 #[derive(Debug, Clone)]
@@ -63,7 +65,7 @@ impl DeviceRegistry {
         let identity = refresh_registry(&self.state, enumerate_input_devices, |state| {
             resolve_registered(state, id)
         })?;
-        resolve_identity(identity)
+        registered_or_system_default(identity, resolve_identity, default_input_device)
     }
 }
 
