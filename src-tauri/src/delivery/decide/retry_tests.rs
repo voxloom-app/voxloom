@@ -34,6 +34,12 @@ impl Fake {
 }
 
 impl RetryIo for Fake {
+    fn selection_before(&self) -> Option<&str> {
+        Some("")
+    }
+    fn selected_text(&mut self) -> Option<String> {
+        Some(String::new())
+    }
     fn reassert(&mut self) {
         self.reasserts += 1;
     }

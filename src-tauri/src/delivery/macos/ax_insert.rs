@@ -8,9 +8,8 @@ use crate::delivery::decide::retry::{
     reprobe_decision, retry_eligible, retry_once, RetryIo, UNREADABLE_BEFORE_RETRY,
 };
 use crate::delivery::decide::shared_target::refused;
-use crate::delivery::decide::{
-    after_ax, is_web_content_field, value_confirms_insert, AfterAx, InsertReport,
-};
+use crate::delivery::decide::verify::after_selected_ax;
+use crate::delivery::decide::{is_web_content_field, AfterAx, InsertReport};
 use crate::delivery::types::TargetSnapshotDto;
 
 /// Real AX side effects for the retry.
@@ -18,9 +17,16 @@ struct AxRetry<'a> {
     element: AXUIElementRef,
     validated: &'a TargetSnapshotDto,
     text: &'a str,
+    selection_before: Option<&'a str>,
 }
 
 impl RetryIo for AxRetry<'_> {
+    fn selection_before(&self) -> Option<&str> {
+        self.selection_before
+    }
+    fn selected_text(&mut self) -> Option<String> {
+        copy_string_attr(self.element, "AXSelectedText")
+    }
     fn reassert(&mut self) {
         web_ax::reassert(self.validated.app_pid);
     }
@@ -44,12 +50,14 @@ pub fn insert_selected(
 ) -> Result<InsertReport, String> {
     // Value reads may have blocked or a successor may have armed while queued.
     // Recheck the native retained generation immediately before the AX mutation.
+    let selection_before = copy_string_attr(element, "AXSelectedText");
     let ax = insert_selected_text_guarded_with(
         text,
         || focus_still_matches(validated),
         |a, t| set_ax_string(element, a, t),
     )?;
     let after = copy_string_attr(element, "AXValue");
+    let selection_after = copy_string_attr(element, "AXSelectedText");
     let role = validated.element_role.clone().unwrap_or_default();
     let has_dom_id = copy_string_attr(element, "AXDOMIdentifier").is_some();
     // Skip the parent walk when the DOM id already proves web content.
@@ -61,7 +69,15 @@ pub fn insert_selected(
     // Type only into web fields of hosts known to honor Unicode events.
     let may_type = is_web_content_field(&role, has_dom_id, &ancestors)
         && validated.app_pid.is_some_and(host::unicode_typing_ok);
-    let mut outcome = after_ax(may_type, ax.clone(), &before, after.as_deref(), text);
+    let mut outcome = after_selected_ax(
+        may_type,
+        ax.clone(),
+        &before,
+        after.as_deref(),
+        text,
+        selection_before.as_deref(),
+        selection_after.as_deref(),
+    );
     // Chromium/Electron may have dropped web AX while idle (the tree is then
     // partial, so may_type is false and we land here, not in TypeFallback).
     let web_host = validated
@@ -73,6 +89,7 @@ pub fn insert_selected(
             element,
             validated,
             text,
+            selection_before: selection_before.as_deref(),
         };
         let retried = retry_once(&ax, &before, text, &mut io);
         outcome = if matches!(retried.after, AfterAx::Failed(_)) && !may_type {
@@ -88,7 +105,7 @@ pub fn insert_selected(
         typing::type_text(
             text,
             || focus_still_matches(validated),
-            |so_far| wait_for_insert(element, &before, so_far),
+            |so_far| wait_for_insert(element, &before, so_far, selection_before.as_deref()),
         )
     })
 }
@@ -104,10 +121,7 @@ fn settle(
         AfterAx::Inserted => Ok(InsertReport::default()),
         AfterAx::Failed(err) if err == UNREADABLE_BEFORE_RETRY => Err(err),
         AfterAx::Failed(err) => Err(refused(&err)),
-        AfterAx::Unverified => unverified(
-            false,
-            "AX write changed the field but could not be verified".into(),
-        ),
+        AfterAx::Unverified => unverified(false, "AX write outcome could not be verified".into()),
         AfterAx::TypeFallback => match type_text() {
             (0, Err(err)) => Err(refused(&err)),
             (_, Err(err)) => unverified(true, format!("{err} (partially typed)")),
@@ -120,10 +134,27 @@ fn settle(
 }
 
 /// Poll read-back briefly: typed key events are processed asynchronously.
-fn wait_for_insert(element: AXUIElementRef, before: &str, text: &str) -> bool {
+fn wait_for_insert(
+    element: AXUIElementRef,
+    before: &str,
+    text: &str,
+    selection_before: Option<&str>,
+) -> bool {
     for _ in 0..30 {
         if let Some(after) = copy_string_attr(element, "AXValue") {
-            if value_confirms_insert(before, &after, text) {
+            let selected = copy_string_attr(element, "AXSelectedText");
+            if matches!(
+                after_selected_ax(
+                    false,
+                    Ok(()),
+                    before,
+                    Some(&after),
+                    text,
+                    selection_before,
+                    selected.as_deref()
+                ),
+                AfterAx::Inserted
+            ) {
                 return true;
             }
         }

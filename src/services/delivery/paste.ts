@@ -95,6 +95,6 @@ async function pasteWith(
     // Never Copy over a newer clipboard (`changed`).
     if (error.clipboard && insertFallback) return insertFallback(error.clipboard === 'unsaved');
     if (error.clipboard === 'changed') return failOutcome(text, `paste skipped: ${detail}`);
-    return copyFallback(platform, text, `paste skipped: ${detail}`, terminal);
+    return copyFallback(platform, text, `paste skipped: ${detail}`, terminal, options.isCurrent);
   }
 }

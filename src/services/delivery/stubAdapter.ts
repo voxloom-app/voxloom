@@ -4,6 +4,7 @@
  */
 
 import type { ClipboardAdapter } from '../clipboard';
+import { ClipboardWriteSkippedError } from '../clipboard';
 import type {
   ClipboardSnapshot,
   DeliveryPlatformAdapter,
@@ -43,6 +44,16 @@ export function createStubDeliveryAdapter(
     },
     async clipboardWrite(text: string) {
       await options.clipboard.copy(text);
+    },
+    async clipboardWriteIfCurrent(text: string, isCurrent: () => boolean) {
+      if (options.clipboard.copyIfCurrent) {
+        await options.clipboard.copyIfCurrent(text, isCurrent);
+      } else {
+        // Legacy injected adapters dispatch synchronously on entry. Backends
+        // that defer dispatch must implement copyIfCurrent instead.
+        if (!isCurrent()) throw new ClipboardWriteSkippedError();
+        await options.clipboard.copy(text);
+      }
     },
     async insertText(text: string, intended: TargetSnapshot) {
       if (options.insert) {

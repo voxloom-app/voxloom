@@ -5,6 +5,8 @@
 
 mod ax;
 mod ax_insert;
+#[cfg(test)]
+mod ax_insert_regressions;
 mod completion;
 mod focus;
 mod host;
