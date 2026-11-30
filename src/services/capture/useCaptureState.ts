@@ -85,6 +85,17 @@ const errorMessages: Record<CaptureErrorCategory, string> = {
   'permission-denied': 'Microphone permission denied.',
 };
 
+const reselect = 'Your selected microphone is not available. Reselect it in Settings › Microphone, or choose System default.';
+/** The native capture's fixed messages, each with its own wording. Any other detail stays generic. */
+const nativeMessages: Array<[CaptureErrorCategory, RegExp, string]> = [
+  ['capture-unavailable', /microphone (?:.* )?is disconnected|^Audio device error \(disconnect or revocation\)\.$/u, reselect],
+  ['capture-unavailable', /^(?:capture-unavailable: )?microphone identity changed\.?$/iu,
+    'Your microphone changed. Reselect it in Settings › Microphone, or choose System default.'],
+  ['capture-unavailable', /^No audio received from device\.$/u,
+    'No audio came from the microphone. Check that it is connected and not muted.'],
+  ['input-limit-exceeded', /^Audio ring buffer overflow\.$/u, 'Recording stopped because the audio buffer overflowed.'],
+];
+
 function normalizeError(error: unknown, nativeCategory?: CaptureErrorCategory): {
   category: CaptureErrorCategory;
   message: string;
@@ -95,10 +106,8 @@ function normalizeError(error: unknown, nativeCategory?: CaptureErrorCategory): 
     ?? 'capture-unavailable';
   return {
     category,
-    message: category === 'capture-unavailable'
-      && (detail.includes('unknown microphone id') || /microphone (?:.* )?is disconnected/.test(detail))
-      ? 'Your selected microphone is not available. Reselect it in Settings › Microphone, or choose System default.'
-      : errorMessages[category],
+    message: nativeMessages.find(([known, pattern]) => known === category && pattern.test(detail))?.[2]
+      ?? errorMessages[category],
   };
 }
 

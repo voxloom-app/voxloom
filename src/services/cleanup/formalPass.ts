@@ -19,7 +19,7 @@ const CONJUNCTIONS = new Set(['and', 'but', 'so', 'or']);
  * `'s` can be `is` or `has` after these words, never a
  * possessive. Not everyone/someone: `Everyone's laptop` is a possessive.
  */
-const IS_HOSTS = new Set([
+export const IS_HOSTS: ReadonlySet<string> = new Set([
   'it', 'that', 'what', 'there', 'here', 'he', 'she', 'where', 'who', 'how',
   'everything', 'nothing', 'something',
 ]);

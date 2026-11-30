@@ -83,8 +83,12 @@ async function startWithNativeWorker(lateReply = false) {
 
 describe('native worker errors through capture, dictation and Home', () => {
   const failures: Array<[CaptureErrorCategory, string, string]> = [
-    ['capture-unavailable', 'capture-unavailable: unknown microphone id; reselect a microphone in Settings > Microphone or choose System default', reselect],
     ['capture-unavailable', 'capture-unavailable: microphone synthetic-private-label permission-denied busy is disconnected', reselect],
+    ['capture-unavailable', 'Audio device error (disconnect or revocation).', reselect],
+    ['capture-unavailable', 'Microphone identity changed.', 'Your microphone changed. Reselect it in Settings › Microphone, or choose System default.'],
+    ['capture-unavailable', 'No audio received from device.', 'No audio came from the microphone. Check that it is connected and not muted.'],
+    ['input-limit-exceeded', 'Audio ring buffer overflow.', 'Recording stopped because the audio buffer overflowed.'],
+    ['capture-unavailable', 'capture-unavailable: unknown microphone id; synthetic-private detail', 'Microphone capture is not available.'],
     ['capture-unavailable', 'capture-unavailable: microphone is disconnected', reselect],
     ['permission-denied', 'Microphone access denied. Enable in System Settings > Privacy & Security.', 'Microphone permission denied.'],
     ['busy', 'synthetic-private detail with no category token', 'A capture session is already active.'],
@@ -110,7 +114,7 @@ describe('native worker errors through capture, dictation and Home', () => {
     const h = await startWithNativeWorker(true);
     await act(async () => {
       event({ kind: 'capture-error', ...h.starts[0], category: 'capture-unavailable',
-        message: 'capture-unavailable: unknown microphone id; synthetic-private detail' });
+        message: 'capture-unavailable: microphone synthetic-private-label is disconnected' });
       h.reply(h.starts[0]);
       await h.first;
     });
@@ -124,7 +128,7 @@ describe('native worker errors through capture, dictation and Home', () => {
   it('ignores retired request and wrong-generation worker errors without changing the current view or toasting', async () => {
     const h = await startWithNativeWorker();
     await act(async () => { event({ kind: 'capture-error', ...h.starts[0], category: 'capture-unavailable',
-      message: 'capture-unavailable: unknown microphone id' }); });
+      message: 'capture-unavailable: microphone is disconnected' }); });
     await act(async () => { await h.live.start('gesture'); });
     expect(h.starts).toHaveLength(2);
     expect(h.live.phase).toBe('recording');
@@ -145,8 +149,7 @@ describe('native worker errors through capture, dictation and Home', () => {
 
 describe('selected microphone guidance through capture, dictation and Home', () => {
   it.each([
-    ['input-7', 'capture-unavailable: unknown microphone id; reselect a microphone in Settings > Microphone or choose System default'],
-    ['input-v1:synthetic:unknown-private-id', 'capture-unavailable: unknown microphone id; synthetic-private-log'],
+    ['input-7', 'capture-unavailable: microphone is disconnected'],
     ['input-v1:synthetic:disconnected-private-id', new Error('capture-unavailable: microphone synthetic-private-label is disconnected')],
   ])('gives an ID-free reselect remedy for %s', async (deviceId, detail) => {
     const h = await startWithFailure(detail, deviceId);
@@ -163,6 +166,7 @@ describe('selected microphone guidance through capture, dictation and Home', () 
     ['busy: synthetic-private capture detail', 'busy', 'A capture session is already active.'],
     ['input-limit-exceeded: synthetic-private capture detail', 'input-limit-exceeded', 'Capture limit reached.'],
     ['capture-unavailable: synthetic-private driver failure', 'capture-unavailable', 'Microphone capture is not available.'],
+    ['capture-unavailable: unknown microphone id; synthetic-private-log', 'capture-unavailable', 'Microphone capture is not available.'],
     ['synthetic-private unexpected failure', 'capture-unavailable', 'Microphone capture is not available.'],
   ])('keeps %s distinct without echoing native detail', async (detail, category, message) => {
     const h = await startWithFailure(detail, 'input-v1:synthetic:selected-private-id');

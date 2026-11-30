@@ -54,3 +54,35 @@ describe('Formal contraction meaning preservation', () => {
     expect(prompted).toBe(expected);
   });
 });
+
+describe('Formal guard reads a host\'s \'s and its expansion as the same', () => {
+  const run = (rawText: string, output: string) => runCleanup({
+    engine: { cancel: vi.fn(), run: vi.fn(async () => output) }, rawText, requestId: 'expanded',
+    signal: { aborted: false, onAbort: vi.fn() },
+    snapshot: { dictionary: [], enabled: true, modelId: 'qwen3-0.6b-q4-k-m', style: 'formal' },
+  });
+
+  it.each([
+    ['um so it\'s important to ship today, you know', 'It is important to ship today.'],
+    ['it\'s important to ship today', 'It is important to ship today.'],
+    ['that\'s what we need', 'That is what we need.'],
+    ['he\'s working on it', 'He is working on it.'],
+    ['she’s eaten lunch', 'She has eaten lunch.'],
+    ['everything\'s broken right now', 'Everything is broken right now.'],
+    ['it is important to ship today', 'It\'s important to ship today.'],
+  ])('accepts a model that expands or keeps it: %s → %s', async (rawText, finalText) => {
+    await expect(run(rawText, finalText)).resolves.toEqual({ finalText, status: 'cleaned' });
+  });
+
+  it.each([
+    ['so John\'s car is in the shop', 'John\'s car is in the shop.'],
+    ['so Everyone\'s laptop is fine', 'Everyone\'s laptop is fine.'],
+  ])('leaves a possessive alone: %s', async (rawText, finalText) => {
+    await expect(run(rawText, finalText)).resolves.toEqual({ finalText, status: 'cleaned' });
+  });
+
+  it('still rejects a changed pronoun behind the expansion', async () => {
+    await expect(run('it\'s important to ship today', 'She is important to ship today.'))
+      .resolves.toMatchObject({ status: 'fallback', reason: 'invalid-output' });
+  });
+});

@@ -8,7 +8,7 @@
 // code, paths, URLs), symbols, capitalization, length and reasoning markers
 // are checked for every style in validation.ts.
 import { applySourceCorrection, contentWords } from './contentGuard';
-import { formalPass } from './formalPass';
+import { formalPass, IS_HOSTS } from './formalPass';
 import { NEGATION, PRONOUNS } from './guardedWords';
 import { tokenize } from './tokens';
 
@@ -40,18 +40,24 @@ const OPENERS_DROPPABLE = new Set(`like yeah yep yup nope um umm uh uhh uhm erm 
   kinda sorta gonna wanna gotta let lets let's let’s thanks thank great cool sure`.split(/\s+/u));
 const WH_QUESTION = /(?:^|[.!?…]\s+)(?:what|who|whom|whose|where|which|when|why|how)\s+(?:is|are|was|were|do|does|did|can|could|will|would|should|has|have|had)\b/giu;
 
+// The comparison reads a host's `'s` as `is` on both sides (`it's` = `it is`
+// = `it has`; is/has are stopwords), so a model that expands a contraction the
+// conservative pass keeps still matches. The displayed text is not changed.
+const HOST_S = new RegExp(`(?<![\\p{L}\\p{M}'’])(${[...IS_HOSTS].join('|')})['’]s(?![\\p{L}\\p{M}])`, 'giu');
+const compared = (text: string) => formalPass(text).replace(HOST_S, '$1 is');
+
 /**
  * Words after the Formal pass on both sides. A source word also matches its
  * spoken form when it is a dictionary repair (voxlom → voxloom), as in the
  * other styles' check.
  */
 function sourceWords(text: string, dictionary: readonly string[]): string[][] {
-  return contentWords(formalPass(text), dictionary, true)
+  return contentWords(compared(text), dictionary, true)
     .map(({ spoken, word }) => [word, ...(spoken ?? [])]);
 }
 
 function outputWords(text: string, dictionary: readonly string[]): string[] {
-  return contentWords(formalPass(text), dictionary).map(({ word }) => word);
+  return contentWords(compared(text), dictionary).map(({ word }) => word);
 }
 
 function sameGuarded(ref: string[], out: string[], guarded: ReadonlySet<string>): boolean {
