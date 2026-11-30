@@ -10,6 +10,7 @@ interface Props {
   query: string;
   /** The word saved last, marked until another is saved. */
   saved?: string;
+  editButtonRef?: (word: string, button: HTMLButtonElement | null) => void;
   onQuery: (query: string) => void;
   onEdit: (word: string, opener: HTMLElement) => void;
   onDelete: (word: string) => void;
@@ -18,7 +19,7 @@ interface Props {
 const initial = (word: string) => String.fromCodePoint(word.codePointAt(0)!).toLocaleUpperCase();
 
 /** Your words, A to Z. Each row says what it replaces, so no second page is needed to find out. */
-export function WordIndex({ words, forms, total, saved, query, onQuery, onEdit, onDelete }: Props) {
+export function WordIndex({ words, forms, total, saved, query, editButtonRef, onQuery, onEdit, onDelete }: Props) {
   const count = `${total} ${total === 1 ? 'word' : 'words'}`;
   return (
     <section aria-labelledby="word-index-title" className="word-index">
@@ -44,7 +45,8 @@ export function WordIndex({ words, forms, total, saved, query, onQuery, onEdit, 
                   </span>
                 )}
               </div>
-              <div className="action-group term-row__actions">
+              <div className="action-group term-row__actions"
+                ref={(actions) => editButtonRef?.(word, actions?.querySelector('button') ?? null)}>
                 <IconButton icon="edit" label={`Edit ${word}`} onClick={(event) => onEdit(word, event.currentTarget)} />
                 <IconButton icon="trash" label={`Delete ${word}`} onClick={() => onDelete(word)} tone="danger" />
               </div>
