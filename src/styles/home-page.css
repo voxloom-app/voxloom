@@ -21,19 +21,6 @@
 .earlier__head .link-button { margin-right: -4px; }
 .earlier .empty-state { justify-content: flex-start; padding-left: var(--text-x); }
 
-/* The key: each knot the list uses (knots.css), named once, sitting in the knots' own column. */
-.earlier__key {
-  color: var(--mut);
-  display: flex;
-  flex-wrap: wrap;
-  font-size: var(--fs-secondary);
-  gap: var(--s-2) var(--s-10);
-  line-height: 1.5;
-  margin: var(--s-4) 0 0;
-  padding-left: calc(var(--fs-mono) * 5.6 + 14px);
-}
-.earlier__key .knot { --knot-size: 12px; margin-right: 14px; vertical-align: -1px; }
-
 /* The colophon: model, output and writing style at the page's foot, set once and left. */
 .home-colophon {
   align-items: center;

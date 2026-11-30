@@ -19,14 +19,13 @@ for (const colorScheme of ['dark', 'light'] as const) {
     await page.goto('/');
     await page.getByRole('button', { name: 'Set up later' }).click();
 
-    // Home: the Earlier rows and their key tie both alike; the key still names each in words.
+    // Home: the Earlier rows tie Pasted and Inserted alike; rows still name Pasted in words.
     const earlier = page.getByRole('region', { name: 'Earlier dictations' });
     for (const status of ['inserted', 'pasted']) {
       expect(await tie(earlier.locator(`.recent-row[data-status="${status}"] > .knot`).first()), `Earlier ${status}`).toEqual(solid);
-      expect(await tie(earlier.locator(`.earlier__key .knot[data-status="${status}"]`)), `key ${status}`).toEqual(solid);
     }
     await expect(earlier.locator('.recent-row[data-status="pasted"] .sr-only')).toHaveText('Pasted');
-    await expect(earlier.locator('.earlier__key > span[data-status="pasted"]')).toHaveText(/^\d+ pasted$/);
+    await expect(earlier.locator('.earlier__key')).toHaveCount(0);
     // The weft's knot (an Inserted pick here) ties the same when its pick is Pasted.
     const weft = page.locator('.pick__weft > .knot');
     await expect(weft).toHaveAttribute('data-status', 'inserted');
