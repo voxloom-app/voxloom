@@ -110,29 +110,23 @@ fn prune_tombstones<T>(state: &mut RegistryState<T>) {
     }
 }
 
-/// `Ok(None)`: this process never enumerated the saved ID (a legacy
-/// process-local `input-N`, or a stable ID whose device is absent). A device
-/// seen this session and since unplugged stays an error.
+/// `Ok(Some(identity))`: the saved ID is present and currently available.
+/// `Ok(None)`: this process never enumerated the saved ID, or the device was
+/// seen this session and has since been unplugged. Callers open System default
+/// and keep the setting so the chosen microphone is used again once it is back.
 pub(super) fn resolve_registered<T: Clone>(
     state: &RegistryState<T>,
     id: &str,
 ) -> Result<Option<T>, String> {
-    let Some(entry) = state.entries.iter().find(|entry| entry.descriptor.id == id) else {
-        return Ok(None);
-    };
-    if entry.descriptor.available {
-        Ok(Some(entry.identity.clone()))
-    } else {
-        Err(format!(
-            "capture-unavailable: microphone {} is disconnected",
-            entry.descriptor.label,
-        ))
+    match state.entries.iter().find(|entry| entry.descriptor.id == id) {
+        Some(entry) if entry.descriptor.available => Ok(Some(entry.identity.clone())),
+        _ => Ok(None),
     }
 }
 
-/// An unmatched saved selection quietly uses System default. The setting is
-/// kept, so the chosen microphone is used again once it is connected. The log
-/// never names the saved identifier.
+/// An unavailable or unmatched saved selection quietly uses System default.
+/// The setting is kept, so the chosen microphone is used again once it is
+/// connected. The log never names the saved identifier.
 pub(super) fn registered_or_system_default<T, D>(
     registered: Option<T>,
     resolve: impl FnOnce(T) -> Result<D, String>,
@@ -269,16 +263,22 @@ mod tests {
     }
 
     #[test]
-    fn missing_and_unknown_ids_fail_without_substitution() {
+    fn missing_and_unknown_ids_fall_back_to_system_default() {
         let mut state = RegistryState::default();
         reconcile_devices(&mut state, vec![(11, String::from("Desk Mic"))]).unwrap();
         let id = state.entries[0].descriptor.id.clone();
         reconcile_devices(&mut state, vec![]).unwrap();
 
-        assert!(resolve_registered(&state, &id)
-            .unwrap_err()
-            .contains("disconnected"));
-        assert_eq!(resolve_registered(&state, "input-404"), Ok(None));
+        for saved in [id.as_str(), "input-404"] {
+            let registered = resolve_registered(&state, saved).unwrap();
+            assert_eq!(registered, None, "{saved}");
+            let opened = registered_or_system_default(
+                registered,
+                |_| panic!("an unmatched selection must not resolve a device"),
+                || Ok("system default"),
+            );
+            assert_eq!(opened, Ok("system default"), "{saved}");
+        }
     }
 
     #[test]

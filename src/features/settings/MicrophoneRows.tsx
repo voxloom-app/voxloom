@@ -30,9 +30,8 @@ export function MicrophoneRows() {
     : 'Previously selected microphone';
   const selectionUnavailable = selectedDevice !== SYSTEM_DEFAULT_DEVICE_ID
     && (!selectedDescriptor || !selectedDescriptor.available);
-  // Not listed at all: dictation quietly uses System default. A listed but
-  // unplugged microphone still fails dictation until it is reselected.
-  const usingSystemDefault = selectionUnavailable && !selectedDescriptor;
+  // Missing or unplugged: dictation quietly uses System default. The saved
+  // choice is kept so the microphone is used again once it is back.
 
   async function handleDeviceChange(deviceId: string) {
     if (deviceId === selectedDevice) return;
@@ -48,11 +47,10 @@ export function MicrophoneRows() {
     : !micAuthorized
       ? permissionStatus === 'denied' ? 'Permission denied — enable in System Settings' : 'Permission required'
       : micSwitching ? 'Waiting for microphone to stop…'
-        : usingSystemDefault ? 'Using System default'
-          : selectionUnavailable ? 'Selected microphone is unavailable'
-            : captureState.kind === 'test-complete'
-              ? captureState.metadata.detected_activity ? 'Audio activity detected' : 'No audio activity detected'
-              : micTesting ? 'Listening\u2026 (10 s auto-stop)' : 'Ready';
+        : selectionUnavailable ? 'Using System default'
+          : captureState.kind === 'test-complete'
+            ? captureState.metadata.detected_activity ? 'Audio activity detected' : 'No audio activity detected'
+            : micTesting ? 'Listening\u2026 (10 s auto-stop)' : 'Ready';
 
   return (
     <>
@@ -61,9 +59,7 @@ export function MicrophoneRows() {
           <label htmlFor="settings-microphone">Microphone</label>
           {selectionUnavailable && (
             <small className="frow__help" id="settings-microphone-help">
-              {usingSystemDefault
-                ? 'Not connected. Dictation uses System default until it\'s back.'
-                : 'Reselect a microphone or choose System default.'}
+              Not connected. Dictation uses System default until it's back.
             </small>
           )}
         </span>

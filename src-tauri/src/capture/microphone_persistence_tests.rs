@@ -69,18 +69,20 @@ fn a_matched_selection_never_falls_back() {
 }
 
 #[test]
-fn a_microphone_unplugged_this_session_keeps_its_error() {
+fn a_microphone_unplugged_this_session_falls_back_to_system_default() {
     let chosen = identity("chosen");
     let mut state = RegistryState::default();
     reconcile_devices(&mut state, vec![(chosen, "Desk microphone".into())]).unwrap();
     let saved = descriptors(&state)[0].id.clone();
     reconcile_devices(&mut state, vec![]).unwrap();
-    let error = resolve_registered(&state, &saved).unwrap_err();
-    assert!(error.contains("is disconnected"), "{error}");
-    assert!(
-        !error.contains(&saved),
-        "do not expose opaque saved identities: {error}"
+    let registered = resolve_registered(&state, &saved).unwrap();
+    assert_eq!(registered, None);
+    let opened = registered_or_system_default(
+        registered,
+        |_| panic!("an unplugged selection must not resolve a device"),
+        || Ok("system default"),
     );
+    assert_eq!(opened, Ok("system default"));
 }
 
 #[test]

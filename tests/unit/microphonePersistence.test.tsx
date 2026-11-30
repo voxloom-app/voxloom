@@ -107,17 +107,19 @@ describe('saved microphone selection', () => {
     expect(capture.runMicTest).toHaveBeenCalledWith(id);
   });
 
-  it('keeps a disconnected same-process tombstone readable and disabled', async () => {
+  it('keeps a disconnected same-process tombstone readable and uses System default', async () => {
     capture.devices = [{ available: false, id: stableId, label: 'Travel microphone' }];
-    const { container } = mountSaved(stableId);
+    const { container, io } = mountSaved(stableId);
     await waitFor(() => expect(screen.getByLabelText('Microphone')).toHaveValue(stableId));
     expect(screen.getByRole('option', { name: 'Travel microphone (unavailable)' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Test Microphone' })).toBeDisabled();
-    // Listed but unplugged: dictation still fails, so ask for a reselect.
     expect(screen.getByLabelText('Microphone'))
-      .toHaveAccessibleDescription('Reselect a microphone or choose System default.');
-    expect(screen.getByRole('status')).toHaveTextContent('Selected microphone is unavailable');
+      .toHaveAccessibleDescription('Not connected. Dictation uses System default until it\'s back.');
+    expect(screen.getByRole('status')).toHaveTextContent('Using System default');
+    expect(screen.queryByText(/Selected microphone is unavailable|Reselect a microphone/)).toBeNull();
     expect(container.textContent).not.toContain(stableId);
+    expect(JSON.parse(io.snapshot()!).settings.microphone).toBe(stableId);
+    expect(capture.runMicTest).not.toHaveBeenCalled();
   });
 
   it('allows an explicit System default recovery without substituting a listed microphone', async () => {
