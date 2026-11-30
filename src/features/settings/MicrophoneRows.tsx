@@ -9,8 +9,8 @@ export function MicrophoneRows() {
   const { settings, state } = useApp();
   const selectedLabelRef = useRef<{ id: string; label: string } | null>(null);
   const {
-    captureReady, captureState, deviceListError, devices, devicesLoading, permissionStatus,
-    prepareDeviceChange, refreshDevices, requestMicPermission, runMicTest, stopMicTest,
+    captureReady, captureState, deviceListError, devices, devicesListed = true, devicesLoading,
+    permissionStatus, prepareDeviceChange, refreshDevices, requestMicPermission, runMicTest, stopMicTest,
   } = useCaptureState({ adoptActive: false }); // Leaving this pane must never cancel a product dictation.
 
   const isNative = isTauriEnv();
@@ -30,8 +30,11 @@ export function MicrophoneRows() {
     : 'Previously selected microphone';
   const selectionUnavailable = selectedDevice !== SYSTEM_DEFAULT_DEVICE_ID
     && (!selectedDescriptor || !selectedDescriptor.available);
-  // Missing or unplugged: dictation quietly uses System default. The saved
-  // choice is kept so the microphone is used again once it is back.
+  // Don't judge a saved mic until a list has loaded, and don't claim it's
+  // missing when the list failed. Missing or unplugged: dictation quietly
+  // uses System default. The saved choice is kept so it is used once back.
+  const listReady = devicesListed && !deviceListError;
+  const awaitingList = !devicesListed && !deviceListError;
 
   async function handleDeviceChange(deviceId: string) {
     if (deviceId === selectedDevice) return;
@@ -47,25 +50,26 @@ export function MicrophoneRows() {
     : !micAuthorized
       ? permissionStatus === 'denied' ? 'Permission denied — enable in System Settings' : 'Permission required'
       : micSwitching ? 'Waiting for microphone to stop…'
-        : selectionUnavailable ? 'Using System default'
-          : captureState.kind === 'test-complete'
-            ? captureState.metadata.detected_activity ? 'Audio activity detected' : 'No audio activity detected'
-            : micTesting ? 'Listening\u2026 (10 s auto-stop)' : 'Ready';
+        : awaitingList ? 'Checking microphones…'
+          : listReady && selectionUnavailable ? 'Using System default'
+            : captureState.kind === 'test-complete'
+              ? captureState.metadata.detected_activity ? 'Audio activity detected' : 'No audio activity detected'
+              : micTesting ? 'Listening\u2026 (10 s auto-stop)' : 'Ready';
 
   return (
     <>
       <div className="frow" data-path-stop="microphone">
         <span className="frow__label">
           <label htmlFor="settings-microphone">Microphone</label>
-          {selectionUnavailable && (
+          {listReady && selectionUnavailable && (
             <small className="frow__help" id="settings-microphone-help">
-              Not connected. Dictation uses System default until it's back.
+              Not connected. Dictation uses System default until it’s back.
             </small>
           )}
         </span>
         <span className="frow__control">
           <select
-            aria-describedby={selectionUnavailable ? 'settings-microphone-help' : undefined}
+            aria-describedby={listReady && selectionUnavailable ? 'settings-microphone-help' : undefined}
             disabled={!isNative || !captureReady || micSwitching}
             id="settings-microphone"
             onChange={(event) => { void handleDeviceChange(event.target.value); }}

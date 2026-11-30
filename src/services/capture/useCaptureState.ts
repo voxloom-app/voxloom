@@ -46,6 +46,8 @@ export interface UseCaptureStateResult {
   captureState: CaptureState;
   deviceListError: string | null;
   devices: InputDeviceDescriptor[];
+  /** True after a device list has loaded successfully at least once. */
+  devicesListed?: boolean;
   devicesLoading: boolean;
   permissionStatus: PermissionStatus | null;
   prepareDeviceChange: () => Promise<boolean>;
@@ -85,10 +87,10 @@ const errorMessages: Record<CaptureErrorCategory, string> = {
   'permission-denied': 'Microphone permission denied.',
 };
 
-const reselect = 'Your selected microphone is not available. Reselect it in Settings › Microphone, or choose System default.';
+const disconnected = 'Your microphone disconnected or lost access. The next dictation will use System default if a microphone is available.';
 /** The native capture's fixed messages, each with its own wording. Any other detail stays generic. */
 const nativeMessages: Array<[CaptureErrorCategory, RegExp, string]> = [
-  ['capture-unavailable', /microphone (?:.* )?is disconnected|^Audio device error \(disconnect or revocation\)\.$/u, reselect],
+  ['capture-unavailable', /microphone (?:.* )?is disconnected|^Audio device error \(disconnect or revocation\)\.$/u, disconnected],
   ['capture-unavailable', /^(?:capture-unavailable: )?microphone identity changed\.?$/iu,
     'Your microphone changed. Reselect it in Settings › Microphone, or choose System default.'],
   ['capture-unavailable', /^No audio received from device\.$/u,
@@ -182,6 +184,7 @@ export function useCaptureState(
   const [deviceListError, setDeviceListError] =
     useState<string | null>(null);
   const [devices, setDevices] = useState<InputDeviceDescriptor[]>([]);
+  const [devicesListed, setDevicesListed] = useState(false);
   const [devicesLoading, setDevicesLoading] = useState(false);
   const [permissionStatus, setPermissionStatus] =
     useState<PermissionStatus | null>(null);
@@ -211,6 +214,7 @@ export function useCaptureState(
           || sequence !== refreshSequenceRef.current) return;
       setDevices(listed);
       setDeviceListError(null);
+      setDevicesListed(true);
     } catch (error: unknown) {
       if (!mountedRef.current
           || sequence !== refreshSequenceRef.current) return;
@@ -641,6 +645,7 @@ export function useCaptureState(
     captureState,
     deviceListError,
     devices,
+    devicesListed,
     devicesLoading,
     permissionStatus,
     prepareDeviceChange,

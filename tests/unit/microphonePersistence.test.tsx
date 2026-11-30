@@ -8,7 +8,10 @@ import { createMemorySettingsIo, createSettingsStore, serializeSettingsFile } fr
 
 const stableId = 'input-v1:coreaudio:opaque:"uid":雪';
 const capture = vi.hoisted(() => ({
+  deviceListError: null as string | null,
   devices: [] as { available: boolean; id: string; label: string }[],
+  devicesListed: true,
+  devicesLoading: false,
   prepareDeviceChange: vi.fn<() => Promise<boolean>>(),
   refreshDevices: vi.fn(),
   runMicTest: vi.fn(),
@@ -18,9 +21,10 @@ vi.mock('../../src/services/capture/useCaptureState', () => ({
   useCaptureState: () => ({
     captureReady: true,
     captureState: { kind: 'idle' },
-    deviceListError: null,
+    deviceListError: capture.deviceListError,
     devices: capture.devices,
-    devicesLoading: false,
+    devicesListed: capture.devicesListed,
+    devicesLoading: capture.devicesLoading,
     permissionStatus: 'authorized',
     prepareDeviceChange: capture.prepareDeviceChange,
     refreshDevices: capture.refreshDevices,
@@ -41,7 +45,10 @@ function mountSaved(microphone: string) {
 
 afterEach(cleanup);
 beforeEach(() => {
+  capture.deviceListError = null;
   capture.devices = [{ available: true, id: stableId, label: 'USB Desk Microphone' }];
+  capture.devicesListed = true;
+  capture.devicesLoading = false;
   capture.prepareDeviceChange.mockReset().mockResolvedValue(true);
   capture.refreshDevices.mockReset();
   capture.runMicTest.mockReset();
@@ -54,7 +61,7 @@ describe('saved microphone selection', () => {
     expect(screen.getByRole('option', { name: 'Previously selected microphone (unavailable)' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Test Microphone' })).toBeDisabled();
     expect(screen.getByLabelText('Microphone'))
-      .toHaveAccessibleDescription('Not connected. Dictation uses System default until it\'s back.');
+      .toHaveAccessibleDescription('Not connected. Dictation uses System default until it’s back.');
     expect(screen.getByRole('status')).toHaveTextContent('Using System default');
     expect(screen.queryByText(/Selected microphone is unavailable/)).toBeNull();
     expect(capture.runMicTest).not.toHaveBeenCalled();
@@ -114,12 +121,35 @@ describe('saved microphone selection', () => {
     expect(screen.getByRole('option', { name: 'Travel microphone (unavailable)' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Test Microphone' })).toBeDisabled();
     expect(screen.getByLabelText('Microphone'))
-      .toHaveAccessibleDescription('Not connected. Dictation uses System default until it\'s back.');
+      .toHaveAccessibleDescription('Not connected. Dictation uses System default until it’s back.');
     expect(screen.getByRole('status')).toHaveTextContent('Using System default');
     expect(screen.queryByText(/Selected microphone is unavailable|Reselect a microphone/)).toBeNull();
     expect(container.textContent).not.toContain(stableId);
     expect(JSON.parse(io.snapshot()!).settings.microphone).toBe(stableId);
     expect(capture.runMicTest).not.toHaveBeenCalled();
+  });
+
+  it('does not say a saved microphone is missing before the device list loads', async () => {
+    capture.devices = [];
+    capture.devicesListed = false;
+    capture.devicesLoading = true;
+    mountSaved(stableId);
+    await waitFor(() => expect(screen.getByLabelText('Microphone')).toHaveValue(stableId));
+    expect(screen.getByRole('status')).toHaveTextContent('Checking microphones…');
+    expect(screen.queryByText(/Not connected|Using System default/)).toBeNull();
+    expect(screen.getByLabelText('Microphone')).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('does not say a saved microphone is missing when the device list fails to load', async () => {
+    capture.devices = [];
+    capture.devicesListed = false;
+    capture.deviceListError = 'Microphone capture is not available.';
+    mountSaved(stableId);
+    await waitFor(() => expect(screen.getByLabelText('Microphone')).toHaveValue(stableId));
+    expect(screen.getByRole('alert')).toHaveTextContent('Microphone capture is not available.');
+    expect(screen.queryByText(/Not connected|Using System default|Checking microphones/)).toBeNull();
+    expect(screen.getByLabelText('Microphone')).not.toHaveAttribute('aria-describedby');
+    expect(screen.getByRole('status')).toHaveTextContent('Ready');
   });
 
   it('allows an explicit System default recovery without substituting a listed microphone', async () => {

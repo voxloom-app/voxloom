@@ -11,7 +11,7 @@ vi.unmock('../../src/services/capture/captureService');
 const { invoke, listen } = vi.hoisted(() => ({ invoke: vi.fn(), listen: vi.fn() }));
 vi.mock('@tauri-apps/api/core', () => ({ invoke, isTauri: () => true }));
 vi.mock('@tauri-apps/api/event', () => ({ listen }));
-const reselect = 'Your selected microphone is not available. Reselect it in Settings › Microphone, or choose System default.';
+const disconnected = 'Your microphone disconnected or lost access. The next dictation will use System default if a microphone is available.';
 let event: (payload: CaptureEvent) => void;
 
 beforeEach(() => {
@@ -83,13 +83,13 @@ async function startWithNativeWorker(lateReply = false) {
 
 describe('native worker errors through capture, dictation and Home', () => {
   const failures: Array<[CaptureErrorCategory, string, string]> = [
-    ['capture-unavailable', 'capture-unavailable: microphone synthetic-private-label permission-denied busy is disconnected', reselect],
-    ['capture-unavailable', 'Audio device error (disconnect or revocation).', reselect],
+    ['capture-unavailable', 'capture-unavailable: microphone synthetic-private-label permission-denied busy is disconnected', disconnected],
+    ['capture-unavailable', 'Audio device error (disconnect or revocation).', disconnected],
     ['capture-unavailable', 'Microphone identity changed.', 'Your microphone changed. Reselect it in Settings › Microphone, or choose System default.'],
     ['capture-unavailable', 'No audio received from device.', 'No audio came from the microphone. Check that it is connected and not muted.'],
     ['input-limit-exceeded', 'Audio ring buffer overflow.', 'Recording stopped because the audio buffer overflowed.'],
     ['capture-unavailable', 'capture-unavailable: unknown microphone id; synthetic-private detail', 'Microphone capture is not available.'],
-    ['capture-unavailable', 'capture-unavailable: microphone is disconnected', reselect],
+    ['capture-unavailable', 'capture-unavailable: microphone is disconnected', disconnected],
     ['permission-denied', 'Microphone access denied. Enable in System Settings > Privacy & Security.', 'Microphone permission denied.'],
     ['busy', 'synthetic-private detail with no category token', 'A capture session is already active.'],
     ['input-limit-exceeded', 'synthetic-private capture limit detail', 'Capture limit reached.'],
@@ -118,11 +118,11 @@ describe('native worker errors through capture, dictation and Home', () => {
       h.reply(h.starts[0]);
       await h.first;
     });
-    expect(h.live.captureState).toMatchObject({ kind: 'error', message: reselect });
+    expect(h.live.captureState).toMatchObject({ kind: 'error', message: disconnected });
     expect(h.live.phase).toBe('error');
-    expect(h.live.message).toBe(reselect);
-    expect(h.toast.mock.calls).toEqual([[reselect]]);
-    expect(screen.getByText(reselect)).toBeVisible();
+    expect(h.live.message).toBe(disconnected);
+    expect(h.toast.mock.calls).toEqual([[disconnected]]);
+    expect(screen.getByText(disconnected)).toBeVisible();
   });
 
   it('ignores retired request and wrong-generation worker errors without changing the current view or toasting', async () => {
@@ -151,13 +151,13 @@ describe('selected microphone guidance through capture, dictation and Home', () 
   it.each([
     ['input-7', 'capture-unavailable: microphone is disconnected'],
     ['input-v1:synthetic:disconnected-private-id', new Error('capture-unavailable: microphone synthetic-private-label is disconnected')],
-  ])('gives an ID-free reselect remedy for %s', async (deviceId, detail) => {
+  ])('gives an ID-free disconnect message for %s', async (deviceId, detail) => {
     const h = await startWithFailure(detail, deviceId);
-    expect(h.live.captureState).toMatchObject({ kind: 'error', category: 'capture-unavailable', message: reselect });
+    expect(h.live.captureState).toMatchObject({ kind: 'error', category: 'capture-unavailable', message: disconnected });
     expect(h.live.phase).toBe('error');
-    expect(h.live.message).toBe(reselect);
-    expect(h.toast.mock.calls).toEqual([[reselect]]);
-    expect(screen.getByText(reselect)).toBeVisible();
+    expect(h.live.message).toBe(disconnected);
+    expect(h.toast.mock.calls).toEqual([[disconnected]]);
+    expect(screen.getByText(disconnected)).toBeVisible();
     expect(document.body.textContent).not.toMatch(/synthetic-private|input-v1|input-7|Check permission/);
   });
 
