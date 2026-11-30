@@ -41,8 +41,11 @@ fn an_unchanged_damaged_model_is_hashed_once() {
     let _ = fs::remove_dir_all(root);
 }
 
+/// Unix only, like `run_cache_tests`: Windows fingerprints are only size and
+/// mtime, so a same-size rename within one clock tick keeps the fingerprint.
+#[cfg(unix)]
 #[test]
-fn a_replaced_file_or_an_app_write_drops_the_failed_verdict() {
+fn a_replaced_file_drops_the_failed_verdict() {
     let (store, root, spec) = spec_for("replaced", b"GGUFgood");
     let path = store.path_of(spec);
     fs::write(&path, b"GGUFevil").unwrap();
@@ -53,11 +56,16 @@ fn a_replaced_file_or_an_app_write_drops_the_failed_verdict() {
     fs::rename(&fresh, &path).unwrap();
     assert!(store.available_with(spec, |p| validate_artifact(p, spec.artifact).is_ok()));
     assert!(store.inner.lock().unwrap().rejected.is_empty());
+    let _ = fs::remove_dir_all(root);
+}
 
-    // Any app write (download or delete) forgets a failed verdict too.
-    store.inner.lock().unwrap().verified.clear();
-    fs::write(&path, b"GGUFevil").unwrap();
+#[test]
+fn an_app_write_drops_the_failed_verdict() {
+    let (store, root, spec) = spec_for("app-write", b"GGUFgood");
+    fs::write(store.path_of(spec), b"GGUFevil").unwrap();
     assert!(!store.available_with(spec, |_| false));
+    assert!(!store.inner.lock().unwrap().rejected.is_empty());
+    // Any app write (download or delete) forgets a failed verdict.
     drop(store.begin_write(spec).unwrap());
     assert!(store.inner.lock().unwrap().rejected.is_empty());
     let _ = fs::remove_dir_all(root);
