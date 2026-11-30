@@ -13,7 +13,7 @@ const transcriptOptions: { value: Settings['transcriptRetention']; label: string
 ];
 
 /** Transcripts & privacy pane (R1–R3, E1): retention, recovery and licenses. */
-export function PrivacyTab() {
+export function PrivacyTab({ transcriptRetentionEditable = true }: { transcriptRetentionEditable?: boolean }) {
   const { settings, state } = useApp();
   const isNative = isTauriEnv();
   const recovery: [string, string][] = [
@@ -34,11 +34,16 @@ export function PrivacyTab() {
           <span className="frow__label">
             <span id="transcript-retention-label">Transcript retention</span>
             <small className="frow__help" id="transcript-retention-help">
-              Off keeps no transcripts. Home still shows the last one for manual recovery.
+              {transcriptRetentionEditable
+                ? 'Off keeps no transcripts. Home still shows the last one for manual recovery.'
+                : 'Change transcript retention in the main Voxloom window. This Settings window cannot update active history.'}
             </small>
           </span>
           <SegmentedControl
+            describedBy="transcript-retention-help"
+            disabled={!transcriptRetentionEditable}
             label="Transcript retention"
+            labelledBy="transcript-retention-label"
             onChange={(value) => settings.update({ key: 'transcriptRetention', value })}
             options={transcriptOptions}
             size="sm"
