@@ -117,9 +117,14 @@ export interface UseDogfoodCaptureResult {
   transcript: DogfoodTranscript | null;
 }
 
+/** Owner-only action; display snapshots need not supply deletion authority. */
+export interface UseDogfoodCaptureController extends UseDogfoodCaptureResult {
+  clearTranscript: (recordId: string) => void;
+}
+
 export function useDogfoodCapture(
   options: UseDogfoodCaptureOptions,
-): UseDogfoodCaptureResult {
+): UseDogfoodCaptureController {
   const liveCapture = useCaptureState({ adoptActive: !options.ownedCaptureOnly });
   const capture = options.captureApi ?? liveCapture;
   const { actions, state } = useDogfoodView(options.onToast);
@@ -159,6 +164,7 @@ export function useDogfoodCapture(
 
   return {
     cancel,
+    clearTranscript: actions.clearTranscript,
     captureState: capture.captureState,
     intendedTarget: state.intendedTarget,
     message: state.message,

@@ -54,6 +54,7 @@ export interface DogfoodViewState {
 /** Stable setters plus announce (message + toast) and toast-only. */
 export interface DogfoodViewActions {
   announce: (text: string) => void;
+  clearTranscript: (recordId: string) => void;
   setHudReady: (ready: boolean) => void;
   setHudResult: (result: OverlayResult | null) => void;
   setIntendedTarget: (target: TargetSnapshot | null) => void;
@@ -87,10 +88,14 @@ export function useDogfoodView(
     setMessage(text);
     toastRef.current?.(text);
   }, []);
+  const clearTranscript = useCallback((recordId: string) => {
+    setTranscript((current) => current?.recordId === recordId ? null : current);
+  }, []);
 
   // Every member is stable, so callers can depend on `actions` freely.
   const actions = useMemo(() => ({
     announce,
+    clearTranscript,
     setHudReady,
     setHudResult,
     setIntendedTarget,
@@ -100,7 +105,7 @@ export function useDogfoodView(
     setScopeReady,
     setTranscript,
     toast,
-  }), [announce, toast]);
+  }), [announce, clearTranscript, toast]);
 
   return {
     actions,

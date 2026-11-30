@@ -9,9 +9,10 @@ export type CaptureProps = {
 };
 
 /** Where a run is: resting, taking your voice (Start or the shortcut, held or latched), or writing. */
-export type RunState = 'idle' | 'recording' | 'busy';
+export type RunState = 'idle' | 'starting' | 'recording' | 'busy';
 
 export function runState(dogfood: UseDogfoodCaptureResult): RunState {
+  if (dogfood.phase === 'starting') return 'starting';
   if (dogfood.phase === 'recording' || dogfood.captureState.kind === 'active') return 'recording';
   if (dogfood.phase === 'transcribing' || dogfood.phase === 'cleaning') return 'busy';
   return 'idle';

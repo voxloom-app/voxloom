@@ -45,7 +45,8 @@ export function useDogfoodSession({
     setOrigin, setPhase, setScopeReady, setTranscript,
   } = actions;
 
-  const start = useCallback(async (source: DogfoodOrigin = 'home') => {
+  const startingRef = useRef<number | null>(null);
+  const startSession = useCallback(async (source: DogfoodOrigin = 'home') => {
     // A superseded run is never delivered; stop its cleanup so the worker is
     // free. It falls back to raw text and still reaches History.
     live.processing?.abort();
@@ -122,7 +123,10 @@ export function useDogfoodSession({
       : undefined;
 
     try {
-      const started = await capture.startFullCaptureSession(deviceId);
+      const pasteBinding = live.pasteBinding;
+      const started = await capture.startFullCaptureSession(deviceId, (requestId) => {
+        live.captures.set(requestId, { session, cancellation, pasteBinding });
+      });
       if (superseded() || started === 'ended') return;
       if (started !== 'started') {
         setPhase('error');
@@ -140,6 +144,20 @@ export function useDogfoodSession({
       announce(errorText(error));
     }
   }, [actions, capture, ensureModel, live, lookupPasteBinding, preferredDeviceId, selectedModelId, deliveryGuard]);
+
+  const start = useCallback(async (source: DogfoodOrigin = 'home') => {
+    // Synchronous latch: repeated clicks/gestures before React renders must
+    // not replace a pending start. Cancel advances session, permitting restart
+    // without waiting for an obsolete model/admission promise to settle.
+    if (startingRef.current === live.session) return;
+    const session = live.session + 1;
+    startingRef.current = session;
+    try {
+      await startSession(source);
+    } finally {
+      if (startingRef.current === session) startingRef.current = null;
+    }
+  }, [live, startSession]);
 
   const stop = useCallback(async () => {
     const session = live.session;

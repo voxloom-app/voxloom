@@ -52,7 +52,7 @@ export interface UseCaptureStateResult {
   requestMicPermission: () => void;
   runMicTest: (deviceId?: string) => Promise<void>;
   /** Start full-mode capture; never treat a silent busy return as success. */
-  startFullCaptureSession: (deviceId?: string) => Promise<
+  startFullCaptureSession: (deviceId?: string, onOwned?: (requestId: string) => void) => Promise<
     'started' | 'ended' | 'busy' | 'error'
   >;
   /**
@@ -254,17 +254,21 @@ export function useCaptureState(
           metadata: event.metadata,
         });
       } else if (event.kind === 'capture-cancelled') {
-        setCaptureState({ kind: 'cancelled' });
+        setCaptureState({ kind: 'cancelled', request_id: event.request_id, generation: event.generation });
       } else if (event.kind === 'capture-error') {
         setCaptureState({
           category: event.category,
           kind: 'error',
           message: event.message,
+          request_id: event.request_id,
+          generation: event.generation,
         });
       } else if (event.kind === 'capture-stopped') {
         setCaptureState({
           audio: event.audio,
           kind: 'stopped',
+          request_id: event.request_id,
+          generation: event.generation,
         });
       } else {
         setCaptureState({ kind: 'idle' });
@@ -492,7 +496,7 @@ export function useCaptureState(
     return true;
   }, [captureReady]);
 
-  const startFullCaptureSession = useCallback(async (deviceId?: string) => {
+  const startFullCaptureSession = useCallback(async (deviceId?: string, onOwned?: (requestId: string) => void) => {
     if (ownerRef.current !== null) return 'busy' as const;
 
     const requestId = createCaptureRequestId();
@@ -501,6 +505,9 @@ export function useCaptureState(
       mode: 'full',
       requestId,
     };
+    // Bind the dictation lease before any await or native event can complete.
+    // Busy attempts must never replace the existing capture's lease.
+    onOwned?.(requestId);
     setCaptureState({
       device: 'Starting…',
       generation: 0,
@@ -550,7 +557,7 @@ export function useCaptureState(
       if (!mountedRef.current
           || ownerRef.current?.requestId !== requestId) return 'ended' as const;
       ownerRef.current = null;
-      setCaptureState({ kind: 'error', ...normalizeError(error) });
+      setCaptureState({ kind: 'error', request_id: requestId, ...normalizeError(error) });
       return 'error' as const;
     }
   }, []);
@@ -561,8 +568,11 @@ export function useCaptureState(
     try {
       await stopCapture();
     } catch (error: unknown) {
-      if (mountedRef.current) {
-        setCaptureState({ kind: 'error', ...normalizeError(error) });
+      if (mountedRef.current && ownerRef.current === owner) {
+        setCaptureState({
+          kind: 'error', request_id: owner.requestId,
+          generation: owner.generation ?? undefined, ...normalizeError(error),
+        });
       }
     }
   }, []);
@@ -572,8 +582,12 @@ export function useCaptureState(
     if (owner) {
       void cancelCapture(owner.requestId).catch(() => {});
     }
-    // Optimistic UX; terminal event still updates to cancelled/idle.
-    setCaptureState({ kind: 'cancelled' });
+    // Optimistic UX is not a terminal: keep the original lease for late PCM,
+    // and never let this notification cancel a same-turn successor.
+    setCaptureState({
+      kind: 'cancelled', pending: true, request_id: owner?.requestId,
+      generation: owner?.generation ?? undefined,
+    });
   }, []);
 
   const stopMicTest = useCallback(() => {
