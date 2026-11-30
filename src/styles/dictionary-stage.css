@@ -1,0 +1,23 @@
+/* The Dictionary masthead, and the Add sheet's one field (ui-iter-35). */
+/* The masthead is a running head like History's and Settings' (ui-iter-31). */
+.dictionary-stage { flex-shrink: 0; padding: var(--s-9) var(--stage-pad) 0; }
+.dictionary-stage__top { align-items: center; display: flex; gap: var(--s-8) var(--s-11); justify-content: space-between; }
+.dictionary-stage__title { align-items: baseline; display: flex; flex-wrap: wrap; gap: 4px var(--s-6); min-width: 0; }
+.dictionary-stage h1 { color: #f6f6f9; font-size: var(--fs-section); font-weight: 700; letter-spacing: 0; margin: 0; }
+.dictionary-stage__lede { color: var(--mut); font-size: var(--fs-label); margin: 0; max-width: 64ch; }
+.dictionary-stage__top > .btn { flex-shrink: 0; white-space: nowrap; }
+
+/* The word sheet's label reads as plain text, not small caps. */
+.editor-form label { color: var(--fg); letter-spacing: 0; text-transform: none; }
+.editor-form .field__hint { color: var(--mut); font-size: var(--fs-secondary); margin: 0; }
+
+@media (max-width: 780px) {
+  .dictionary-stage { --stage-pad: var(--s-9); }
+  .dictionary-stage__lede { display: none; }
+}
+
+/* The list and the guide share the available height in short windows. */
+@media (max-height: 700px) {
+  .dictionary-stage { padding-top: var(--s-8); }
+  .dictionary-stage__lede { display: none; }
+}

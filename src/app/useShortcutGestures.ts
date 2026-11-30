@@ -2,7 +2,7 @@ import { isTauri } from '@tauri-apps/api/core';
 import type { OverlayResult } from '../services/shortcut/overlayVisibility';
 import { useEffect, useRef } from 'react';
 import { subscribeModal } from './modalState';
-import { handlePractice, interactionContext, setupOverProductCapture } from './gestureContext';
+import { handlePractice, interactionContext, productCaptureActive, productModalOpen, setupOverProductCapture } from './gestureContext';
 import { subscribePracticeReset } from '../features/onboarding/practiceBridge';
 import { suspendable } from '../services/shortcut/recordingSuspend';
 import { unbindWhileRecording } from '../services/shortcut/recordingUnbind';
@@ -26,7 +26,7 @@ import {
 import { useShortcutRegistration } from './useShortcutRegistration';
 import { bootRefusedText } from '../features/settings/shortcutCopy';
 import { answerShortcutQueries, emitShortcutBound } from '../services/shortcut/bindingEvents';
-import { isSettingsWindowOpen, subscribe } from '../services/settingsWindow';
+import { subscribe } from '../services/settingsWindow';
 import type {
   DogfoodPhase,
   UseDogfoodCaptureResult,
@@ -79,6 +79,7 @@ interface GestureOptions {
   onShortcutRevert?: (shortcut: string) => void;
   setup: SetupLifecycle;
   shortcutOpen: boolean;
+  shortcutStatusVisible?: () => boolean;
   state: AppState;
 }
 
@@ -145,15 +146,16 @@ export function useShortcutGestures(options: GestureOptions) {
   const registeredRef = useRef<string | null>(null);
   /** BUS-69: combo lost by a failed re-bind after recording (until recovered). */
   const lostRef = useRef<string | null>(null);
+  // Check the mounted Shortcut pane when the bind settles, not when it starts.
+  const recorderStatusVisible = () => !optionsRef.current.onboardingOpen
+    && optionsRef.current.shortcutStatusVisible?.() === true;
   /** Nothing holds the registered combo any more: tell every window. Returns it. */
   const reportLost = (message: string): string | null => {
     const lost = registeredRef.current;
     if (lost === null) return null;
     registeredRef.current = null;
     emitShortcutBound({ active: null, message, ok: false, previous: lost, shortcut: lost });
-    void isSettingsWindowOpen().then((open) => {
-      if (!open) optionsRef.current.onShortcutError?.(bootRefusedText(lost, null));
-    }, () => undefined);
+    if (!recorderStatusVisible()) optionsRef.current.onShortcutError?.(bootRefusedText(lost, null));
     return lost;
   };
   optionsRef.current = options;
@@ -294,16 +296,16 @@ export function useShortcutGestures(options: GestureOptions) {
   }, [options.now, bootReady]);
 
   useShortcutRegistration(
-    options.state.settings.shortcut, nativeControllerRef, registeredRef, optionsRef, isSettingsWindowOpen, bootReady,
+    options.state.settings.shortcut, nativeControllerRef, registeredRef, optionsRef, recorderStatusVisible, bootReady,
   );
 
-  const overProductCapture = setupOverProductCapture(options);
+  const captureActive = productCaptureActive(options);
   useEffect(() => {
     const ctx = interactionContext(options);
     documentControllerRef.current?.setContext(ctx);
     nativeControllerRef.current?.setContext(ctx);
   }, [options.onboardingOpen, options.shortcutOpen,
-    options.state.onboarding.step, overProductCapture]);
+    options.state.onboarding.step, captureActive]);
 
   // Gesture runs and Home capture share the single native overlay.
   useEffect(() => {
@@ -377,12 +379,12 @@ function handleGesture(
   optionsRef: { current: GestureOptions },
   phaseGuard: PhaseGuard,
 ) {
-  const { dictation, dogfood, onboardingOpen, shortcutOpen, state } = options;
-  if (shortcutOpen) return;
-  // Setup opened over a live product capture: the shortcut can still finish
-  // it, but starts nothing (no new product run, no practice try) meanwhile.
-  if (setupOverProductCapture(options)) {
-    if (gesture === 'hold-finish' || gesture === 'latch-finish') finishProductCapture(options, pending, optionsRef);
+  const { dictation, dogfood, onboardingOpen, state } = options;
+  // Keep finish gestures under a modal, but never start a product run there.
+  if (setupOverProductCapture(options) || (!onboardingOpen && productModalOpen(options))) {
+    if (productCaptureActive(options) && (gesture === 'hold-finish' || gesture === 'latch-finish')) {
+      finishProductCapture(options, pending, optionsRef);
+    }
     return;
   }
   if (onboardingOpen && state.onboarding.step === 3) {

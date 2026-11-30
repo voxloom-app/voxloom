@@ -10,7 +10,7 @@ type Props = {
   onSave: (word: string, editing?: string) => void;
 };
 
-/** Add/Edit sheet (D5) with inline validation error (D6). Validation is unchanged. */
+/** Add/Edit sheet (D5) with inline validation error (D6). One field: the word. Validation is unchanged. */
 export function WordDialog({ editing, words, opener, onClose, onSave }: Props) {
   const [value, setValue] = useState(editing ?? '');
   const [error, setError] = useState('');
@@ -30,16 +30,20 @@ export function WordDialog({ editing, words, opener, onClose, onSave }: Props) {
     <Dialog initialFocus="#dictionary-word" label={title} onClose={onClose} opener={opener}>
       <h2>{title}</h2>
       <form className="editor-form" onSubmit={save}>
-        <label htmlFor="dictionary-word">Word</label>
-        <input
-          aria-describedby={error ? 'dictionary-word-error' : undefined}
-          aria-invalid={error ? true : undefined}
-          autoComplete="off"
-          id="dictionary-word"
-          onChange={(event) => setValue(event.target.value)}
-          value={value}
-        />
-        {error && <p className="form-error" id="dictionary-word-error" role="alert">{error}</p>}
+        <div className="field">
+          <label htmlFor="dictionary-word">Word</label>
+          <input
+            aria-describedby={error ? 'dictionary-word-error' : 'dictionary-word-hint'}
+            aria-invalid={error ? true : undefined}
+            autoComplete="off"
+            id="dictionary-word"
+            onChange={(event) => setValue(event.target.value)}
+            value={value}
+          />
+          {error
+            ? <p className="form-error" id="dictionary-word-error" role="alert">{error}</p>
+            : <p className="field__hint" id="dictionary-word-hint">A word or name, spelled exactly as you want it written.</p>}
+        </div>
         <div className="editor-actions">
           <button className="btn" onClick={onClose} type="button">Cancel</button>
           <button className="btn primary" type="submit">Save</button>

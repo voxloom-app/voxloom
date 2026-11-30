@@ -18,8 +18,15 @@ interface ContextOptions {
  * recording: the shortcut keeps finishing it, and practice waits until it ends.
  */
 export function setupOverProductCapture(options: ContextOptions): boolean {
-  return options.onboardingOpen
-    && (options.dogfood.phase === 'starting' || options.dogfood.phase === 'recording');
+  return options.onboardingOpen && productCaptureActive(options);
+}
+
+export function productCaptureActive(options: ContextOptions): boolean {
+  return options.dogfood.phase === 'starting' || options.dogfood.phase === 'recording';
+}
+
+export function productModalOpen(options: ContextOptions): boolean {
+  return options.shortcutOpen || hasOpenModal();
 }
 
 export function interactionContext(options: ContextOptions): ShortcutContext {
@@ -28,7 +35,7 @@ export function interactionContext(options: ContextOptions): ShortcutContext {
   if (options.onboardingOpen) {
     return options.state.onboarding.step === 3 ? 'practice' : null;
   }
-  return options.shortcutOpen || hasOpenModal() ? null : 'product';
+  return productModalOpen(options) && !productCaptureActive(options) ? null : 'product';
 }
 
 export function handlePractice(options: ContextOptions, gesture: ShortcutGesture) {

@@ -25,7 +25,6 @@
   --brand-a: #b6ff3c; /* BUS-51 brand lime, both themes */
   --brand-b: #3cf0ff; /* BUS-51 brand cyan, both themes */
   --brand: linear-gradient(90deg, var(--brand-a), var(--brand-b));
-  --tile-glow: color-mix(in srgb, var(--brand-a) 25%, transparent);
   --on-brand: #08080c;
   --knob: #ffffff; /* switch knob, both themes */
   --focus: color-mix(in srgb, #b6ff3c 42%, transparent); /* dark focus ring */
@@ -33,6 +32,9 @@
   --tag-fg: #9a9aa8; /* 4.95:1 on --tag-bg */
   /* Switch off track: >=3:1 vs bg 3.5, panel 3.33, sheet 3.27, field 3.08, side 3.43; knob on it 5.61 */
   --switch-off: #66667a;
+  /* Unverified knots and chip rings (knots.css): the muted grey, unknown rather than a warning.
+     A plain colour, so the frame's dark scopes inherit it without re-declaring it. */
+  --unverified: #9494a3; /* = --mut: 6.24 on the page, 5.78 on --field, 4.72 on --navon */
 
   --r-kbd: 5px;
   --r-ctl: 7px;
@@ -47,6 +49,8 @@
 
   --font: -apple-system, BlinkMacSystemFont, system-ui, "Helvetica Neue", sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  /* ui-iter-09: your words. Transcripts and spellings are set in a macOS system serif (no font files). */
+  --font-words: "Iowan Old Style", "Palatino Linotype", Palatino, Charter, Georgia, ui-serif, serif;
   /* BUS-41 type scale: windowed value at <=1280px wide, growing linearly to
      the fullscreen value at >=1920px (TYPE-SCALE.md). The HUD keeps its own sizes.
      Media queries + calc(), no clamp() (project rule). The app requires macOS
@@ -99,10 +103,12 @@
   --navon: #e0efe5; /* mint selected nav */
   --mut-on-nav: #525b66; /* 5.79:1 on navon */
   --accfg: #376b00; /* 5.40 on navon; white text on it 6.43 */
-  --ok: #156d2b; /* AA text: 5.25+ on all surfaces; 10% badge tint: 4.58 seg, 5.05 field, 5.28 bg, 5.56 panel */
-  --info: #00717f; /* AA: 4.65 seg, 4.81 navon, 5.19 field, 5.42 bg, 5.72 panel */
-  --warn: #945600; /* AA: 4.76 seg, 4.92 navon, 5.30 field, 5.54 bg, 5.85 panel */
-  --err: #bf2c32; /* AA: 4.72 seg, 4.87 navon, 5.25 field, 5.49 bg, 5.80 panel */
+  /* Statuses match the frame's (daylight.css). AA text 5.19+ on seg, navon, field, bg and panel. */
+  --ok: #146629; /* 10% badge tint: 5.00 seg, 5.55 field, 5.77 bg, 6.10 panel */
+  --info: #006673; /* 10% badge tint: 4.71 seg, 5.23 field, 5.43 bg, 5.75 panel */
+  --warn: #8c5100;
+  --err: #ad242b; /* 10% badge tint: 4.76 seg, 5.27 field, 5.53 bg, 5.81 panel */
+  --unverified: #6c7480; /* one quiet grey for every Unverified mark: 3.84 seg, 4.47 bg, 4.72 panel */
   --accent-text: #ffffff;
   /* >=3:1 vs bg 3.68, panel 3.88, field 3.52, side 3.43; white knob on it 3.88 */
   --switch-off: #7a828e;
@@ -110,8 +116,6 @@
   --mint: #e8f6ee;
   --mint-line: #c4e3cf;
   --seg-on-fg: #0f3d1c; /* selected chip label: 10.82 on segon */
-  --hero-wash: linear-gradient(120deg, var(--mint), var(--panel) 78%);
-  --dictate-wash: linear-gradient(180deg, var(--mint), var(--panel) 85%);
 }
 
 /* Legacy names used by existing component rules, mapped onto the tokens.

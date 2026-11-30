@@ -67,8 +67,11 @@ describe('BUS-41 type scale tokens', () => {
     expect(literalFontSizes('a{font-size: var(--fs-body); font: inherit}')).toEqual([]);
   });
 
-  it('keeps the HUD on its own size', () => {
-    expect(css('hud.css')).toContain('font-size: 12.5px;');
-    expect(css('hud.css')).not.toContain('var(--fs-');
+  it('keeps the Island HUD sizes independent of the app scale', () => {
+    const hud = css('hud.css');
+    expect(hud).toMatch(/\.hud-caption \{[^}]*font-size: 11\.5px;/);
+    expect(hud).toMatch(/\.hud-clock \{[^}]*font: 600 10px\/1 var\(--mono\);[^}]*font-variant-numeric: tabular-nums;/);
+    expect(hud).toMatch(/\.hud-label \{[^}]*font-size: 13px;/);
+    expect(hud).not.toContain('var(--fs-');
   });
 });

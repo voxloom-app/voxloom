@@ -33,6 +33,7 @@ it('joins real capture/STT/delivery hooks for hold then hands-free, preserves ho
   rerender(ui());
   await waitFor(() => expect(screen.getByRole('button', { name: /Try double-tap/ })).toBeEnabled());
   expect(field).toHaveValue('Speech boundary fixture.');
+  expect(screen.getByText('Inserted. Hold to talk works.')).toHaveAttribute('role', 'status');
   await user.click(screen.getByRole('button', { name: /Try double-tap/ }));
   expect(screen.getByRole('heading', { name: /Now, go hands-free/ })).toBeInTheDocument();
   expect(screen.getByText('✓ Hold to talk')).toBeInTheDocument();
@@ -54,6 +55,37 @@ it('joins real capture/STT/delivery hooks for hold then hands-free, preserves ho
   expect(screen.getByText(/Your shortcut works in other apps once setup closes/)).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Open Voxloom' }));
   expect(close).toHaveBeenCalledOnce();
+});
+
+it.each([false, true])('shows the current practice failure even after a prior success: %s', async (priorSuccess) => {
+  fake.state = { kind: 'idle' };
+  fake.start.mockClear();
+  const io = {
+    native: true, query: async () => ({ microphone: 'authorized', accessibility: 'authorized' } as const),
+    request: vi.fn(), openSettings: vi.fn(), readiness: async (modelId: string) => ({ modelId, ready: true, reason: null }),
+    download: vi.fn(), cancelDownload: vi.fn(), activeShortcut: () => 'Ctrl + Shift + Space',
+  };
+  const progressStorage = { read: () => JSON.stringify({ version: 1, step: 3 }), write: vi.fn() };
+  const ui = () => <AppProvider><Onboarding boundary={io} onClose={vi.fn()} progressStorage={progressStorage} /></AppProvider>;
+  const { rerender } = render(ui());
+  const field = screen.getByRole('textbox', { name: 'Practice dictation field' });
+  async function tryHold(id: string, count: number) {
+    field.focus();
+    await act(async () => dispatchPracticeGesture('hold-start'));
+    await waitFor(() => expect(fake.start).toHaveBeenCalledTimes(count));
+    act(() => dispatchPracticeGesture('hold-finish'));
+    fake.state = { kind: 'stopped', audio: { id, duration_ms: 1300, sample_rate_hz: 16000 } };
+    rerender(ui());
+  }
+  if (priorSuccess) {
+    await tryHold('practice-prior', 1);
+    await screen.findByText('Inserted. Hold to talk works.');
+  }
+  fake.transcribe.mockResolvedValueOnce({ text: '' });
+  await tryHold('practice-silent', priorSuccess ? 2 : 1);
+  expect(await screen.findByText('No speech detected. Check your microphone and try again.')).toHaveAttribute('role', 'status');
+  expect(screen.queryByText(/^Inserted\./)).not.toBeInTheDocument();
+  if (priorSuccess) expect(screen.getByRole('button', { name: /Try double-tap/ })).toBeEnabled();
 });
 
 it('moving on after a successful try neither cancels capture nor reports a cancelled one', async () => {

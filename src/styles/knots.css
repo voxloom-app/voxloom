@@ -1,0 +1,36 @@
+/* One Knot (2026-11-29): every dictation's outcome ties the same round knot, read by how
+   full it is. Inserted and Pasted share the solid green knot (Inserted no longer happens in
+   practice; the words beside a Pasted knot still say Pasted); Copied is a ring with a small
+   core; Failed is a ring struck through; Unverified is a hollow bead, one even line with the
+   page colour inside, so a day of unconfirmed runs reads as beads on a thread, not as
+   warnings. History's rows, Home's Earlier rows, key and weft, and Recall all tie it. A
+   surface may set --knot-size and --knot-fill (the colour behind the knot, where a thread
+   runs through it) but never re-dyes a knot. Knots are decorative: the words beside them
+   name the outcome. */
+.knot {
+  --knot-tone: var(--ok);
+  background: var(--knot-tone);
+  border-radius: 50%;
+  box-sizing: border-box;
+  display: inline-block;
+  flex: none;
+  height: var(--knot-size, 10px);
+  width: var(--knot-size, 10px);
+}
+.knot[data-status="copied"] {
+  --knot-tone: var(--info);
+  background: radial-gradient(circle closest-side, var(--knot-tone) 53%, var(--knot-fill, var(--bg)) 70%);
+  border: 2px solid var(--knot-tone);
+}
+.knot[data-status="failed"] {
+  --knot-tone: var(--err);
+  background:
+    linear-gradient(135deg, transparent calc(50% - 1px), var(--knot-tone) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)),
+    var(--knot-fill, var(--bg));
+  border: 2px solid var(--knot-tone);
+}
+.knot[data-status="unverified"] {
+  --knot-tone: var(--unverified);
+  background: var(--knot-fill, var(--bg));
+  border: 1.5px solid var(--knot-tone);
+}

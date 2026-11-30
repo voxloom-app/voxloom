@@ -1,45 +1,56 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useState } from 'react';
 import { useApp } from '../../app/AppContext';
 import { canStartDictation } from '../../app/state';
 import { EmptyState } from '../../components/EmptyState';
 import { SearchField } from '../../components/SearchField';
-import { SegmentedControl } from '../../components/SegmentedControl';
 import { canRetry } from '../../domain/records';
-import type { DictationRecord, HistoryStatus, Settings } from '../../domain/types';
+import type { DictationRecord, Settings } from '../../domain/types';
 import { isTauriEnv } from '../../services/capture/captureService';
+import { SettingsStopLink } from '../settings/SettingsStopLink';
+import { focusHistoryRecord } from './focusHistoryRecord';
+import { hourRuns } from './hourRuns';
 import { HistoryRow } from './HistoryRow';
+import { groupByDay } from './historyLoom';
+import { HistoryDayHead } from './HistoryDayHead';
 
 interface HistoryProps {
   onToast: (message: string) => void;
+  recalledId?: string | null;
+  onRecalled?: () => void;
 }
 
-type Filter = HistoryStatus | 'all';
-
-const filters: { value: Filter; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'inserted', label: 'Inserted' },
-  { value: 'pasted', label: 'Pasted' },
-  { value: 'copied', label: 'Copied' },
-  { value: 'failed', label: 'Failed' },
-  { value: 'unverified', label: 'Unverified' },
-];
-
 const retentionCopy: Record<Settings['transcriptRetention'], string> = {
-  '30-days': 'Kept for 30 days (Settings › Privacy).',
-  forever: 'Kept until you delete them (Settings › Privacy).',
-  off: 'Transcript retention is off (Settings › Privacy).',
+  '30-days': 'Kept for 30 days',
+  forever: 'Kept until you delete them',
+  off: 'Transcript retention is off',
 };
 
-export function History({ onToast }: HistoryProps) {
+/** History opens on the words (ui-iter-39): one header line with the search, then each
+ * day's words on one thread with their hours in the time margin. There is no status
+ * filter and no key line: every outcome stays on the page, told row by row by its knot, and
+ * an unverified row's caution appears beside its actions. Search is the only way to
+ * narrow the list. */
+export function History({ onToast, recalledId, onRecalled }: HistoryProps) {
   const { clipboard, dictation, history, now, state } = useApp();
   const isNative = isTauriEnv();
   const [currentTime, setCurrentTime] = useState(now);
   const [query, setQuery] = useState('');
-  const [status, setStatus] = useState<Filter>('all');
-  const records = [...state.records]
-    .filter((record) => status === 'all' || record.status === status)
-    .filter((record) => record.text.toLowerCase().includes(query.toLowerCase()))
-    .sort((a, b) => b.createdAt - a.createdAt);
+  const sorted = [...state.records].sort((a, b) => b.createdAt - a.createdAt);
+  const matches = (record: DictationRecord) => record.text.toLowerCase().includes(query.toLowerCase());
+  const records = sorted.filter(matches);
+  const target = recalledId ? sorted.find((record) => record.id === recalledId) : null;
+  const excluded = Boolean(target && !matches(target));
+  const groups = groupByDay(records, currentTime);
+
+  useLayoutEffect(() => {
+    if (recalledId == null) return;
+    if (excluded) {
+      setQuery('');
+      return;
+    }
+    focusHistoryRecord(recalledId);
+    onRecalled?.();
+  }, [excluded, onRecalled, recalledId]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setCurrentTime(now()), 1_000);
@@ -70,42 +81,53 @@ export function History({ onToast }: HistoryProps) {
 
   return (
     <section aria-labelledby="history-title" className="history">
-      <header className="page-head">
-        <h1 id="history-title">History</h1>
-        <p>
-          {retentionCopy[state.settings.transcriptRetention]}{' '}
-          {isNative
-            ? 'Audio isn’t saved, so audio retry isn’t available in the desktop app.'
-            : 'Failed dictations can be retried while their temporary recovery buffer lasts.'}
-        </p>
-      </header>
-      <div className="history-tools">
+      <header className="stage history-stage">
+        <div className="history-stage__title">
+          <h1 id="history-title">History</h1>
+          <p className="history-stage__lede">
+            {retentionCopy[state.settings.transcriptRetention]} · Settings › <SettingsStopLink tab="transcripts">Transcripts</SettingsStopLink>
+          </p>
+        </div>
         <SearchField label="Search history" onChange={setQuery} placeholder="Search transcripts" value={query} />
-        <SegmentedControl label="History status" onChange={setStatus} options={filters} size="sm" value={status} />
-      </div>
-      <div className="history-list card">
-        {records.map((record) => (
-          <HistoryRow
-            canStart={canStartDictation(state.dictation)}
-            currentTime={currentTime}
-            isNative={isNative}
-            key={record.id}
-            onCopy={(text) => { void copy(text); }}
-            onDelete={(id) => history.delete(id)}
-            onRetry={retry}
-            record={record}
-          />
-        ))}
-        {!state.records.length && (
-          <EmptyState icon="clock" title="No dictations yet">
-            Hold the shortcut in any app to dictate. Transcripts appear here.
-          </EmptyState>
-        )}
-        {state.records.length > 0 && !records.length && (
-          <EmptyState icon="search" title="No history matches these filters">
-            Clear the search or choose All.
-          </EmptyState>
-        )}
+      </header>
+      <div className="page-body">
+        <div className="history-timeline">
+          {groups.map((group) => (
+            <div className="history-day" key={group.key}>
+              <HistoryDayHead group={group} />
+              <div className="history-list">
+                {hourRuns(group.records).map((run, i, runs) => (
+                  <Fragment key={run.key}>
+                    {/* One hour needs no mark; two or more get one each, in the time margin. */}
+                    {runs.length > 1 && <p className="history-hour" data-first={i === 0 || undefined}><span>{run.label}</span></p>}
+                    {run.records.map((record) => (
+                      <HistoryRow
+                        canStart={canStartDictation(state.dictation)}
+                        currentTime={currentTime}
+                        isNative={isNative}
+                        key={record.id}
+                        onCopy={(text) => { void copy(text); }}
+                        onDelete={(id) => history.delete(id)}
+                        onRetry={retry}
+                        record={record}
+                      />
+                    ))}
+                  </Fragment>
+                ))}
+              </div>
+            </div>
+          ))}
+          {!state.records.length && (
+            <EmptyState icon="clock" title="No dictations yet">
+              Hold the shortcut in any app to dictate. Transcripts appear here.
+            </EmptyState>
+          )}
+          {state.records.length > 0 && !records.length && (
+            <EmptyState icon="search" title="No history matches this search">
+              Clear the search to see every dictation.
+            </EmptyState>
+          )}
+        </div>
       </div>
     </section>
   );

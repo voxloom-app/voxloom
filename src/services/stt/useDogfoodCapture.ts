@@ -37,7 +37,7 @@ import {
 import { useDogfoodLiveSession } from './dogfoodSessionState';
 import { createSttModelStore } from './factory';
 import { resolveTranscriptionModelId } from './resolveModelId';
-import type { Transcript } from './types';
+import type { DogfoodTranscript } from './dogfoodPhase';
 import { useCleanupEngine } from './useCleanupEngine';
 import { useDogfoodProcessing } from './useDogfoodProcessing';
 import { useDogfoodSession } from './useDogfoodSession';
@@ -114,7 +114,7 @@ export interface UseDogfoodCaptureResult {
   hudReady: boolean;
   start: (origin?: DogfoodOrigin) => Promise<void>;
   stop: () => Promise<void>;
-  transcript: Transcript | null;
+  transcript: DogfoodTranscript | null;
 }
 
 export function useDogfoodCapture(

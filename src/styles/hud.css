@@ -1,65 +1,78 @@
-/* HUD (UI PR 8, SPEC § HUD behavior rules; mocks hud.html, hud-transcribing.html).
-   The HUD is the same dark pill on any wallpaper, so it doesn't follow the app theme. */
-
-/* Option A: the bars settle into an even row; the gradient shimmers and pulses (1.6 s). */
-/* Listening and transcribing share one 118px row in a 136px pill, so nothing jumps. */
-.recording--overlay .wave { gap: 2px; width: 118px; }
-.recording--overlay .wave i { flex-basis: 3px; }
-
-/* 24 rounded 3px bars on a 5px pitch (exactly 118px, full caps at both ends). */
-.hud-transcribing {
-  animation: hud-pulse 1.6s ease-in-out infinite;
-  height: 6px;
-  margin: 4px 0;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5' height='6'%3E%3Crect width='3' height='6' rx='1.5'/%3E%3C/svg%3E") 0 0 / 5px 6px repeat-x;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5' height='6'%3E%3Crect width='3' height='6' rx='1.5'/%3E%3C/svg%3E") 0 0 / 5px 6px repeat-x;
-  overflow: hidden;
-  width: 118px;
-}
-
-/* Shimmer is a compositor-only transform: a 2× wide repeating gradient slides by half. */
-.hud-transcribing i {
-  animation: hud-shimmer 1.6s linear infinite;
-  background: linear-gradient(90deg, var(--brand-a), var(--brand-b), var(--brand-a), var(--brand-b), var(--brand-a));
-  display: block;
-  height: 100%;
-  width: 200%;
-  will-change: transform;
-}
-
-@keyframes hud-shimmer { to { transform: translateX(-50%); } }
-@keyframes hud-pulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
-
-@keyframes hud-breathe { 0%, 100% { opacity: .6; } 50% { opacity: .9; } }
-
-/* Reduce Motion (BUS-50): no shimmer, a slow 3 s opacity breathe. */
-@media (prefers-reduced-motion: reduce) {
-  .hud-transcribing { animation: hud-breathe 3s ease-in-out infinite; }
-  .hud-transcribing i { animation: none; will-change: auto; }
-}
-
-/* Result states: ~2.5 s each (timed by overlayBridge). */
-.hud-result {
+/* Island's opaque ink and edge also work on light desktops and previews. */
+.hud-capsule {
+  --hud-ink: #050606;
+  --hud-tone: var(--brand-a);
   align-items: center;
-  background: #0e0e14;
-  border-radius: 14px;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-a) 35%, transparent), 0 0 0 .5px rgba(0, 0, 0, .6), 0 0 18px color-mix(in srgb, var(--brand-b) 14%, transparent);
-  color: #ececf1;
+  background: var(--hud-ink);
+  border: 1px solid #747a76;
+  border-radius: 16px;
+  color: #f5f8f6;
   display: flex;
-  font-size: 12.5px;
-  font-weight: 600;
-  gap: 7px;
-  height: 30px;
+  font-family: var(--font);
+  gap: 8px;
+  height: 28px;
+  padding: 0 9px 0 3px;
+  pointer-events: none;
+  width: 142px;
+}
+
+.overlay-document .hud-capsule {
   left: 50%;
-  padding: 0 14px;
   position: absolute;
   top: 50%;
   transform: translate(-50%, -50%);
+}
+
+/* The tide and pen borrow Island's wait-ring arc and track. */
+.hud-capsule[data-waveform="processing"] {
+  --hud-readout: var(--brand-b);
+  --hud-track: #496a6d;
+}
+.hud-caption, .hud-clock {
+  position: absolute;
+  top: 3px;
+}
+.hud-caption {
+  animation: hud-readout 160ms ease-out 200ms both;
+  font-size: 11.5px;
+  font-weight: 700;
+  left: 32px;
+  /* Island stacks these; the Tide keeps them side by side in 142px. */
+  letter-spacing: -.04em;
+  line-height: 1;
+}
+.hud-clock {
+  animation: hud-readout 180ms ease-out both;
+  color: var(--hud-readout);
+  font: 600 10px/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  right: 7px;
+}
+
+.hud-result { --hud-tone: var(--brand-b); }
+.hud-result--unverified { --hud-tone: var(--warn); }
+.hud-result--failed { --hud-tone: var(--err); }
+
+/* Only the result needs a longer face. Size to the actual font metrics,
+   not a fixed shuttle mask. The words keep at least 20px at either end. */
+.hud-result {
+  max-width: calc(100vw - 8px);
+  min-width: 142px;
+  padding-right: 21px;
+  width: max-content;
+}
+
+.hud-label {
+  animation: hud-settle 150ms ease-out;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
   white-space: nowrap;
 }
 
-.hud-result--copied .icon { color: var(--brand-a); }
-.hud-result--failed { box-shadow: inset 0 0 0 1px rgba(255, 107, 107, .5), 0 0 0 .5px rgba(0, 0, 0, .6); }
-.hud-result--failed .icon { color: #ff6b6b; }
-.hud-result--unverified { box-shadow: inset 0 0 0 1px rgba(255, 176, 32, .5), 0 0 0 .5px rgba(0, 0, 0, .6); }
-.hud-result--unverified .icon { color: #ffb020; }
+@keyframes hud-readout { from { opacity: 0; } }
+@keyframes hud-settle { from { opacity: 0; transform: translateX(-2px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-label, .hud-caption, .hud-clock { animation: none; }
+}

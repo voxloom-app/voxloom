@@ -13,9 +13,11 @@ interface DialogProps {
   /** Override only the Escape action (e.g. cancel dictation but retain the note). */
   onEscape?: () => void;
   opener?: HTMLElement | null;
+  /** CSS selector for a focus target when the opener has been removed. */
+  fallbackOpener?: string;
 }
 
-export function Dialog({ children, initialFocus, label, onClose, onEscape, opener }: DialogProps) {
+export function Dialog({ children, fallbackOpener, initialFocus, label, onClose, onEscape, opener }: DialogProps) {
   const panel = useRef<HTMLDivElement>(null);
 
   useEffect(() => beginModal(), []);
@@ -37,9 +39,10 @@ export function Dialog({ children, initialFocus, label, onClose, onEscape, opene
         if (wasHidden === null) root.removeAttribute('aria-hidden');
         else root.setAttribute('aria-hidden', wasHidden ?? 'true');
       }
-      opener?.focus();
+      if (opener?.isConnected) opener.focus();
+      else if (fallbackOpener) document.querySelector<HTMLElement>(fallbackOpener)?.focus();
     };
-  }, [initialFocus, opener]);
+  }, [fallbackOpener, initialFocus, opener]);
 
   useEffect(() => {
     const handleEscape = (event: globalThis.KeyboardEvent) => {
@@ -62,17 +65,24 @@ export function Dialog({ children, initialFocus, label, onClose, onEscape, opene
       onKeyDown={(event) => trapTab(event, panel.current)}
       role="dialog"
     >
-      <div className="overlay__panel" onMouseDown={(event) =>
-        event.stopPropagation()} ref={panel}>
-        <button
-          aria-label={`Close ${label}`}
-          className="xbtn modal-close"
-          onClick={onClose}
-          type="button"
-        >
-          <Icon name="x" size={12} />
-        </button>
-        {children}
+      {/* The sheet hangs from the window's top edge on two threads: a lit rod on top,
+          the cloth unrolling from it, and the warp left loose as a fringe (ui-iter-19). */}
+      <div className="overlay__hang" onMouseDown={(event) => event.stopPropagation()}>
+        <span aria-hidden="true" className="overlay__rod" />
+        <div className="overlay__cloth">
+          <div className="overlay__panel" ref={panel}>
+            <button
+              aria-label={`Close ${label}`}
+              className="xbtn modal-close"
+              onClick={onClose}
+              type="button"
+            >
+              <Icon name="x" size={12} />
+            </button>
+            {children}
+          </div>
+        </div>
+        <span aria-hidden="true" className="overlay__fringe" />
       </div>
     </div>,
     document.body,

@@ -1,0 +1,133 @@
+/* Only the measured bars and ring move while listening. The microphone
+   stays lit at true zero; no ambient animation masquerades as input. */
+.hud-signal {
+  align-items: center;
+  background: var(--hud-tone);
+  border-radius: 50%;
+  color: #152020;
+  display: inline-flex;
+  flex: none;
+  height: 20px;
+  justify-content: center;
+  transition: background-color 140ms ease-out;
+  width: 20px;
+}
+
+.hud-capsule > .hud-signal { color: var(--hud-ink); transition: none; }
+.hud-capsule[data-waveform="processing"] > .hud-signal {
+  background: color-mix(in srgb, var(--hud-readout) 16%, var(--hud-ink));
+  box-shadow: inset 0 0 0 1px var(--hud-track);
+  color: var(--hud-readout);
+}
+
+.hud-signal .icon { stroke-width: 2; }
+.hud-knot { fill: none; stroke: currentColor; stroke-width: 1.5px; }
+.hud-knot .knot__core { fill: currentColor; stroke: none; }
+.hud-knot .knot__fray { stroke-dasharray: 2.6 2.6; }
+
+/* Voice pushes the ring from the well's edge to the inside of the capsule's rim. */
+.hud-ring {
+  border: 1.5px solid var(--hud-tone);
+  border-radius: 50%;
+  inset: 0;
+  position: absolute;
+  transition: transform 65ms linear, opacity 65ms linear;
+}
+
+/* Reuse the voice ring, but don't interpolate from its last live scale or opacity. */
+.hud-capsule[data-waveform="processing"] > .hud-signal .hud-ring {
+  border: 2px solid var(--hud-readout);
+  border-left-color: transparent;
+  opacity: 1;
+  transform: rotate(-45deg);
+  transition: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hud-capsule[data-waveform="processing"] > .hud-signal .hud-ring {
+    animation: hud-turn 1.1s linear infinite;
+  }
+}
+@keyframes hud-turn { from { transform: rotate(-45deg); } to { transform: rotate(315deg); } }
+
+.hud-capsule .wave {
+  align-items: center;
+  display: flex;
+  flex: 1;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+}
+
+/* Interpolate the 20Hz input on the compositor, without a frame loop or
+   per-frame layout. Newest is beside the mic; older samples recede to the right. */
+.hud-capsule .wave i {
+  background: var(--brand-a);
+  border-radius: 4px;
+  height: 18px;
+  transition: transform 65ms linear;
+  width: 4px;
+}
+.hud-capsule .wave i:nth-child(-n+10) { opacity: .8; }
+.hud-capsule .wave i:nth-child(-n+5) { opacity: .58; }
+
+/* Keep the bars mounted outside text layout, 6px apart in every phase. */
+.overlay-document .wave {
+  gap: 2px;
+  height: 18px;
+  left: 32px;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.hud-capsule .wave[data-form="tide"] i {
+  --tide-settle: 390ms cubic-bezier(.25,.65,.25,1) both;
+  --tide-roll: 2.65s linear calc(390ms + var(--tide-step)) infinite;
+  animation: tide-settle var(--tide-settle), tide-roll var(--tide-roll);
+  background: var(--hud-track);
+  opacity: 1;
+  position: relative;
+  transform: translateY(5.5px) scaleY(.13);
+  transition: none;
+}
+
+/* The crest lights the same bars; the track remains visible at rest. */
+.hud-capsule .wave[data-form="tide"] i::after {
+  animation: tide-fade var(--tide-settle), tide-crest var(--tide-roll);
+  background: var(--hud-readout);
+  border-radius: inherit;
+  content: "";
+  inset: 0;
+  opacity: 0;
+  position: absolute;
+}
+@keyframes tide-fade { 0%, 21% { opacity: 1; } }
+@keyframes tide-crest {
+  0%, 42%, 100% { opacity: 0; }
+  17%, 21% { opacity: 1; }
+}
+
+/* Let go of the live height once, then roll a crest independent of mic input. */
+@keyframes tide-settle {
+  0%, 21% { transform: translateY(0) scaleY(var(--tide-hold)); }
+  100% { transform: translateY(5.5px) scaleY(.13); }
+}
+@keyframes tide-roll {
+  0%, 42%, 100% { transform: translateY(5.5px) scaleY(.13); }
+  9% { transform: translateY(5.5px) scaleY(.20); }
+  17% { transform: translateY(5.5px) scaleY(.48); }
+  21% { transform: translateY(5.5px) scaleY(.50); }
+  28% { transform: translateY(5.5px) scaleY(.28); }
+}
+.hud-capsule .wave[data-form="knot"] i {
+  background: var(--hud-tone);
+  opacity: 0;
+  transition: transform 230ms ease-in, opacity 100ms 130ms;
+}
+.hud-signal { position: relative; z-index: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-capsule .wave[data-form] i, .hud-capsule .wave[data-form="tide"] i::after,
+  .hud-signal, .hud-ring { animation: none; transition: none; }
+  .hud-capsule .wave[data-form="tide"] i:is(:nth-child(8), :nth-child(10)) { transform: translateY(5.5px) scaleY(.3); }
+  .hud-capsule .wave[data-form="tide"] i:nth-child(9) { transform: translateY(5.5px) scaleY(.5); }
+  .hud-capsule .wave[data-form="tide"] i:nth-child(n+8):nth-child(-n+10)::after { opacity: 1; }
+}

@@ -163,9 +163,10 @@ export function useDogfoodProcessing({
       // saved cancellation decision before publishing History or a toast.
       await settleCancellation();
       if (cancellation.cancelled) return;
+      const recordId = `dogfood-${audio.id}`;
       if (current()) {
         guard?.result(result);
-        setTranscript(result.transcript);
+        setTranscript({ ...result.transcript, recordId });
         setHudResult(hudResultFor(result.delivery));
         setPhase('success');
       }
@@ -173,7 +174,7 @@ export function useDogfoodProcessing({
       const record = createDogfoodRecord({
         cleanup: provenance,
         durationMs: audio.duration_ms,
-        id: `dogfood-${audio.id}`,
+        id: recordId,
         mayHaveInserted: result.delivery.mayHaveInserted,
         model: modelId,
         now: (optionsRef.current.now ?? Date.now)(),
