@@ -13,10 +13,10 @@ export interface CleanupModel {
    * hides the block mid-use.
    */
   workerAvailable: boolean;
-  /** Re-reads `cleanup_model_status`. */
-  refresh: () => Promise<void>;
-  /** Applies a status from a download result, without another read. */
-  apply: (status: CleanupModelStatus) => void;
+  /** Re-reads `cleanup_model_status`; background reads retain the visible controls. */
+  refresh: (background?: boolean) => Promise<void>;
+  /** Applies a result without another read; false rejects a stale native revision. */
+  apply: (status: CleanupModelStatus) => boolean | void;
   /** The native store, created lazily. */
   store: () => CleanupModelStore;
 }
@@ -47,7 +47,7 @@ const noop = () => {};
 
 /**
  * The window's shared cleanup model status (see `cleanupModelCache`). Every
- * consumer sees one result; mounting another one never re-reads it.
+ * consumer sees one result; download observers reconcile native transfers.
  * `modelStore` is a test seam.
  */
 export function useCleanupModel(isNative: boolean, modelStore?: CleanupModelStore): CleanupModel {

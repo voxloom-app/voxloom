@@ -3,7 +3,7 @@ import type {
   CleanupEngine,
   CleanupModelStore,
 } from './contracts';
-import { cancelCleanupDownload, deleteCleanupModel, downloadCleanupModel } from './modelDownload';
+import { cancelCleanupDownload, deleteCleanupModel, downloadCleanupModel, subscribeCleanupDownload } from './modelDownload';
 import type {
   CleanupAttempt,
   CleanupModelStatus,
@@ -178,6 +178,7 @@ export function createTauriCleanupModelStore(): CleanupModelStore {
     cancelDownload: cancelCleanupDownload,
     delete: deleteCleanupModel,
     download: downloadCleanupModel,
+    subscribeDownload: subscribeCleanupDownload,
     async status() {
       return modelInvoke<CleanupModelStatus>('cleanup_model_status');
     },

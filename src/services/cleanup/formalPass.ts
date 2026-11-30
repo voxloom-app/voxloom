@@ -16,13 +16,18 @@ const LIKE_FOLLOWERS = new Set([
 ]);
 const CONJUNCTIONS = new Set(['and', 'but', 'so', 'or']);
 /**
- * `'s` is `is` (or `has` before been/got) only after these words, never a
+ * `'s` can be `is` or `has` after these words, never a
  * possessive. Not everyone/someone: `Everyone's laptop` is a possessive.
  */
 const IS_HOSTS = new Set([
   'it', 'that', 'what', 'there', 'here', 'he', 'she', 'where', 'who', 'how',
   'everything', 'nothing', 'something',
 ]);
+// A small affirmative copular floor, not a participle/adverb classifier.
+// `lost`, `taken`, `eaten`, `finished`, `gone`, etc. admit has/is readings;
+// unknown complements stay contracted instead of guessing either tense.
+const IS_COMPLEMENTS = new Set(['a', 'an', 'cool', 'fine', 'okay', 'ok', 'ready', 'happy', 'sure', 'true', 'false']);
+const INTENSIFIERS = new Set(['so', 'very', 'too', 'quite', 'really']);
 const WHOLE: Record<string, string> = {
   'can\'t': 'cannot', 'won\'t': 'will not', 'shan\'t': 'shall not', 'i\'m': 'I am',
   'let\'s': 'let us', gonna: 'going to', wanna: 'want to', gotta: 'have to',
@@ -46,7 +51,7 @@ function withCase(source: string, replacement: string): string {
   return /^\p{Lu}/u.test(source) ? replacement[0].toUpperCase() + replacement.slice(1) : replacement;
 }
 
-function expandWord(text: string, next: string | undefined): string {
+function expandWord(text: string, following: string[]): string {
   const lower = text.toLowerCase().replaceAll('’', '\'');
   const whole = WHOLE[lower];
   if (whole) return withCase(text, whole);
@@ -54,8 +59,13 @@ function expandWord(text: string, next: string | undefined): string {
   if (!contraction) return text;
   const [, stem, suffix] = contraction;
   if (suffix === '\'s' && !IS_HOSTS.has(stem)) return text;
+  const next = following[0];
+  let copula = 0;
+  while (INTENSIFIERS.has(following[copula])) copula++;
+  const has = next === 'been' || next === 'got';
+  if (suffix === '\'s' && !has && !IS_COMPLEMENTS.has(following[copula])) return text;
   const tail = suffix === '\'re' ? 'are' : suffix === '\'ve' ? 'have' : suffix === '\'ll' ? 'will'
-    : suffix === 'n\'t' ? 'not' : next === 'been' || next === 'got' ? 'has' : 'is';
+    : suffix === 'n\'t' ? 'not' : has ? 'has' : 'is';
   if (suffix === 'n\'t' && stem === 'ai') return text;
   return `${text.slice(0, stem.length)} ${tail}`;
 }
@@ -156,8 +166,14 @@ export function formalPass(text: string): string {
   markFillers(pieces);
   pieces.forEach((piece, index) => {
     if (!piece.word || piece.removed || !editable(piece.text, true)) return;
-    const next = pieces.slice(index + 1).find((later) => later.word && !later.removed)?.text.toLowerCase();
-    piece.text = expandWord(piece.text, next);
+    const following: string[] = [];
+    for (const later of pieces.slice(index + 1)) {
+      // Look through removed fillers, not through sentences, quoted/code
+      // spans or other protected values to a different clause's auxiliary.
+      if (!later.word && !/^[\s,]*$/u.test(later.text)) break;
+      if (later.word && !later.removed) following.push(later.text.toLowerCase());
+    }
+    piece.text = expandWord(piece.text, following);
   });
   return join(pieces).replace(/\uE000(\d+)\uE001/gu, (_, at: string) => kept[Number(at)]).trim();
 }

@@ -24,6 +24,10 @@ describe('Formal accepts a real rewrite', () => {
     ['let\'s meet Tuesday, sorry, Wednesday at noon', 'Let us meet on Wednesday at noon.'],
     ['open src/auth/session.ts and check line 48, you know', 'Open src/auth/session.ts and check line 48.'],
     ['so yeah we can\'t ship it to NASA yet', 'We cannot ship it to NASA yet.'],
+    // Word/participant order is not itself a semantic role or scope check.
+    ['Rowan paid Casey for the work.', 'Casey was paid by Rowan for the work.'],
+    ['Rowan paid Casey for the work yesterday.', 'Yesterday, Rowan paid Casey for the work.'],
+    ['Rowan and Casey reviewed the work.', 'Casey and Rowan reviewed the work.'],
   ])('%s → %s', (raw, rewrite) => {
     expect(validateCleanupOutput(raw, rewrite, [], 'formal')).toBe(rewrite);
   });

@@ -162,7 +162,8 @@ function factsHold(ref: string, candidate: string, dictionary: readonly string[]
   if (missing.some((name) => !spoken.has(name.toLowerCase()))) return false;
   // A capitalized opener may be a name too: it stays, as itself or its repair.
   const kept = new Set(output.map(stem));
-  const keysOf = (word: string) => sourceKeys.find((keys) => keys.includes(word)) ?? [word];
+  const keysOf = (word: string) => sourceKeys.find((keys) =>
+    keys.some((key) => key.replace(/['’]s$/u, '') === word)) ?? [word];
   if (openers(ref).some((word) => !keysOf(word).some((key) => kept.has(stem(key))))) return false;
   // No new names: an answer ("… is Paris") or a swapped person is not a rewrite.
   const known = new Set([...source, ...dictionary.map((term) => term.toLowerCase())]);

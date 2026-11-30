@@ -21,6 +21,8 @@ export interface CleanupEngine {
 
 export interface CleanupModelStore {
   status(): Promise<CleanupModelStatus>;
+  /** App-wide progress, including transfers started by another renderer. */
+  subscribeDownload?(onProgress: (progress: CleanupDownloadProgress) => void): Promise<() => void>;
   /** BUS-181: one-click download, the only way to install a model. Test fakes may omit it. */
   download?(
     modelId: string, onProgress?: (progress: CleanupDownloadProgress) => void,

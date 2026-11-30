@@ -33,6 +33,9 @@ pub struct ModelStatus {
     pub runtime_available: bool,
     pub sha256: &'static str,
     pub models: Vec<ModelEntry>,
+    /// App-wide transfer state, independent of the initiating renderer.
+    pub download: Option<download::DownloadProgress>,
+    pub download_revision: u64,
 }
 
 #[derive(Debug, PartialEq, Eq, serde::Serialize)]
@@ -52,6 +55,9 @@ struct StoreInner {
     leases: HashMap<&'static str, usize>,
     /// Cancel flag of the running download (BUS-181), if any.
     download: Option<Arc<AtomicBool>>,
+    download_progress: Option<download::DownloadProgress>,
+    /// Orders transfer snapshots AND store writes (e.g. deletion), fencing delayed replies.
+    download_revision: u64,
     /// Last successful hash per model id, keyed by dev/ino/size/mtime/ctime
     /// and the digest it was checked against.
     verified: HashMap<&'static str, Verified>,
@@ -87,21 +93,47 @@ impl CleanupModelStore {
     }
 
     pub fn status(&self) -> ModelStatus {
-        let models: Vec<ModelEntry> = self
-            .catalog
-            .iter()
-            .map(|spec| ModelEntry {
-                available: self.available_for(*spec),
-                id: spec.id,
-                sha256: spec.artifact.sha256,
-            })
-            .collect();
-        ModelStatus {
-            available: models[0].available,
-            id: DEFAULT_MODEL.id,
-            runtime_available: false,
-            sha256: DEFAULT_MODEL.artifact.sha256,
-            models,
+        self.status_with(|spec| self.available_for(spec))
+    }
+
+    fn status_with(&self, mut available: impl FnMut(ModelSpec) -> bool) -> ModelStatus {
+        loop {
+            let (before_id, before_revision) = {
+                let inner = self.inner.lock().unwrap();
+                (
+                    inner.download_progress.map(|p| p.download_id),
+                    inner.download_revision,
+                )
+            };
+            let models: Vec<ModelEntry> = self
+                .catalog
+                .iter()
+                .map(|spec| ModelEntry {
+                    available: available(*spec),
+                    id: spec.id,
+                    sha256: spec.artifact.sha256,
+                })
+                .collect();
+            let inner = self.inner.lock().unwrap();
+            let after_id = inner.download_progress.map(|p| p.download_id);
+            // Disk checks run unlocked. If a transfer started/settled while
+            // checking, recompute rather than pairing old availability with a
+            // new terminal revision (fresh renderers would stop polling it).
+            // Ordinary progress on the same operation needs no re-hash.
+            if before_id != after_id
+                || (before_id.is_none() && before_revision != inner.download_revision)
+            {
+                continue;
+            }
+            return ModelStatus {
+                available: models[0].available,
+                id: DEFAULT_MODEL.id,
+                runtime_available: false,
+                sha256: DEFAULT_MODEL.artifact.sha256,
+                models,
+                download: inner.download_progress,
+                download_revision: inner.download_revision,
+            };
         }
     }
 
@@ -177,6 +209,11 @@ impl CleanupModelStore {
         let path = self.path_of(spec);
         let to_hash = {
             let mut inner = self.inner.lock().unwrap();
+            // The file cannot be leased until publication/sync and guard
+            // release. Polling transfer status must not hash a replacement.
+            if inner.writing == Some(spec.id) {
+                return false;
+            }
             match fingerprint(&path) {
                 Ok(fp)
                     if inner
@@ -230,6 +267,8 @@ impl CleanupModelStore {
 
 #[cfg(test)]
 mod catalog_tests;
+#[cfg(test)]
+mod download_recovery_tests;
 #[cfg(test)]
 mod fixture;
 #[cfg(all(test, unix))]
