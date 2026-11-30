@@ -36,6 +36,7 @@ impl CleanupModelStore {
         inner.writing = Some(spec.id);
         // A write replaces the on-disk bytes; drop any stale cache.
         inner.verified.remove(spec.id);
+        inner.rejected.remove(spec.id);
         Ok(WriteGuard {
             inner: Arc::clone(&self.inner),
         })

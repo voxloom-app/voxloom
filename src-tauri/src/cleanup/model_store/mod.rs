@@ -61,6 +61,9 @@ struct StoreInner {
     /// Last successful hash per model id, keyed by dev/ino/size/mtime/ctime
     /// and the digest it was checked against.
     verified: HashMap<&'static str, Verified>,
+    /// Last failed hash per model id, same key: background status polls must
+    /// not re-hash an unchanged damaged file. Any app write drops it.
+    rejected: HashMap<&'static str, Verified>,
 }
 
 pub struct CleanupModelStore {
@@ -223,9 +226,18 @@ impl CleanupModelStore {
                 {
                     return true
                 }
+                Ok(fp)
+                    if inner
+                        .rejected
+                        .get(spec.id)
+                        .is_some_and(|rejected| rejected.matches(&fp, spec.artifact)) =>
+                {
+                    return false
+                }
                 Ok(fp) => fp,
                 Err(_) => {
                     inner.verified.remove(spec.id);
+                    inner.rejected.remove(spec.id);
                     return false;
                 }
             }
@@ -236,15 +248,18 @@ impl CleanupModelStore {
         let mut inner = self.inner.lock().unwrap();
         match fingerprint(&path) {
             Ok(current) if current == to_hash => {
+                let checked = Verified::new(current, spec.artifact);
                 if hash_ok {
-                    let verified = Verified::new(current, spec.artifact);
-                    inner.verified.insert(spec.id, verified);
+                    inner.verified.insert(spec.id, checked);
+                    inner.rejected.remove(spec.id);
                 } else {
                     inner.verified.remove(spec.id);
+                    inner.rejected.insert(spec.id, checked);
                 }
             }
             Err(_) => {
                 inner.verified.remove(spec.id);
+                inner.rejected.remove(spec.id);
             }
             Ok(_) => {
                 // File changed while we hashed; leave cache alone.
@@ -271,6 +286,8 @@ mod catalog_tests;
 mod download_recovery_tests;
 #[cfg(test)]
 mod fixture;
+#[cfg(test)]
+mod rejected_cache_tests;
 #[cfg(all(test, unix))]
 mod run_cache_tests;
 #[cfg(test)]

@@ -82,6 +82,8 @@ function adopt(progress: CleanupDownloadProgress | null | undefined, statusRevis
   publish({ downloading: true, modelId: progress.modelId, note: null, ratio: progress.ratio });
 }
 
+/** Idle reconciliation after a failed listener: 30 s of 500 ms polls, then stop. */
+const FAILED_LISTENER_IDLE_POLLS = 60;
 let observers = 0;
 let stopObserving: (() => void) | undefined;
 
@@ -91,6 +93,8 @@ function observe(model: Pick<CleanupModel, 'refresh' | 'store'>): () => void {
   if (observers++ === 0) {
     let live = true;
     let listening = false;
+    let listenFailed = false;
+    let idlePollsLeft = FAILED_LISTENER_IDLE_POLLS;
     let unlisten: (() => void) | undefined;
     void store.subscribeDownload((progress) => { if (live) adopt(progress); }).then(async (stop) => {
       if (!live) { stop(); return; }
@@ -105,12 +109,17 @@ function observe(model: Pick<CleanupModel, 'refresh' | 'store'>): () => void {
       // error belongs to explicit Check again, not an unsolicited retry.
       const known = cleanupModelCache.snapshot().view;
       if (known.kind === 'status' && known.status.download === null) void model.refresh(true);
-    }).catch(() => { /* The timer reconciles successful status if listen fails. */ });
+    }).catch(() => {
+      // The timer reconciles a successful status for a bounded window only;
+      // reopening the pane subscribes again.
+      listenFailed = true;
+    });
     const timer = setInterval(() => {
       // Only native status settles the transfer, never a progress ratio.
       // A failed initial check is not permission for an unsolicited retry.
       const known = cleanupModelCache.snapshot().view;
-      if (snapshot.downloading || (!listening && known.kind === 'status')) void model.refresh(true);
+      if (snapshot.downloading) void model.refresh(true);
+      else if (!listening && known.kind === 'status' && (!listenFailed || idlePollsLeft-- > 0)) void model.refresh(true);
     }, 500);
     stopObserving = () => { live = false; clearInterval(timer); unlisten?.(); };
   }
