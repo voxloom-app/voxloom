@@ -15,7 +15,7 @@ describe('validateWord', () => {
       ok: false,
     });
     expect(validateWord('typescript', ['TypeScript'])).toEqual({
-      error: 'typescript is already in your dictionary.',
+      error: 'Already in your dictionary: typescript',
       ok: false,
     });
   });

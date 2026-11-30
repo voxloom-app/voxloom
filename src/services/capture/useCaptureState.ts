@@ -97,7 +97,7 @@ function normalizeError(error: unknown, nativeCategory?: CaptureErrorCategory): 
     category,
     message: category === 'capture-unavailable'
       && (detail.includes('unknown microphone id') || /microphone (?:.* )?is disconnected/.test(detail))
-      ? 'Your selected microphone is not available. Reselect it in Settings > Microphone, or choose System default.'
+      ? 'Your selected microphone is not available. Reselect it in Settings › Microphone, or choose System default.'
       : errorMessages[category],
   };
 }

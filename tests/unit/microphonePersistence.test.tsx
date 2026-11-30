@@ -48,12 +48,15 @@ beforeEach(() => {
 });
 
 describe('saved microphone selection', () => {
-  it('keeps a legacy selection unavailable and explains how to reselect without changing Settings automatically', async () => {
+  it('says an unlisted legacy selection uses System default without changing Settings automatically', async () => {
     const { io } = mountSaved('input-1');
     await waitFor(() => expect(screen.getByLabelText('Microphone')).toHaveValue('input-1'));
     expect(screen.getByRole('option', { name: 'Previously selected microphone (unavailable)' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Test Microphone' })).toBeDisabled();
-    expect(screen.getByLabelText('Microphone')).toHaveAccessibleDescription(/reselect a microphone above or choose System default/i);
+    expect(screen.getByLabelText('Microphone'))
+      .toHaveAccessibleDescription('Not connected. Dictation uses System default until it\'s back.');
+    expect(screen.getByRole('status')).toHaveTextContent('Using System default');
+    expect(screen.queryByText(/Selected microphone is unavailable/)).toBeNull();
     expect(capture.runMicTest).not.toHaveBeenCalled();
     expect(JSON.parse(io.snapshot()!).settings.microphone).toBe('input-1');
   });
@@ -110,6 +113,10 @@ describe('saved microphone selection', () => {
     await waitFor(() => expect(screen.getByLabelText('Microphone')).toHaveValue(stableId));
     expect(screen.getByRole('option', { name: 'Travel microphone (unavailable)' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Test Microphone' })).toBeDisabled();
+    // Listed but unplugged: dictation still fails, so ask for a reselect.
+    expect(screen.getByLabelText('Microphone'))
+      .toHaveAccessibleDescription('Reselect a microphone or choose System default.');
+    expect(screen.getByRole('status')).toHaveTextContent('Selected microphone is unavailable');
     expect(container.textContent).not.toContain(stableId);
   });
 

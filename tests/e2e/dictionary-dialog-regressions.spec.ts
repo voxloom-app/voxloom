@@ -132,7 +132,7 @@ for (const viewport of [{ height: 620, width: 640 }, { height: 760, width: 1120 
         await page.keyboard.press('Enter');
         await expect(field).toHaveValue(word);
         await expect(field).toHaveAttribute('aria-invalid', 'true');
-        await expect(field).toHaveAccessibleDescription(`${word} is already in your dictionary.`);
+        await expect(field).toHaveAccessibleDescription(`Already in your dictionary: ${word}`);
         const geometry = await recordEditor(page, testInfo, `duplicate-${length}`);
         expect.soft(geometry.panel.scrollWidth, 'error must not widen the form').toBeLessThanOrEqual(geometry.panel.clientWidth + 1);
         expect.soft(geometry.panel.scrollHeight, 'error must not push actions below the visible panel').toBeLessThanOrEqual(geometry.panel.clientHeight + 1);

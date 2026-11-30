@@ -23,8 +23,8 @@ describe('dictionary dialog spelling preservation', () => {
     await user.keyboard('{Enter}');
     expect(field).toHaveValue(word);
     expect(field).toHaveAttribute('aria-invalid', 'true');
-    expect(field).toHaveAccessibleDescription(`${word} is already in your dictionary.`);
-    expect(screen.getByRole('alert').textContent).toBe(`${word} is already in your dictionary.`);
+    expect(field).toHaveAccessibleDescription(`Already in your dictionary: ${word}`);
+    expect(screen.getByRole('alert').textContent).toBe(`Already in your dictionary: ${word}`);
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.getAllByRole('listitem').filter((row) => row.querySelector('strong')?.textContent === word)).toHaveLength(1);
     expect(add).toHaveFocus();

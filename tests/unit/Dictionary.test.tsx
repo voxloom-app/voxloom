@@ -15,7 +15,7 @@ describe('Dictionary', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Enter a word');
     await user.type(screen.getByLabelText('Word'), ' typescript ');
     await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('already');
+    expect(screen.getByRole('alert')).toHaveTextContent(/already in your dictionary/i);
     await user.clear(screen.getByLabelText('Word'));
     await user.type(screen.getByLabelText('Word'), ' Vite ');
     await user.click(screen.getByRole('button', { name: 'Save' }));

@@ -11,7 +11,7 @@ vi.unmock('../../src/services/capture/captureService');
 const { invoke, listen } = vi.hoisted(() => ({ invoke: vi.fn(), listen: vi.fn() }));
 vi.mock('@tauri-apps/api/core', () => ({ invoke, isTauri: () => true }));
 vi.mock('@tauri-apps/api/event', () => ({ listen }));
-const reselect = 'Your selected microphone is not available. Reselect it in Settings > Microphone, or choose System default.';
+const reselect = 'Your selected microphone is not available. Reselect it in Settings › Microphone, or choose System default.';
 let event: (payload: CaptureEvent) => void;
 
 beforeEach(() => {

@@ -36,19 +36,25 @@ export function PrivacyTab({ transcriptRetentionEditable = true }: { transcriptR
             <small className="frow__help" id="transcript-retention-help">
               {transcriptRetentionEditable
                 ? 'Off keeps no transcripts. Home still shows the last one for manual recovery.'
-                : 'Change transcript retention in the main Voxloom window. This Settings window cannot update active history.'}
+                : 'Change this in the main Voxloom window. This window can\'t apply it to your saved transcripts.'}
             </small>
           </span>
-          <SegmentedControl
-            describedBy="transcript-retention-help"
-            disabled={!transcriptRetentionEditable}
-            label="Transcript retention"
-            labelledBy="transcript-retention-label"
-            onChange={(value) => settings.update({ key: 'transcriptRetention', value })}
-            options={transcriptOptions}
-            size="sm"
-            value={state.settings.transcriptRetention}
-          />
+          {transcriptRetentionEditable ? (
+            <SegmentedControl
+              describedBy="transcript-retention-help"
+              label="Transcript retention"
+              labelledBy="transcript-retention-label"
+              onChange={(value) => settings.update({ key: 'transcriptRetention', value })}
+              options={transcriptOptions}
+              size="sm"
+              value={state.settings.transcriptRetention}
+            />
+          ) : (
+            // Read-only here: the current value as plain text, not a greyed control.
+            <span className="frow__value" id="transcript-retention-value">
+              {transcriptOptions.find(({ value }) => value === state.settings.transcriptRetention)?.label}
+            </span>
+          )}
         </div>
         <div className="frow">
           <span className="frow__label">

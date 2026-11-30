@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { AppProvider, useApp } from '../../src/app/AppContext';
@@ -55,14 +55,13 @@ describe('standalone Settings retention ownership', () => {
     );
     const user = userEvent.setup();
     await user.click(await screen.findByRole('tab', { name: /^Transcripts/ }));
-    const retention = screen.getByRole('radiogroup', { name: 'Transcript retention' });
-    expect(within(retention).getByRole('radio', { name: 'Off' })).toBeDisabled();
-    expect(retention).toHaveAttribute('aria-disabled', 'true');
-    expect(retention).toHaveAccessibleDescription(/main Voxloom window.*cannot update active history/i);
-    for (const option of within(retention).getAllByRole('radio')) {
-      expect(option).toBeDisabled();
-      await user.click(option);
-    }
+    // Read-only: the current value as plain text, no greyed or focusable control.
+    expect(screen.queryByRole('radiogroup', { name: 'Transcript retention' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Off' })).toBeNull();
+    const value = document.getElementById('transcript-retention-value')!;
+    expect(value).toHaveTextContent('Until deleted');
+    expect(screen.getByText('Change this in the main Voxloom window. This window can\'t apply it to your saved transcripts.')).toBeVisible();
+    await user.click(value);
     await user.keyboard('{End}{ArrowLeft}');
     expect(settingsSave).not.toHaveBeenCalled();
     expect(settingsIo.snapshot()).toBe(beforeSettings);
