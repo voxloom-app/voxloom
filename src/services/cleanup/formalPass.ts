@@ -171,7 +171,11 @@ export function formalPass(text: string): string {
       // Look through removed fillers, not through sentences, quoted/code
       // spans or other protected values to a different clause's auxiliary.
       if (!later.word && !/^[\s,]*$/u.test(later.text)) break;
-      if (later.word && !later.removed) following.push(later.text.toLowerCase());
+      if (!later.word || later.removed) continue;
+      const word = later.text.toLowerCase();
+      following.push(word);
+      // expandWord reads only the leading intensifiers and the word after them.
+      if (!INTENSIFIERS.has(word)) break;
     }
     piece.text = expandWord(piece.text, following);
   });

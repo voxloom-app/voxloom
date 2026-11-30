@@ -96,7 +96,7 @@ function normalizeError(error: unknown, nativeCategory?: CaptureErrorCategory): 
   return {
     category,
     message: category === 'capture-unavailable'
-      && (detail.includes('unknown microphone id') || /microphone .* is disconnected/.test(detail))
+      && (detail.includes('unknown microphone id') || /microphone (?:.* )?is disconnected/.test(detail))
       ? 'Your selected microphone is not available. Reselect it in Settings > Microphone, or choose System default.'
       : errorMessages[category],
   };
@@ -541,6 +541,8 @@ export function useCaptureState(
         setCaptureState({
           category: 'capture-unavailable',
           kind: 'error',
+          // Correlate so post-stop processing retires this request's lease.
+          request_id: requestId,
           message: listener?.ok === false
             ? listener.error
             : errorMessages['capture-unavailable'],
@@ -562,6 +564,7 @@ export function useCaptureState(
           category: 'capture-unavailable',
           kind: 'error',
           message: errorMessages['capture-unavailable'],
+          request_id: requestId,
         });
         return 'error' as const;
       }

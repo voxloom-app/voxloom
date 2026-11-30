@@ -85,6 +85,7 @@ describe('native worker errors through capture, dictation and Home', () => {
   const failures: Array<[CaptureErrorCategory, string, string]> = [
     ['capture-unavailable', 'capture-unavailable: unknown microphone id; reselect a microphone in Settings > Microphone or choose System default', reselect],
     ['capture-unavailable', 'capture-unavailable: microphone synthetic-private-label permission-denied busy is disconnected', reselect],
+    ['capture-unavailable', 'capture-unavailable: microphone is disconnected', reselect],
     ['permission-denied', 'Microphone access denied. Enable in System Settings > Privacy & Security.', 'Microphone permission denied.'],
     ['busy', 'synthetic-private detail with no category token', 'A capture session is already active.'],
     ['input-limit-exceeded', 'synthetic-private capture limit detail', 'Capture limit reached.'],

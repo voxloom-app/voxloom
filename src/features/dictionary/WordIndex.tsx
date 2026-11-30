@@ -45,9 +45,11 @@ export function WordIndex({ words, forms, total, saved, query, editButtonRef, on
                   </span>
                 )}
               </div>
-              <div className="action-group term-row__actions"
-                ref={(actions) => editButtonRef?.(word, actions?.querySelector('button') ?? null)}>
-                <IconButton icon="edit" label={`Edit ${word}`} onClick={(event) => onEdit(word, event.currentTarget)} />
+              <div className="action-group term-row__actions">
+                <IconButton
+                  icon="edit" label={`Edit ${word}`} onClick={(event) => onEdit(word, event.currentTarget)}
+                  ref={(button) => editButtonRef?.(word, button)}
+                />
                 <IconButton icon="trash" label={`Delete ${word}`} onClick={() => onDelete(word)} tone="danger" />
               </div>
             </div>

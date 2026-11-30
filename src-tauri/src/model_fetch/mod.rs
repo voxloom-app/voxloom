@@ -92,7 +92,6 @@ where
 /// Same verified transfer, with a caller-owned cancellation/publication gate.
 /// Runs after verification, immediately before rename. A refusal removes only
 /// the partial; it never removes or rolls back the existing destination.
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn fetch_verified_before_publish<F>(
     agent: &ureq::Agent,
     url: &str,
