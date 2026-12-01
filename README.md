@@ -53,9 +53,9 @@ You can switch apps while recording or processing. Voxloom chooses the
 intended destination when the final text is ready, not when recording starts.
 It never presses Return or Send for you.
 
-With Clipboard fallback on (the default), Voxloom usually inserts with a
-short clipboard paste, then restores your previous clipboard after about
-1.5 seconds unless you've copied something else. History shows that as
+Voxloom usually inserts with a short clipboard paste, then restores your
+previous clipboard after about 1.5 seconds unless you've copied something
+else. History shows that as
 Pasted. If the result is Copied, paste it yourself. If it is Unverified, check
 the destination before trying again so you don't insert the same text twice.
 

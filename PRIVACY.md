@@ -148,10 +148,8 @@ field by writing it as the field's selected text. To do that safely it reads:
 - the window title, the document path (`AXDocument`) and, in browsers, the
   page URL (`AXURL`), to notice when the target has changed.
 
-None of this is saved. With clipboard fallback on (the default), Voxloom
-usually inserts by pasting through the clipboard instead; see Clipboard below.
-With fallback off, it inserts through Accessibility only and never touches the
-clipboard.
+None of this is saved. Voxloom usually inserts by pasting through the
+clipboard instead; see Clipboard below.
 
 The same permission lets Voxloom watch for its own keys: Esc while you
 dictate, a single-key shortcut (such as right ⌥ or F13), and the key release
@@ -165,10 +163,12 @@ anywhere. Voxloom does not use the Input Monitoring permission.
 
 ## Clipboard
 
-Clipboard fallback is on by default. Turn it off in Settings if the details
-below matter to you.
+Voxloom delivers dictation through the clipboard whenever it can. There is
+no setting to keep it off the clipboard (the Clipboard fallback switch was
+removed after v0.6.0), so read the limits below before you dictate anything
+sensitive.
 
-**Paste is the default route.** With fallback on, Voxloom inserts your
+**Paste is the default route.** Voxloom inserts your
 dictation by pasting it into the app that was in front when you finished
 speaking, in any app, before it tries writing through Accessibility. To do
 that it:
@@ -195,13 +195,15 @@ instead, where other apps and clipboard managers can read it, and you press
 **Limits.**
 - Voxloom doesn't paste into fields that macOS marks as secure. Some password
   fields in browsers and other apps aren't marked secure, and Voxloom may paste
-  into them. Turn fallback off, or don't dictate into those fields.
+  into them. Don't dictate into those fields.
+- The transcript is on the clipboard for about 1.5 seconds during every paste
+  (`CLIPBOARD_RESTORE_DELAY_MS`, 1500 ms), and stays there after a Copy until
+  you copy something else. During a paste, clipboard managers that ignore the
+  Transient and Concealed markers may record it; a Copy is an ordinary
+  clipboard write that any clipboard manager can record.
 - If you press ⌘V yourself during the 1.5 seconds, you paste the dictation. A
   very slow app may paste your restored clipboard instead of the dictation.
 - The only key press Voxloom sends for a paste is ⌘V; it never presses Return or Send.
-
-If clipboard fallback is off, the paste route doesn't run: nothing touches
-the clipboard and the text stays in History.
 
 ## macOS private API (`macOSPrivateApi`)
 

@@ -21,7 +21,7 @@ brief Accessibility warmup (up to about 2.4 seconds) before their field is
 available. Switching apps during that wait refuses delivery. Cancellation or
 supersession prevents new delivery, but cannot undo input already dispatched.
 
-## Clipboard fallback on (default)
+## Paste through the clipboard
 
 Voxloom usually inserts with a clipboard paste into the completion-time app.
 This is a generic route, not an allowlist of terminals or messaging apps.
@@ -40,12 +40,10 @@ Accessibility insertion, or Voxloom may Copy the text for manual recovery.
 It does not automatically try another route after input may have been sent.
 A newer clipboard copy is left alone.
 
-## Clipboard fallback off
-
-Shared paste and automatic Copy are disabled. Voxloom can still attempt direct
-Accessibility insertion into a supported editable field, or the guarded
-Apple Terminal route described below. Otherwise it reports failure; a saved
-transcript can be recovered from History when retention is enabled.
+There is no setting to turn paste or Copy off. Settings had a Clipboard
+fallback switch until v0.6.0; with it off, apps without an Accessibility
+field that Voxloom could verify got no text at all, only a Failed result.
+A saved value of that switch is now ignored.
 
 ## Results and recovery
 
