@@ -19,7 +19,6 @@ fn reserved_publication_protects_real_legacy_cf_slot_and_retains() {
         coherent: true,
         secure_input: false,
         terminal: false,
-        apple_terminal: false,
         snapshot: crate::delivery::decide::test_support::target(
             "insertable",
             Some(7),

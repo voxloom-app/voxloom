@@ -147,7 +147,6 @@ pub(super) fn observe() -> Observation<Identity> {
             crate::delivery::decide::known_terminal::is_known_terminal(&exe)
                 && !crate::delivery::decide::messages_app::apple_messages_host(&exe)
         }),
-        apple_terminal: pid.is_some_and(host::apple_terminal),
     }
 }
 

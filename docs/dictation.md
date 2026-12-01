@@ -72,12 +72,16 @@ them all. A field macOS marks as a password field ends Failed, with no paste
 and no Copy. With Secure Keyboard Entry on and a field that isn't marked as a
 password field, Voxloom doesn't paste but may still Copy.
 
-The system Apple Terminal app uses guarded Unicode events rather than the
-clipboard. Complete or partial dispatch is Unverified, with no automatic Copy
-or retry after events have been posted. Terminal and non-editable-target
-routes reject control characters and line separators; ordinary editable
-fields can accept multiline text. Printable input can still trigger actions
-in shells or terminal interfaces without Return.
+The system Apple Terminal app pastes like the other terminals. Only if the
+clipboard can't be saved does it fall back to guarded Unicode events, where
+complete or partial dispatch is Unverified, with no automatic Copy or retry
+after events have been posted. Terminals receive a single line: each line break
+and tab in the transcript becomes one space, while History and Home keep the
+original text. Any other control character or line separator, and text over
+4096 UTF-16 units, is refused and ends as Copy. Non-editable targets that
+aren't terminals still refuse line breaks and tabs; ordinary editable fields
+can accept multiline text. Printable input can still trigger actions in shells
+or terminal interfaces without Return.
 
 ## Implementation references
 

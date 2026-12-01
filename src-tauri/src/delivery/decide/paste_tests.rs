@@ -25,6 +25,7 @@ struct Fake {
     v_dispatched_at: Cell<Option<u64>>,
     restore_at: Cell<Option<u64>>,
     slow_guard_ms: u64,
+    published: RefCell<Option<String>>,
 }
 
 impl Fake {
@@ -48,6 +49,7 @@ impl Fake {
             v_dispatched_at: Cell::new(None),
             restore_at: Cell::new(None),
             slow_guard_ms: 0,
+            published: RefCell::default(),
         }
     }
     fn log(&self, call: &str) {
@@ -81,6 +83,7 @@ impl PasteHost for Fake {
     }
     fn write_transient(&self, text: &str) -> Result<i64, String> {
         self.log("write");
+        *self.published.borrow_mut() = Some(text.into());
         if self.marker_err {
             require_marker(false)?;
         }
@@ -274,15 +277,7 @@ fn a_failed_restore_is_reported_not_hidden() {
 
 #[test]
 fn unsafe_text_is_refused_before_anything_happens() {
-    for text in [
-        "",
-        "a\nb",
-        "a\rb",
-        "tab\there",
-        "a\u{2028}b",
-        "a\u{0}b",
-        "esc\u{1b}",
-    ] {
+    for text in ["", "a\u{2028}b", "a\u{0}b", "esc\u{1b}"] {
         let host = Fake::new("my notes");
         assert!(paste_text(&host, text).is_err(), "{text:?}");
         assert!(host.calls().is_empty(), "{text:?}: {:?}", host.calls());
@@ -290,6 +285,45 @@ fn unsafe_text_is_refused_before_anything_happens() {
     let host = Fake::new("x");
     assert!(paste_text(&host, &"a".repeat(4097)).is_err());
     assert!(host.calls().is_empty());
+}
+
+#[test]
+fn terminals_paste_one_line_and_editors_keep_the_original() {
+    let host = Fake::new("my notes");
+    assert!(
+        paste_text(&host, "ls\r\nrm\n\tx\ry")
+            .unwrap()
+            .clipboard_restored
+    );
+    assert_eq!(
+        host.calls(),
+        [
+            "preflight",
+            "snapshot",
+            "write",
+            "post",
+            "wait 1500",
+            "restore"
+        ]
+    );
+    assert_eq!(host.published.borrow().as_deref(), Some("ls rm  x y"));
+    let mut host = Fake::new("my notes");
+    host.terminal = false;
+    assert!(paste_text(&host, "a\nb\tc").is_ok());
+    assert_eq!(host.published.borrow().as_deref(), Some("a\nb\tc"));
+}
+
+#[test]
+fn a_flattened_terminal_payload_still_refuses_other_controls_and_the_cap() {
+    for text in ["a\nb\u{1b}", "a\n\u{2029}b"] {
+        let host = Fake::new("x");
+        assert!(paste_text(&host, text).is_err(), "{text:?}");
+        assert!(host.calls().is_empty());
+    }
+    let host = Fake::new("x");
+    assert!(paste_text(&host, &format!("{}\n", "a".repeat(4096))).is_err());
+    assert!(host.calls().is_empty());
+    assert!(paste_text(&Fake::new("x"), &format!("{}\n", "a".repeat(4095))).is_ok());
 }
 
 #[test]

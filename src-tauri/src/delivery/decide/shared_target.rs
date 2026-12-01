@@ -26,7 +26,6 @@ pub struct Observation<I> {
     pub secure_input: bool,
     pub snapshot: TargetSnapshotDto,
     pub terminal: bool,
-    pub apple_terminal: bool,
 }
 
 impl<I: PartialEq> Observation<I> {
@@ -178,7 +177,7 @@ impl<I: Clone + PartialEq> Targets<I> {
         snapshot.paste_terminal = false;
         snapshot.paste_app = None;
         snapshot.shared_paste_token = None;
-        if first.matches(&now) && !first.apple_terminal {
+        if first.matches(&now) {
             let token = format!("{generation}:{nonce}");
             snapshot.shared_paste_token = Some(token.clone());
             s.entry = Some(Entry {

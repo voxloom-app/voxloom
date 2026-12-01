@@ -27,6 +27,13 @@ pub fn check_typing_text(text: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Terminals only: a line break or tab would run a command or complete a
+/// word, so each of `\r\n`, `\n`, `\r` and `\t` becomes one space. Anything
+/// else (other controls, U+2028/2029) is left for the terminal guard to refuse.
+pub fn flatten_terminal_text(text: &str) -> String {
+    text.replace("\r\n", " ").replace(['\n', '\r', '\t'], " ")
+}
+
 /// Max UTF-16 units per CGEventKeyboardSetUnicodeString event (AppKit limit).
 pub const KEY_EVENT_UTF16_MAX: usize = 20;
 
@@ -70,6 +77,18 @@ mod tests {
         assert!(check_typing_text(&text).is_err());
         assert_eq!(check_typing_text(&"x".repeat(4097)), Ok(()));
         assert!(super::super::terminal::check_terminal_text(&"x".repeat(4097)).is_err());
+    }
+
+    #[test]
+    fn flatten_turns_line_breaks_and_tabs_into_single_spaces_only() {
+        assert_eq!(flatten_terminal_text("a\r\nb\nc\rd\te"), "a b c d e");
+        assert_eq!(flatten_terminal_text("a\n\nb\r\n\r\nc"), "a  b  c");
+        assert_eq!(flatten_terminal_text("plain 日本語🙂"), "plain 日本語🙂");
+        for kept in ["\u{2028}", "\u{2029}", "\u{1b}", "\0", "\u{7f}"] {
+            let flat = flatten_terminal_text(&format!("a\n{kept}b"));
+            assert_eq!(flat, format!("a {kept}b"));
+            assert!(super::super::terminal::check_terminal_text(&flat).is_err());
+        }
     }
 
     #[test]

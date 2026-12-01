@@ -1,5 +1,7 @@
 # Guarded Apple Terminal dispatch
 
+> **Update, 2026-12-01:** Apple Terminal now takes the shared ⌘V paste route like the other terminals (see `terminal-paste-delivery.md`). This Unicode route remains as the fallback when the clipboard cannot be saved. Line breaks and tabs are flattened to single spaces before the guard below (BUS-269), so the "reject newline, carriage return, tab" rule no longer applies; every other control character still refuses, and the original text stays in History.
+
 Apple Terminal is a dedicated Unicode-event delivery route, not an addition to the Chromium/Electron fallback allowlist. Native and browser insertion retain their existing AXSelectedText/read-back policy. Completion-time targeting remains unchanged.
 
 ## Evidence and limits

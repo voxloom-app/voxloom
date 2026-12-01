@@ -1,7 +1,7 @@
 //! Native delivery boundary. macOS retains completion-time destination/session
 //! authority independently of AX editability. Other platforms remain honest
 //! stubs. Shared paste is unverified Command-V dispatch, not an insertion receipt;
-//! AX/web and Apple Terminal Unicode retain their existing verification rules.
+//! AX/web and the Apple Terminal Unicode fallback retain their verification rules.
 //! No focus restoration, synthetic Enter/Tab, or alternate route after a write.
 
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]

@@ -61,7 +61,7 @@ mod tests {
         ] {
             assert_eq!(TerminalFlags::from_exe(exe), TerminalFlags::default());
         }
-        // Apple Terminal keeps its own route; WezTerm still pastes.
+        // Apple Terminal has no legacy app-only paste flag; WezTerm still pastes.
         assert!(!is_paste_terminal(
             "/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal"
         ));

@@ -6,7 +6,8 @@
 //! `terminal::apple_terminal_host` does); the others by `.app` bundle name, as
 //! `host` matches browsers. A bundle name is not an identity: a lookalike app
 //! costs a wrong hint, or a ⌘V into an app that shares a terminal's name.
-//! Apple Terminal never takes the paste route (it has its own Unicode route).
+//! Apple Terminal takes the shared paste route like any terminal; its Unicode
+//! route (`terminal`) is the fallback when the clipboard cannot be saved.
 
 use super::host::app_bundle_root;
 use super::messages_app::apple_messages_host;

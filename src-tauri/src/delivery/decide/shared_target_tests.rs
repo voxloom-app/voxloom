@@ -12,7 +12,6 @@ fn observation(element: Option<usize>) -> Observation<usize> {
         secure_input: false,
         snapshot: super::super::test_support::target("insertable", Some(7), Some("old")),
         terminal: false,
-        apple_terminal: false,
     }
 }
 fn snapshot(targets: &Targets<usize>, obs: &Observation<usize>) -> TargetSnapshotDto {
@@ -291,7 +290,7 @@ fn destination_and_security_matrix_never_dispatches_drift() {
 
 #[test]
 fn missing_required_evidence_and_secure_controls_never_mint_authority() {
-    for field in 0..9 {
+    for field in 0..8 {
         let targets = Targets::new();
         let mut obs = observation(None);
         match field {
@@ -302,14 +301,40 @@ fn missing_required_evidence_and_secure_controls_never_mint_authority() {
             4 => obs.secure_input = true,
             5 => obs.snapshot.kind = "secure".into(),
             6 => obs.snapshot.element_role = Some("AXButton".into()),
-            7 => obs.snapshot.element_role = Some("AXGrid".into()),
-            _ => obs.apple_terminal = true,
+            _ => obs.snapshot.element_role = Some("AXGrid".into()),
         }
         assert!(
             snapshot(&targets, &obs).shared_paste_token.is_none(),
             "case {field}"
         );
     }
+}
+
+#[test]
+fn apple_terminal_shaped_observation_mints_a_token_and_pastes_as_a_terminal() {
+    // Apple Terminal: a known terminal whose AX text area is insertable.
+    let targets = Targets::new();
+    let mut obs = observation(Some(1));
+    obs.terminal = true;
+    obs.snapshot.element_role = Some("AXTextArea".into());
+    let snap = snapshot(&targets, &obs);
+    assert!(snap.insertable);
+    let token = snap.shared_paste_token.expect("shared paste route");
+    let handed = targets.deliver(
+        &Mutex::new(()),
+        &token,
+        "line one\nline two",
+        || obs.clone(),
+        |pid, terminal, text, guard| {
+            assert!(terminal, "terminal text policy applies");
+            assert_eq!(
+                text, "line one\nline two",
+                "flattening happens in the paste transaction"
+            );
+            pasted(pid, terminal, text, guard)
+        },
+    );
+    assert!(handed.is_ok());
 }
 
 #[test]

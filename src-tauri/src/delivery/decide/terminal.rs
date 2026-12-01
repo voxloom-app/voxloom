@@ -45,6 +45,7 @@ pub fn dispatch(
     mut still_target: impl FnMut() -> Result<(), String>,
     mut post: impl FnMut(&[u16]) -> Result<(), String>,
 ) -> Result<super::InsertReport, String> {
+    let text = &super::flatten_terminal_text(text);
     check_terminal_text(text)?;
     use super::report::TerminalDispatch;
     let start = std::time::Instant::now();
@@ -84,7 +85,7 @@ mod tests {
     #[test]
     fn terminal_rejects_entire_unsafe_payload_before_any_events() {
         for ch in (0..=0x9f)
-            .filter(|n| *n < 0x20 || *n >= 0x7f)
+            .filter(|n| (*n < 0x20 && !matches!(*n, 9 | 10 | 13)) || *n >= 0x7f)
             .chain([0x2028, 0x2029])
             .map(|n| char::from_u32(n).unwrap())
         {
@@ -106,6 +107,25 @@ mod tests {
                 dispatch(&text, || panic!("preflight first"), |_| panic!("no events")).is_err()
             );
         }
+    }
+
+    #[test]
+    fn terminal_typing_flattens_line_breaks_and_tabs_into_the_posted_events() {
+        let mut units = Vec::new();
+        let report = dispatch(
+            "one\r\ntwo\nthree\tfour\rfive",
+            || Ok(()),
+            |c| {
+                units.extend_from_slice(c);
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            String::from_utf16(&units).unwrap(),
+            "one two three four five"
+        );
+        assert!(report.typed);
     }
 
     #[test]

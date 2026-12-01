@@ -1,6 +1,6 @@
 //! macOS completion-time delivery. Generic paste has independent retained
 //! app/window/optional-element/session authorization; AX classification remains
-//! honest. AX/web and Apple Terminal Unicode retain their guarded routes.
+//! honest. AX/web and the Apple Terminal Unicode fallback retain their guarded routes.
 //! Possible dispatch is unverified; never restore focus or synthesize submit.
 
 mod ax;

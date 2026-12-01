@@ -89,10 +89,13 @@ pub fn require_marker(attached: bool) -> Result<(), String> {
 }
 
 pub fn paste_text<H: PasteHost>(host: &H, text: &str) -> Result<PasteReport, String> {
-    let checked = if host.terminal_policy() {
-        check_terminal_text(text)
+    // Terminals get one line: the history entry keeps the original text.
+    let flat;
+    let (text, checked) = if host.terminal_policy() {
+        flat = super::flatten_terminal_text(text);
+        (flat.as_str(), check_terminal_text(&flat))
     } else {
-        super::check_insert_text(text)
+        (text, super::check_insert_text(text))
     };
     checked.map_err(|e| format!("delivery-safe-refusal:{e}"))?;
     host.preflight()
