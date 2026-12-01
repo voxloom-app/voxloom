@@ -13,7 +13,7 @@ const transcriptOptions: { value: Settings['transcriptRetention']; label: string
 ];
 
 /** Transcripts & privacy pane (R1–R3, E1): retention, recovery and licenses. */
-export function PrivacyTab() {
+export function PrivacyTab({ transcriptRetentionEditable = true }: { transcriptRetentionEditable?: boolean }) {
   const { settings, state } = useApp();
   const isNative = isTauriEnv();
   const recovery: [string, string][] = [
@@ -34,16 +34,27 @@ export function PrivacyTab() {
           <span className="frow__label">
             <span id="transcript-retention-label">Transcript retention</span>
             <small className="frow__help" id="transcript-retention-help">
-              Off keeps no transcripts. Home still shows the last one for manual recovery.
+              {transcriptRetentionEditable
+                ? 'Off keeps no transcripts. Home still shows the last one for manual recovery.'
+                : 'Change this in the main Voxloom window. This window can\'t apply it to your saved transcripts.'}
             </small>
           </span>
-          <SegmentedControl
-            label="Transcript retention"
-            onChange={(value) => settings.update({ key: 'transcriptRetention', value })}
-            options={transcriptOptions}
-            size="sm"
-            value={state.settings.transcriptRetention}
-          />
+          {transcriptRetentionEditable ? (
+            <SegmentedControl
+              describedBy="transcript-retention-help"
+              label="Transcript retention"
+              labelledBy="transcript-retention-label"
+              onChange={(value) => settings.update({ key: 'transcriptRetention', value })}
+              options={transcriptOptions}
+              size="sm"
+              value={state.settings.transcriptRetention}
+            />
+          ) : (
+            // Read-only here: the current value as plain text, not a greyed control.
+            <span className="frow__value" id="transcript-retention-value">
+              {transcriptOptions.find(({ value }) => value === state.settings.transcriptRetention)?.label}
+            </span>
+          )}
         </div>
         <div className="frow">
           <span className="frow__label">

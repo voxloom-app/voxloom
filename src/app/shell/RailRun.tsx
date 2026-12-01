@@ -8,6 +8,14 @@ import { type CaptureProps, runState } from '../../features/home/captureRun';
  */
 export function RailRun({ dogfood }: Pick<CaptureProps, 'dogfood'>) {
   const state = runState(dogfood);
+  if (state === 'starting') {
+    return (
+      <div className="rail-run">
+        <p className="rail-run__busy" role="status">Starting…</p>
+        <button className="quiet-button rail-run__cancel" onClick={() => dogfood.cancel()} type="button">Cancel</button>
+      </div>
+    );
+  }
   if (state === 'recording') {
     return (
       <div className="rail-run">

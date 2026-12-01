@@ -37,6 +37,12 @@ cleanup-models/                downloaded cleanup model; no user data
 backups stay plaintext on every platform. Other processes running as your
 user, or tools copying your home folder, can read those files.
 
+If you choose a specific microphone, `settings.json` stores the selected
+microphone's host-qualified OS device identifier so Voxloom can recognize it
+again. This identifier is plaintext, like the other settings, and settings
+backups can retain it even after you change the selection or choose System
+default.
+
 ### Key protection and limits
 
 On macOS, the random history key is kept in a dedicated item in your default

@@ -90,6 +90,22 @@
   margin: 0;
 }
 
+.dictionary-word-form {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.dictionary-word-form .field {
+  min-width: 0;
+}
+
+/* Saved spellings have no length cap. Keep the complete error readable without
+   allowing its intrinsic width or height to displace the field and actions. */
+.dictionary-word-form .form-error {
+  max-height: 6em;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
 .form-grid {
   display: grid;
   gap: 16px;

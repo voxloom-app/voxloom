@@ -71,6 +71,7 @@ async function insertInto(
       text,
       `insert failed: ${insertFail}`,
       target.knownTerminal === true,
+      options.isCurrent,
     );
   }
   if (report?.terminalDispatch) {
@@ -166,7 +167,7 @@ export async function deliverTranscript(
   }
 
   if (plan.action === 'copy') {
-    return copyFallback(platform, text, plan.reason, plan.terminal);
+    return copyFallback(platform, text, plan.reason, plan.terminal, options.isCurrent);
   }
 
   return failOutcome(text, plan.reason);

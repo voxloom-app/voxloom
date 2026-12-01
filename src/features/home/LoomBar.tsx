@@ -29,6 +29,7 @@ function DictateCapsule({ dogfood, isNative }: Pick<CaptureProps, 'dogfood' | 'i
       {state === 'busy' && (
         <span className="dictate__button">{dogfood.phase === 'cleaning' ? 'Cleaning up…' : 'Transcribing…'}</span>
       )}
+      {state === 'starting' && <span className="dictate__button" role="status">Starting…</span>}
     </div>
   );
 }
@@ -44,8 +45,9 @@ export type StagePick = { fresh: boolean; onCopy: (text: string) => void; record
  */
 export function LoomBar({ capture, pick }: { capture?: CaptureProps; pick: StagePick | null }) {
   if (!capture && !pick) return null;
-  const recording = capture ? runState(capture.dogfood) === 'recording' : false;
-  const hang = capture && (recording || capture.dogfood.message || !capture.isNative);
+  const state = capture ? runState(capture.dogfood) : 'idle';
+  const cancellable = state === 'recording' || state === 'starting';
+  const hang = capture && (cancellable || capture.dogfood.message || !capture.isNative);
   return (
     <div className="loom-bar" data-status={pick?.record.status}>
       <VoiceLoom side="in" />
@@ -63,7 +65,7 @@ export function LoomBar({ capture, pick }: { capture?: CaptureProps; pick: Stage
       </div>
       {hang && (
         <div className="loom-bar__hang">
-          {recording && (
+          {cancellable && (
             <button className="quiet-button loom-bar__cancel" onClick={() => capture.dogfood.cancel()} type="button">Cancel</button>
           )}
           <RunOutcome dogfood={capture.dogfood} onCopy={capture.onCopy} />

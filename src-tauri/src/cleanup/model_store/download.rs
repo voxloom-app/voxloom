@@ -21,6 +21,8 @@ use crate::model_fetch::{self, FetchError, PinnedArtifact};
 #[serde(rename_all = "camelCase")]
 pub struct DownloadProgress {
     pub model_id: &'static str,
+    pub download_id: u64,
+    pub revision: u64,
     pub bytes_received: u64,
     pub bytes_total: u64,
     pub ratio: f64,
@@ -46,7 +48,7 @@ impl CleanupModelStore {
     }
 
     /// Ask the running download of `model_id` to stop. False when that model
-    /// isn't downloading.
+    /// isn't downloading or has crossed the irrevocable publication gate.
     pub fn cancel_download(&self, model_id: &str) -> bool {
         let inner = self.inner.lock().unwrap();
         if inner.writing != Some(model_id) {
@@ -71,19 +73,53 @@ impl CleanupModelStore {
     ) -> Result<(), DownloadError> {
         let _guard = self.begin_write(spec).map_err(DownloadError::Failed)?;
         let cancel = Arc::new(AtomicBool::new(false));
-        self.inner.lock().unwrap().download = Some(Arc::clone(&cancel));
-        let result = self.fetch_into_place(spec, agent, &cancel, &mut on_progress);
-        self.inner.lock().unwrap().download = None;
-        result?;
+        let initial = {
+            let mut inner = self.inner.lock().unwrap();
+            inner.download_revision += 1;
+            let revision = inner.download_revision;
+            let initial = DownloadProgress {
+                download_id: revision,
+                revision,
+                ..progress(spec.id, 0, spec.artifact.size)
+            };
+            inner.download = Some(Arc::clone(&cancel));
+            inner.download_progress = Some(initial);
+            initial
+        };
+        on_progress(initial);
+        let mut report = |mut progress: DownloadProgress| {
+            {
+                let mut inner = self.inner.lock().unwrap();
+                inner.download_revision += 1;
+                progress.download_id = initial.download_id;
+                progress.revision = inner.download_revision;
+                inner.download_progress = Some(progress);
+            }
+            on_progress(progress);
+        };
+        self.fetch_into_place(spec, agent, &cancel, &mut report)?;
         sync_parent(&self.root).map_err(DownloadError::Failed)?;
         self.remember_verified(spec);
         let size = spec.artifact.size;
-        on_progress(DownloadProgress {
+        report(DownloadProgress {
             model_id: spec.id,
             bytes_received: size,
             bytes_total: size,
             ratio: 1.0,
+            ..initial
         });
+        Ok(())
+    }
+
+    /// Serialize the final cancellation check with Cancel's acknowledgment.
+    /// Once claimed, rename/sync may proceed but no late Cancel can return true.
+    /// Transfer progress and the write guard remain owned until settlement.
+    fn claim_publication(&self, cancel: &AtomicBool) -> Result<(), FetchError> {
+        let mut inner = self.inner.lock().unwrap();
+        if cancel.load(Ordering::Acquire) {
+            return Err(FetchError::Cancelled);
+        }
+        inner.download = None;
         Ok(())
     }
 
@@ -97,7 +133,9 @@ impl CleanupModelStore {
         let (artifact, url) = (spec.artifact, spec.url);
         let destination = self.path_of(spec);
         if validate_artifact(&destination, artifact).is_ok() {
-            return Ok(());
+            return self
+                .claim_publication(cancel)
+                .map_err(|_| DownloadError::Cancelled);
         }
         fs::create_dir_all(&self.root).map_err(|error| {
             DownloadError::Failed(format!("create cleanup model directory: {error}"))
@@ -110,16 +148,18 @@ impl CleanupModelStore {
             size_bytes: artifact.size,
             sha256: artifact.sha256,
         };
-        let fetched =
-            model_fetch::fetch_verified(agent, url, &destination, &pinned, cancel, |got, total| {
-                on_progress(progress(spec.id, got, total));
-            });
+        let fetched = model_fetch::fetch_verified_before_publish(
+            agent,
+            url,
+            &destination,
+            &pinned,
+            cancel,
+            |got, total| on_progress(progress(spec.id, got, total)),
+            || self.claim_publication(cancel),
+        );
         if cancel.load(Ordering::Acquire) {
-            // Cancel wins even if the last bytes landed: nothing stays behind.
-            if fetched.is_ok() {
-                let _ = fs::remove_file(&destination);
-            }
-            let _ = fs::remove_file(model_fetch::partial_path(&destination));
+            // Accepted cancellations precede publication. fetch removes only
+            // its partial; an older installed destination must stay untouched.
             return Err(DownloadError::Cancelled);
         }
         fetched.map_err(|error| match error {
@@ -143,6 +183,8 @@ fn progress(model_id: &'static str, received: u64, total: u64) -> DownloadProgre
     };
     DownloadProgress {
         model_id,
+        download_id: 0,
+        revision: 0,
         bytes_received: received,
         bytes_total: total,
         ratio,

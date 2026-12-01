@@ -13,8 +13,8 @@ interface DialogProps {
   /** Override only the Escape action (e.g. cancel dictation but retain the note). */
   onEscape?: () => void;
   opener?: HTMLElement | null;
-  /** CSS selector for a focus target when the opener has been removed. */
-  fallbackOpener?: string;
+  /** Resolved on close, after React has replaced any removed opener. */
+  fallbackOpener?: string | (() => HTMLElement | null);
 }
 
 export function Dialog({ children, fallbackOpener, initialFocus, label, onClose, onEscape, opener }: DialogProps) {
@@ -40,7 +40,12 @@ export function Dialog({ children, fallbackOpener, initialFocus, label, onClose,
         else root.setAttribute('aria-hidden', wasHidden ?? 'true');
       }
       if (opener?.isConnected) opener.focus();
-      else if (fallbackOpener) document.querySelector<HTMLElement>(fallbackOpener)?.focus();
+      else if (fallbackOpener) {
+        const fallback = typeof fallbackOpener === 'function'
+          ? fallbackOpener()
+          : document.querySelector<HTMLElement>(fallbackOpener);
+        if (fallback?.isConnected) fallback.focus();
+      }
     };
   }, [fallbackOpener, initialFocus, opener]);
 

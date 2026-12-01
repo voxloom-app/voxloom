@@ -97,8 +97,14 @@ export type CaptureState =
       kind: 'test-complete';
       metadata: TestCaptureMetadata;
     }
-  | { kind: 'cancelled' }
-  | {
+  // Native terminals retain both fields; local startup failures/cancellation
+  // can occur before a native generation exists.
+  | (Partial<SessionCorrelation> & {
+      kind: 'cancelled';
+      /** Local cancellation requested; the native terminal has not arrived. */
+      pending?: boolean;
+    })
+  | (Partial<SessionCorrelation> & {
       /** Clean stop / 120s bound — optional opaque audio for STT dogfood. */
       audio?: {
         duration_ms: number;
@@ -106,12 +112,12 @@ export type CaptureState =
         sample_rate_hz: number;
       };
       kind: 'stopped';
-    }
-  | {
+    })
+  | (Partial<SessionCorrelation> & {
       category: CaptureErrorCategory;
       kind: 'error';
       message: string;
-    };
+    });
 
 export function isCaptureSessionActive(state: CaptureState): boolean {
   return state.kind === 'active' || state.kind === 'test-running';

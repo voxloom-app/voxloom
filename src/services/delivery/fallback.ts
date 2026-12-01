@@ -9,6 +9,7 @@ import {
   MANUAL_RECOVERY_HINT,
 } from './messages';
 import type { DeliverOptions, DeliveryOutcome, InsertReport } from './types';
+import { ClipboardWriteSkippedError } from '../clipboard';
 
 export function failOutcome(
   text: string,
@@ -58,10 +59,14 @@ export async function copyFallback(
   text: string,
   reason: string,
   terminal = false,
+  isCurrent?: () => boolean,
 ): Promise<DeliveryOutcome> {
   try {
-    await platform.clipboardWrite(text);
+    if (isCurrent && !isCurrent()) throw new ClipboardWriteSkippedError();
+    if (isCurrent && platform.clipboardWriteIfCurrent) await platform.clipboardWriteIfCurrent(text, isCurrent);
+    else await platform.clipboardWrite(text);
   } catch (error: unknown) {
+    if (error instanceof ClipboardWriteSkippedError) return failOutcome(text, error.message);
     const detail = error instanceof Error ? error.message : String(error);
     return failOutcome(
       text,

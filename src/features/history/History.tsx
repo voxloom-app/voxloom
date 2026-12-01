@@ -15,6 +15,7 @@ import { HistoryDayHead } from './HistoryDayHead';
 
 interface HistoryProps {
   onToast: (message: string) => void;
+  onDeleted?: (recordId: string) => void;
   recalledId?: string | null;
   onRecalled?: () => void;
 }
@@ -30,7 +31,7 @@ const retentionCopy: Record<Settings['transcriptRetention'], string> = {
  * filter and no key line: every outcome stays on the page, told row by row by its knot, and
  * an unverified row's caution appears beside its actions. Search is the only way to
  * narrow the list. */
-export function History({ onToast, recalledId, onRecalled }: HistoryProps) {
+export function History({ onToast, recalledId, onRecalled, onDeleted }: HistoryProps) {
   const { clipboard, dictation, history, now, state } = useApp();
   const isNative = isTauriEnv();
   const [currentTime, setCurrentTime] = useState(now);
@@ -107,7 +108,7 @@ export function History({ onToast, recalledId, onRecalled }: HistoryProps) {
                         isNative={isNative}
                         key={record.id}
                         onCopy={(text) => { void copy(text); }}
-                        onDelete={(id) => history.delete(id)}
+                        onDelete={(id) => { history.delete(id); onDeleted?.(id); }}
                         onRetry={retry}
                         record={record}
                       />

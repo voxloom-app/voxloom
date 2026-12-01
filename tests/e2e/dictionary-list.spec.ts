@@ -270,7 +270,7 @@ test('row actions are persistent pointer targets and direct keyboard stops', asy
   await expect(field).toHaveAccessibleDescription('Enter a word.');
   await field.fill(' TypeScript ');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('already');
+  await expect(page.getByRole('alert')).toContainText('Already in your dictionary');
   await field.fill('Zebra');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(add).toBeFocused();

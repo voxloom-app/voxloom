@@ -149,8 +149,10 @@ export interface DeliveryPlatformAdapter {
   clipboardRead(): Promise<ClipboardSnapshot>;
   /** Restore prior clipboard text; fails loudly — caller decides toast. */
   clipboardRestore(prior: string): Promise<void>;
-  /** Write plain text to the clipboard. */
+  /** Write plain text; legacy/test adapters dispatch immediately on entry. */
   clipboardWrite(text: string): Promise<void>;
+  /** Deferred adapters must carry the lease through lazy loading to dispatch. */
+  clipboardWriteIfCurrent?(text: string, isCurrent: () => boolean): Promise<void>;
   /**
    * Insert plain text into the intended target (macOS: AX selected-text only;
    * no full-field value replacement).

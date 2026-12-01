@@ -45,7 +45,8 @@ export function useDogfoodSession({
     setOrigin, setPhase, setScopeReady, setTranscript,
   } = actions;
 
-  const start = useCallback(async (source: DogfoodOrigin = 'home') => {
+  const startingRef = useRef<number | null>(null);
+  const startSession = useCallback(async (source: DogfoodOrigin = 'home', captureEnd?: Promise<void>) => {
     // A superseded run is never delivered; stop its cleanup so the worker is
     // free. It falls back to raw text and still reaches History.
     live.processing?.abort();
@@ -55,10 +56,24 @@ export function useDogfoodSession({
     live.pasteBinding = lookupPasteBinding();
     const previous = live.cancellation;
     // Superseded STT still owns its request and must finish for History.
-    if (!previous.transcribing) void previous.preparation?.release().catch(() => {});
+    if (!previous.transcribing && !captureEnd) void previous.preparation?.release().catch(() => {});
+    if (captureEnd) void captureEnd.then(() => {
+      // A terminal without PCM will not run post-stop processing's finally.
+      if (!previous.transcribing) return previous.preparation?.release();
+    }).catch(() => {});
+    if (captureEnd && !previous.settle) {
+      // Save the Escape decision before replacing its native scope, even
+      // though this clean stop has not reached post-stop processing yet.
+      let settlement: Promise<void> | undefined;
+      previous.settle = () => settlement ??= (async () => {
+        if (previous.cancelled || !previous.scope) return;
+        try { if (!await previous.scope.finish()) previous.cancelled = true; }
+        catch { previous.cancelled = true; }
+      })();
+    }
     const retire = previous.settle?.() ?? previous.scope?.dispose().catch(() => {});
-    const retirement = retire || live.retirement
-      ? Promise.all([live.retirement, retire]).then(() => {})
+    const retirement = retire || live.retirement || captureEnd
+      ? Promise.all([live.retirement, retire, captureEnd]).then(() => {})
       : undefined;
     live.retirement = retirement;
     const cancellation: Cancellation = { cancelled: false, modelId: selectedModelId(), deliveryGuard: deliveryGuard?.() };
@@ -110,7 +125,7 @@ export function useDogfoodSession({
     if (superseded()) return;
 
     // Hold release may have already requested stop during model validation.
-    if (live.stopRequested) {
+    if (cancellation.stopRequested) {
       setPhase('cancelled');
       setMessage('Capture cancelled — nothing transcribed.');
       return;
@@ -122,18 +137,31 @@ export function useDogfoodSession({
       : undefined;
 
     try {
-      const started = await capture.startFullCaptureSession(deviceId);
+      const pasteBinding = live.pasteBinding;
+      let captureRequestId: string | undefined;
+      let captureError: string | undefined;
+      const started = await capture.startFullCaptureSession(deviceId, (requestId, ended) => {
+        captureRequestId = requestId;
+        cancellation.captureEnd = ended;
+        live.captures.set(requestId, { session, cancellation, pasteBinding });
+      }, (message) => { captureError = message; });
+      // A released startup may have been replaced while capture_start was
+      // pending. Its early stop could have preceded native admission, so it
+      // must still stop its own request before the successor can acquire it.
+      if (superseded() && started === 'started' && cancellation.stopRequested) {
+        await capture.stopFullCapture(captureRequestId);
+      }
       if (superseded() || started === 'ended') return;
       if (started !== 'started') {
         setPhase('error');
         announce(started === 'busy'
           ? 'A capture session is already active. Wait for it to finish.'
-          : 'Microphone capture could not start. Check permission and retry.');
+          : captureError ?? 'Microphone capture could not start. Check permission and retry.');
         return;
       }
       setPhase('recording');
       announce('Listening…');
-      if (live.stopRequested) await capture.stopFullCapture();
+      if (cancellation.stopRequested) await capture.stopFullCapture(captureRequestId);
     } catch (error: unknown) {
       if (superseded()) return;
       setPhase('error');
@@ -141,9 +169,25 @@ export function useDogfoodSession({
     }
   }, [actions, capture, ensureModel, live, lookupPasteBinding, preferredDeviceId, selectedModelId, deliveryGuard]);
 
+  const start = useCallback(async (source: DogfoodOrigin = 'home') => {
+    // Synchronous latch: repeated clicks/gestures before React renders must
+    // not replace a pending start. Cancel advances session, permitting restart
+    // without waiting for an obsolete model/admission promise to settle.
+    if (startingRef.current === live.session && !live.stopRequested) return;
+    const captureEnd = startingRef.current === live.session ? live.cancellation.captureEnd : undefined;
+    const session = live.session + 1;
+    startingRef.current = session;
+    try {
+      await startSession(source, captureEnd);
+    } finally {
+      if (startingRef.current === session) startingRef.current = null;
+    }
+  }, [live, startSession]);
+
   const stop = useCallback(async () => {
     const session = live.session;
     live.stopRequested = true;
+    live.cancellation.stopRequested = true;
     try {
       await capture.stopFullCapture();
     } catch (error: unknown) {

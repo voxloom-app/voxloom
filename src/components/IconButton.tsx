@@ -1,10 +1,11 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { ButtonHTMLAttributes, Ref } from 'react';
 import { Icon, type IconName } from './Icon';
 
 type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'aria-label'> & {
   icon: IconName;
   label: string;
   tone?: 'default' | 'danger';
+  ref?: Ref<HTMLButtonElement>;
 };
 
 /** Icon-only button; `label` is its accessible name and tooltip. */

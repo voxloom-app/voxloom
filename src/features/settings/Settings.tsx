@@ -12,6 +12,8 @@ interface SettingsProps {
   onShortcutStatusVisible?: (visible: boolean) => void;
   /** In the native Settings window: name the window after the open pane. */
   onTabTitle?: (title: string) => void;
+  /** Standalone Settings cannot guarantee a main-window History owner. */
+  transcriptRetentionEditable?: boolean;
 }
 
 /**
@@ -20,7 +22,7 @@ interface SettingsProps {
  * a dictation passes opens its own pane, so Settings reads in the order your
  * words travel, from the key you hold to the transcript that stays.
  */
-export function Settings({ onSetup, initialTab = 'shortcut', focusOnOpen, onShortcutStatusVisible, onTabTitle }: SettingsProps) {
+export function Settings({ onSetup, initialTab = 'shortcut', focusOnOpen, onShortcutStatusVisible, onTabTitle, transcriptRetentionEditable = true }: SettingsProps) {
   const [tab, setTab] = useState<SettingsTab>(initialTab);
   const section = useRef<HTMLElement>(null);
   const index = settingsPanes.findIndex((pane) => pane.value === tab);
@@ -63,7 +65,7 @@ export function Settings({ onSetup, initialTab = 'shortcut', focusOnOpen, onShor
         {tab === 'speech' && <SpeechPane />}
         {tab === 'cleanup' && <CleanupPane />}
         {tab === 'output' && <OutputPane />}
-        {tab === 'transcripts' && <PrivacyTab />}
+        {tab === 'transcripts' && <PrivacyTab transcriptRetentionEditable={transcriptRetentionEditable} />}
         {tab === 'appearance' && <AppearanceTab />}
       </div>
     </section>

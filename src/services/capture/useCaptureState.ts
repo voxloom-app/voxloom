@@ -32,6 +32,7 @@ interface CaptureOwner {
   generation: number | null;
   mode: CaptureMode;
   requestId: string;
+  finish?: () => void;
 }
 
 type ListenerResult =
@@ -45,6 +46,8 @@ export interface UseCaptureStateResult {
   captureState: CaptureState;
   deviceListError: string | null;
   devices: InputDeviceDescriptor[];
+  /** True after a device list has loaded successfully at least once. */
+  devicesListed?: boolean;
   devicesLoading: boolean;
   permissionStatus: PermissionStatus | null;
   prepareDeviceChange: () => Promise<boolean>;
@@ -52,14 +55,14 @@ export interface UseCaptureStateResult {
   requestMicPermission: () => void;
   runMicTest: (deviceId?: string) => Promise<void>;
   /** Start full-mode capture; never treat a silent busy return as success. */
-  startFullCaptureSession: (deviceId?: string) => Promise<
+  startFullCaptureSession: (deviceId?: string, onOwned?: (requestId: string, ended: Promise<void>) => void, onError?: (message: string) => void) => Promise<
     'started' | 'ended' | 'busy' | 'error'
   >;
   /**
    * Clean-stop full capture: deposits PCM and emits `capture-stopped.audio`.
    * Prefer over cancel when the utterance should reach STT.
    */
-  stopFullCapture: () => Promise<void>;
+  stopFullCapture: (requestId?: string) => Promise<void>;
   stopMicTest: () => void;
 }
 
@@ -84,17 +87,29 @@ const errorMessages: Record<CaptureErrorCategory, string> = {
   'permission-denied': 'Microphone permission denied.',
 };
 
-function normalizeError(error: unknown): {
+const disconnected = 'Your microphone disconnected or lost access. The next dictation will use System default if a microphone is available.';
+/** The native capture's fixed messages, each with its own wording. Any other detail stays generic. */
+const nativeMessages: Array<[CaptureErrorCategory, RegExp, string]> = [
+  ['capture-unavailable', /microphone (?:.* )?is disconnected|^Audio device error \(disconnect or revocation\)\.$/u, disconnected],
+  ['capture-unavailable', /^(?:capture-unavailable: )?microphone identity changed\.?$/iu,
+    'Your microphone changed. Reselect it in Settings › Microphone, or choose System default.'],
+  ['capture-unavailable', /^No audio received from device\.$/u,
+    'No audio came from the microphone. Check that it is connected and not muted.'],
+  ['input-limit-exceeded', /^Audio ring buffer overflow\.$/u, 'Recording stopped because the audio buffer overflowed.'],
+];
+
+function normalizeError(error: unknown, nativeCategory?: CaptureErrorCategory): {
   category: CaptureErrorCategory;
   message: string;
 } {
   const detail = error instanceof Error ? error.message : String(error);
-  const category = (Object.keys(errorMessages) as CaptureErrorCategory[])
+  const category = nativeCategory ?? (Object.keys(errorMessages) as CaptureErrorCategory[])
     .find((candidate) => detail.includes(candidate))
     ?? 'capture-unavailable';
   return {
     category,
-    message: errorMessages[category],
+    message: nativeMessages.find(([known, pattern]) => known === category && pattern.test(detail))?.[2]
+      ?? errorMessages[category],
   };
 }
 
@@ -169,6 +184,7 @@ export function useCaptureState(
   const [deviceListError, setDeviceListError] =
     useState<string | null>(null);
   const [devices, setDevices] = useState<InputDeviceDescriptor[]>([]);
+  const [devicesListed, setDevicesListed] = useState(false);
   const [devicesLoading, setDevicesLoading] = useState(false);
   const [permissionStatus, setPermissionStatus] =
     useState<PermissionStatus | null>(null);
@@ -181,6 +197,13 @@ export function useCaptureState(
   const terminalWaiterRef = useRef<TerminalWaiter | null>(null);
   const terminalsRef = useRef<TerminalCorrelation[]>([]);
   const statusPendingRef = useRef(false);
+  const terminalFinishesRef = useRef<Array<() => void>>([]);
+
+  useEffect(() => {
+    // Let all consumers observe stopped PCM before a waiting successor can
+    // replace this render's terminal snapshot with its active state.
+    for (const finish of terminalFinishesRef.current.splice(0)) finish();
+  }, [captureState]);
 
   const refreshDevices = useCallback(async () => {
     const sequence = ++refreshSequenceRef.current;
@@ -191,6 +214,7 @@ export function useCaptureState(
           || sequence !== refreshSequenceRef.current) return;
       setDevices(listed);
       setDeviceListError(null);
+      setDevicesListed(true);
     } catch (error: unknown) {
       if (!mountedRef.current
           || sequence !== refreshSequenceRef.current) return;
@@ -243,6 +267,7 @@ export function useCaptureState(
       if (event.kind === 'activity-detected' || event.kind === 'capture-level') return;
 
       ownerRef.current = null;
+      if (owner.finish) terminalFinishesRef.current.push(owner.finish);
       const waiter = terminalWaiterRef.current;
       if (waiter?.requestId === event.request_id) {
         terminalWaiterRef.current = null;
@@ -254,17 +279,20 @@ export function useCaptureState(
           metadata: event.metadata,
         });
       } else if (event.kind === 'capture-cancelled') {
-        setCaptureState({ kind: 'cancelled' });
+        setCaptureState({ kind: 'cancelled', request_id: event.request_id, generation: event.generation });
       } else if (event.kind === 'capture-error') {
         setCaptureState({
-          category: event.category,
+          ...normalizeError(event.message, event.category),
           kind: 'error',
-          message: event.message,
+          request_id: event.request_id,
+          generation: event.generation,
         });
       } else if (event.kind === 'capture-stopped') {
         setCaptureState({
           audio: event.audio,
           kind: 'stopped',
+          request_id: event.request_id,
+          generation: event.generation,
         });
       } else {
         setCaptureState({ kind: 'idle' });
@@ -340,6 +368,8 @@ export function useCaptureState(
       terminalWaiterRef.current = null;
       const owner = ownerRef.current;
       ownerRef.current = null;
+      owner?.finish?.();
+      for (const finish of terminalFinishesRef.current.splice(0)) finish();
       const cancellationAlreadySent = owner
         && terminalWaiter?.requestId === owner.requestId
         && terminalWaiter.cancelSent;
@@ -492,15 +522,21 @@ export function useCaptureState(
     return true;
   }, [captureReady]);
 
-  const startFullCaptureSession = useCallback(async (deviceId?: string) => {
+  const startFullCaptureSession = useCallback(async (deviceId?: string, onOwned?: (requestId: string, ended: Promise<void>) => void, onError?: (message: string) => void) => {
     if (ownerRef.current !== null) return 'busy' as const;
 
     const requestId = createCaptureRequestId();
+    let finish!: () => void;
+    const ended = new Promise<void>((resolve) => { finish = resolve; });
     ownerRef.current = {
+      finish,
       generation: null,
       mode: 'full',
       requestId,
     };
+    // Bind the dictation lease before any await or native event can complete.
+    // Busy attempts must never replace the existing capture's lease.
+    onOwned?.(requestId, ended);
     setCaptureState({
       device: 'Starting…',
       generation: 0,
@@ -510,6 +546,7 @@ export function useCaptureState(
 
     const listener = await listenerRef.current;
     if (!listener?.ok || !mountedRef.current) {
+      finish();
       if (ownerRef.current?.requestId === requestId) {
         ownerRef.current = null;
       }
@@ -517,6 +554,8 @@ export function useCaptureState(
         setCaptureState({
           category: 'capture-unavailable',
           kind: 'error',
+          // Correlate so post-stop processing retires this request's lease.
+          request_id: requestId,
           message: listener?.ok === false
             ? listener.error
             : errorMessages['capture-unavailable'],
@@ -532,11 +571,13 @@ export function useCaptureState(
       if (!mountedRef.current
           || ownerRef.current?.requestId !== requestId) return 'ended' as const;
       if (status.request_id !== requestId) {
+        finish();
         ownerRef.current = null;
         setCaptureState({
           category: 'capture-unavailable',
           kind: 'error',
           message: errorMessages['capture-unavailable'],
+          request_id: requestId,
         });
         return 'error' as const;
       }
@@ -549,20 +590,30 @@ export function useCaptureState(
     } catch (error: unknown) {
       if (!mountedRef.current
           || ownerRef.current?.requestId !== requestId) return 'ended' as const;
+      // A terminal may already have queued finish for publication. A stale
+      // rejected reply must not resolve it before consumers see stopped PCM.
+      finish();
       ownerRef.current = null;
-      setCaptureState({ kind: 'error', ...normalizeError(error) });
+      const normalized = normalizeError(error);
+      setCaptureState({ kind: 'error', request_id: requestId, ...normalized });
+      // Carry safe failure detail to the awaiting caller in the same batch;
+      // captureState (and refs copied from it) may not have rendered yet.
+      onError?.(normalized.message);
       return 'error' as const;
     }
   }, []);
 
-  const stopFullCapture = useCallback(async () => {
+  const stopFullCapture = useCallback(async (requestId?: string) => {
     const owner = ownerRef.current;
-    if (!owner || owner.mode !== 'full') return;
+    if (!owner || owner.mode !== 'full' || (requestId && requestId !== owner.requestId)) return;
     try {
       await stopCapture();
     } catch (error: unknown) {
-      if (mountedRef.current) {
-        setCaptureState({ kind: 'error', ...normalizeError(error) });
+      if (mountedRef.current && ownerRef.current === owner) {
+        setCaptureState({
+          kind: 'error', request_id: owner.requestId,
+          generation: owner.generation ?? undefined, ...normalizeError(error),
+        });
       }
     }
   }, []);
@@ -572,8 +623,12 @@ export function useCaptureState(
     if (owner) {
       void cancelCapture(owner.requestId).catch(() => {});
     }
-    // Optimistic UX; terminal event still updates to cancelled/idle.
-    setCaptureState({ kind: 'cancelled' });
+    // Optimistic UX is not a terminal: keep the original lease for late PCM,
+    // and never let this notification cancel a same-turn successor.
+    setCaptureState({
+      kind: 'cancelled', pending: true, request_id: owner?.requestId,
+      generation: owner?.generation ?? undefined,
+    });
   }, []);
 
   const stopMicTest = useCallback(() => {
@@ -590,6 +645,7 @@ export function useCaptureState(
     captureState,
     deviceListError,
     devices,
+    devicesListed,
     devicesLoading,
     permissionStatus,
     prepareDeviceChange,

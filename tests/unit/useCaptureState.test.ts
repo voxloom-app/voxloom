@@ -623,6 +623,8 @@ describe('useCaptureState full capture dogfood wiring', () => {
         sample_rate_hz: 16_000,
       },
       kind: 'stopped',
+      generation: 3,
+      request_id: requestId,
     });
   });
 
@@ -683,7 +685,7 @@ describe('useCaptureState full capture dogfood wiring', () => {
     }));
     pending.resolve({ generation: 3, mode: 'full', request_id: requestId });
     await act(async () => { expect(await start).toBe('ended'); });
-    expect(result.current.captureState).toEqual({ kind: 'cancelled' });
+    expect(result.current.captureState).toEqual({ kind: 'cancelled', generation: 3, request_id: requestId });
   });
 
   it('cancel does not deposit audio', async () => {
@@ -703,7 +705,7 @@ describe('useCaptureState full capture dogfood wiring', () => {
       kind: 'capture-cancelled',
       request_id: requestId,
     }));
-    expect(result.current.captureState).toEqual({ kind: 'cancelled' });
+    expect(result.current.captureState).toEqual({ kind: 'cancelled', generation: 3, request_id: requestId });
     expect(mocks.stopCapture).not.toHaveBeenCalled();
   });
 });

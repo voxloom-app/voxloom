@@ -10,6 +10,15 @@ export interface PreparedSttSession {
   release(bufferId?: string): Promise<void>;
 }
 
+/** Dispose stopped audio even when the selected engine has no preparation.
+ * The buffer-only token is disjoint from admitted stt-* request identities,
+ * so releasing unowned PCM cannot cancel a successor's worker.
+ */
+export async function releaseStoppedPcm(bufferId: string, preparation?: PreparedSttSession): Promise<void> {
+  if (preparation) return preparation.release(bufferId);
+  if (isTauri()) await invoke('stt_release', { requestId: `pcm-${bufferId}`, bufferId });
+}
+
 export function prepareSttSession(modelId: string): PreparedSttSession | undefined {
   if (!['parakeet-tdt-0.6b-v2', 'parakeet-tdt-0.6b-v3', 'whisper-large-v3-turbo'].includes(modelId) || !isTauri()) return undefined;
   const requestId = `stt-${crypto.randomUUID()}`;

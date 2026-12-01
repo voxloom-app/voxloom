@@ -1,13 +1,14 @@
 /// One cleanup model status per window (BUS-16 PR 2c). `cleanup_model_status`
 /// hashes every installed GGUF it hasn't verified yet in this app session
-/// (397 MB, plus 2.5 GB with the optional 4B), so it is read once, on first
-/// use, and again only on an explicit action (Check again). A download or a
-/// removal applies the status it returns. Remounting Home or switching tabs
-/// never re-reads it. Natively, a verified file is remembered by its identity
+/// (397 MB, plus 2.5 GB with the optional 4B), so ordinary consumers share one
+/// initial read. Download observers also reconcile on subscription and while
+/// a native transfer runs; a removal applies the status it returns. Natively,
+/// a verified file is remembered by its identity
 /// (dev/inode/size/mtime/ctime) for the session, so later reads and runs skip
 /// the hash (BUS-229); nothing is persisted across launches.
 
 import type { CleanupModelStore } from '../../services/cleanup/contracts';
+import { isAuthoritativeCleanupProgress } from '../../services/cleanup/modelDownload';
 import { createTauriCleanupModelStore } from '../../services/cleanup/tauriAdapter';
 import type { CleanupModelEntry, CleanupModelStatus } from '../../services/cleanup/types';
 import type { CleanupModelView } from './cleanupCopy';
@@ -37,6 +38,14 @@ function checkedStatus(status: CleanupModelStatus | undefined): CleanupModelStat
     || status.models[0]?.id !== status.id) {
     throw new Error('unexpected status from the app');
   }
+  if (status.download !== undefined || status.downloadRevision !== undefined) {
+    if (!Number.isSafeInteger(status.downloadRevision) || status.downloadRevision! < 0
+      || (status.download !== null && (!isAuthoritativeCleanupProgress(status.download)
+        || status.download.revision !== status.downloadRevision
+        || !status.models.some(({ id }) => id === status.download?.modelId)))) {
+      throw new Error('unexpected download status from the app');
+    }
+  }
   return status;
 }
 
@@ -44,6 +53,7 @@ let snapshot: CleanupModelSnapshot = {
   view: { kind: 'checking' }, workerAvailable: false,
 };
 let generation = 0;
+let downloadRevision = -1;
 let requested = false;
 /** A status has been read or applied at least once in this window. */
 let loaded = false;
@@ -65,6 +75,10 @@ export const cleanupModelCache = {
     return () => { listeners.delete(listener); };
   },
   snapshot: (): CleanupModelSnapshot => snapshot,
+  /** A newer native event fences status reads begun before that event. */
+  observeDownloadRevision(revision: number) {
+    downloadRevision = Math.max(downloadRevision, revision);
+  },
   /** Test seam: the store to use; defaults to the native one. */
   useStore(store: CleanupModelStore | undefined) {
     if (store) modelStore = store;
@@ -82,11 +96,11 @@ export const cleanupModelCache = {
    * generation so a cancelled in-flight read is not reused (Codex
    * 4316214003).
    */
-  refresh(): Promise<void> {
+  refresh(background = false): Promise<void> {
     if (reading !== null && readingGeneration === generation) return reading;
     requested = true;
     const request = ++generation;
-    publish({ view: { kind: 'checking' } });
+    if (!background) publish({ view: { kind: 'checking' } });
     // Reserve the slot before calling status(), so a sync throw's finally can
     // clear the same promise we return (finally would otherwise run before a
     // direct `reading = (async () => …)()` assignment).
@@ -100,14 +114,16 @@ export const cleanupModelCache = {
         // overlapping Check again sees the reserved slot; a sync throw lands
         // in the catch below and the finally still clears the slot.
         const status = checkedStatus(await cleanupModelCache.store().status());
-        if (request !== generation) return;
+        if (request !== generation || (status.downloadRevision ?? downloadRevision) < downloadRevision) return;
+        downloadRevision = status.downloadRevision ?? downloadRevision;
         loaded = true;
         publish({ view: { kind: 'status', status }, workerAvailable: status.runtimeAvailable });
       } catch (reason: unknown) {
         if (request !== generation) return;
         // Nothing known yet: let the next consumer (e.g. reopening Capture) retry.
         if (!loaded) requested = false;
-        publish({ view: { kind: 'error', message: message(reason) } });
+        // Background reconciliation must not hide an active Cancel control.
+        if (!background) publish({ view: { kind: 'error', message: message(reason) } });
       } finally {
         // Clear only this slot; a newer refresh may already own `reading`.
         if (reading === pending) reading = null;
@@ -120,12 +136,15 @@ export const cleanupModelCache = {
    * A status from the download result; supersedes pending reads. A malformed
    * status throws, so the caller reports it as a failed download.
    */
-  apply(status: CleanupModelStatus) {
+  apply(status: CleanupModelStatus): boolean {
     const checked = checkedStatus(status);
+    if ((checked.downloadRevision ?? downloadRevision) < downloadRevision) return false;
+    downloadRevision = checked.downloadRevision ?? downloadRevision;
     generation++;
     loaded = true;
     requested = true;
     publish({ view: { kind: 'status', status: checked }, workerAvailable: checked.runtimeAvailable });
+    return true;
   },
 };
 
@@ -134,6 +153,7 @@ export function resetCleanupModelCacheForTests() {
   snapshot = { view: { kind: 'checking' }, workerAvailable: false };
   generation++;
   requested = false;
+  downloadRevision = -1;
   loaded = false;
   reading = null;
   readingGeneration = 0;

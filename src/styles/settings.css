@@ -51,6 +51,8 @@
 .frow__control { align-items: center; display: flex; flex-wrap: wrap; gap: var(--s-4); justify-content: flex-start; }
 .settings-rows .frow > :not(.frow__label) { justify-self: start; }
 .frow__control input:not([type]) { max-width: 190px; }
+/* A read-only setting's current value, at full contrast (standalone retention). */
+.frow__value { color: var(--fg); font-size: var(--fs-body); font-weight: 550; }
 
 /* A still of the HUD shuttle (ui-iter-06); the same drawing on light and dark panels. */
 .hud-preview { flex: none; }

@@ -201,3 +201,142 @@ fn a_held_lease_refuses_the_download() {
     assert!(matches!(result, Err(DownloadError::Failed(ref m)) if m.contains("in use")));
     assert_eq!(fs::read(store.model_path()).unwrap(), BODY);
 }
+
+#[test]
+fn accepted_cancel_of_an_installed_model_preserves_its_bytes() {
+    let store = CleanupModelStore::new(root("cancel-installed"));
+    fs::write(store.model_path(), BODY).unwrap();
+    let mut completed = false;
+    let spec = ModelSpec {
+        artifact: spec(BODY),
+        ..DEFAULT_MODEL
+    };
+    let result = store.download_from(
+        spec,
+        &loopback_test_agent(Duration::from_secs(1)),
+        |p| {
+            if p.ratio == 0.0 {
+                assert!(store.cancel_download(spec.id));
+            }
+            if p.ratio == 1.0 {
+                completed = true;
+            }
+        },
+        |_| Ok(()),
+    );
+    assert_eq!(fs::read(store.model_path()).unwrap(), BODY);
+    assert_eq!(result, Err(DownloadError::Cancelled));
+    assert!(!completed);
+    assert!(store.status().download.is_none());
+}
+
+#[test]
+fn cancel_at_last_bytes_preserves_an_older_destination() {
+    let store = CleanupModelStore::new(root("cancel-last-bytes"));
+    fs::write(store.model_path(), b"older installed bytes").unwrap();
+    let spec = ModelSpec {
+        artifact: spec(BODY),
+        url: Box::leak(serve(BODY.to_vec(), None).into_boxed_str()),
+        ..DEFAULT_MODEL
+    };
+    let mut accepted = false;
+    let result = store.download_from(
+        spec,
+        &loopback_test_agent(Duration::from_secs(2)),
+        |p| {
+            if p.bytes_received == p.bytes_total && p.ratio < 1.0 {
+                accepted = store.cancel_download(spec.id);
+            }
+            assert!(
+                p.ratio < 1.0,
+                "accepted cancellation must not report completion"
+            );
+        },
+        |_| panic!("a cancelled transfer cannot reach directory sync"),
+    );
+    assert!(accepted);
+    assert_eq!(result, Err(DownloadError::Cancelled));
+    assert_eq!(
+        fs::read(store.model_path()).unwrap(),
+        b"older installed bytes"
+    );
+    assert!(!partial_path(&store.model_path()).exists());
+    assert!(store.status().download.is_none());
+}
+
+#[test]
+fn publication_refuses_late_cancel_but_keeps_transfer_ownership_until_settlement() {
+    let store = CleanupModelStore::new(root("cancel-publication"));
+    let url = serve(BODY.to_vec(), None);
+    let spec = ModelSpec {
+        artifact: spec(BODY),
+        url: Box::leak(url.into_boxed_str()),
+        ..DEFAULT_MODEL
+    };
+    let mut accepted_at_sync = None;
+    let mut accepted_at_completion = None;
+    let result = store.download_from(
+        spec,
+        &loopback_test_agent(Duration::from_secs(2)),
+        |p| {
+            if p.ratio == 1.0 {
+                accepted_at_completion = Some(store.cancel_download(spec.id));
+            }
+        },
+        |_| {
+            // Bytes are already published. The transfer still owns the write
+            // fence, but Cancel must not claim an ignored cancellation.
+            assert!(store.status().download.is_some());
+            assert!(store.begin_write(spec).is_err());
+            assert!(store.lease(spec.id).is_err());
+            accepted_at_sync = Some(store.cancel_download(spec.id));
+            Ok(())
+        },
+    );
+    assert_eq!(accepted_at_sync, Some(false), "publication is irrevocable");
+    assert_eq!(accepted_at_completion, Some(false));
+    assert_eq!(result, Ok(()));
+    assert_eq!(fs::read(store.model_path()).unwrap(), BODY);
+    assert!(store.status_available_for(spec.artifact));
+    assert!(store.status().download.is_none());
+    assert!(!partial_path(&store.model_path()).exists());
+}
+
+#[test]
+fn status_serializes_the_active_download_through_the_write_fence() {
+    // An already installed synthetic artifact exercises the real lifecycle
+    // without any network request or model weights.
+    let store = CleanupModelStore::new(root("recover-status"));
+    fs::write(store.model_path(), BODY).unwrap();
+    let agent = loopback_test_agent(Duration::from_secs(1));
+    let spec = ModelSpec {
+        artifact: spec(BODY),
+        ..DEFAULT_MODEL
+    };
+    let mut active_revision = 0;
+    store
+        .download_from(
+            spec,
+            &agent,
+            |_| {},
+            |_| {
+                let wire = serde_json::to_value(store.status()).unwrap();
+                assert_eq!(wire["download"]["modelId"], MODEL_ID);
+                assert_eq!(wire["download"]["bytesTotal"], BODY.len());
+                assert!(wire["download"]["ratio"].as_f64().unwrap() < 1.0);
+                active_revision = wire["downloadRevision"].as_u64().unwrap();
+                assert!(active_revision > 0);
+                assert!(wire["download"]["downloadId"].as_u64().unwrap() > 0);
+                assert!(store.begin_write(DEFAULT_MODEL).is_err());
+                assert!(store.lease(MODEL_ID).is_err());
+                assert!(!store.cancel_download("not-this-model"));
+                Ok(())
+            },
+        )
+        .unwrap();
+    let settled = serde_json::to_value(store.status()).unwrap();
+    assert!(settled["download"].is_null());
+    assert!(settled["downloadRevision"].as_u64().unwrap() > active_revision);
+    assert!(!store.cancel_download(MODEL_ID));
+    assert!(store.begin_write(DEFAULT_MODEL).is_ok());
+}

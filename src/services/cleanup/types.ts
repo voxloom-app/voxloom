@@ -1,4 +1,5 @@
 import type { WritingStyle } from '../../domain/types';
+import type { CleanupDownloadProgress } from './modelDownload';
 
 /** The default cleanup model, Qwen3 0.6B (native `model_store/pin.rs`). */
 export const CLEANUP_MODEL_ID = 'qwen3-0.6b-q4-k-m' as const;
@@ -82,4 +83,7 @@ export interface CleanupModelEntry {
 export interface CleanupModelStatus extends CleanupModelEntry {
   models: CleanupModelEntry[];
   runtimeAvailable: boolean;
+  /** App-wide transfer, absent only in older adapters/test stores. */
+  download?: CleanupDownloadProgress | null;
+  downloadRevision?: number;
 }

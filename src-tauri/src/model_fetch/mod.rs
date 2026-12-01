@@ -81,7 +81,25 @@ pub fn fetch_verified<F>(
     dest: &Path,
     artifact: &PinnedArtifact,
     cancel: &AtomicBool,
+    on_progress: F,
+) -> Result<(), FetchError>
+where
+    F: FnMut(u64, u64),
+{
+    fetch_verified_before_publish(agent, url, dest, artifact, cancel, on_progress, || Ok(()))
+}
+
+/// Same verified transfer, with a caller-owned cancellation/publication gate.
+/// Runs after verification, immediately before rename. A refusal removes only
+/// the partial; it never removes or rolls back the existing destination.
+pub(crate) fn fetch_verified_before_publish<F>(
+    agent: &ureq::Agent,
+    url: &str,
+    dest: &Path,
+    artifact: &PinnedArtifact,
+    cancel: &AtomicBool,
     mut on_progress: F,
+    before_publish: impl FnOnce() -> Result<(), FetchError>,
 ) -> Result<(), FetchError>
 where
     F: FnMut(u64, u64),
@@ -92,6 +110,7 @@ where
             if cancel.load(Ordering::Acquire) {
                 return Err(FetchError::Cancelled);
             }
+            before_publish()?;
             fs::rename(&tmp, dest).map_err(|e| FetchError::Io(format!("finalize failed: {e}")))
         });
     if result.is_err() {

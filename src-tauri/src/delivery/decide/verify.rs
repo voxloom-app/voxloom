@@ -61,6 +61,45 @@ pub enum AfterAx {
     Unverified,
 }
 
+/// Include selection evidence when an unchanged value could be a successful
+/// replacement by identical text. A collapsed selection confirms that operation;
+/// missing/changed selection evidence cannot authorize another mutation.
+pub fn after_selected_ax(
+    may_type: bool,
+    ax_result: Result<(), String>,
+    before: &str,
+    after: Option<&str>,
+    text: &str,
+    selection_before: Option<&str>,
+    selection_after: Option<&str>,
+) -> AfterAx {
+    let normalized_text = normalize_ax_text(text);
+    if after.is_some_and(|after| same_ax_text(before, after))
+        && selection_before.is_none()
+        && !normalized_text.is_empty()
+        && normalize_ax_text(before)
+            .windows(normalized_text.len())
+            .any(|span| span == normalized_text)
+    {
+        // An unreadable selection may have contained exactly this text. Equal
+        // value read-back alone cannot prove that the setter was ignored.
+        return AfterAx::Unverified;
+    }
+    if after.is_some_and(|after| same_ax_text(before, after))
+        && selection_before
+            .is_some_and(|selected| !selected.is_empty() && same_ax_text(selected, text))
+    {
+        return match selection_after {
+            Some("") if ax_result.is_ok() => AfterAx::Inserted,
+            Some(selected) if ax_result.is_ok() && selection_before == Some(selected) => {
+                after_ax(may_type, ax_result, before, after, text)
+            }
+            _ => AfterAx::Unverified,
+        };
+    }
+    after_ax(may_type, ax_result, before, after, text)
+}
+
 /// `may_type`: web field in a host known to honor Unicode key events.
 pub fn after_ax(
     may_type: bool,

@@ -12,11 +12,20 @@ import type { OwnFieldDeliveryGuard } from './dogfoodPath';
 export interface Cancellation {
   deliveryGuard?: OwnFieldDeliveryGuard;
   cancelled: boolean;
+  /** A released startup still owns its eventual stop and native terminal. */
+  stopRequested?: boolean;
+  captureEnd?: Promise<void>;
   modelId?: string;
   preparation?: PreparedSttSession;
   transcribing?: boolean;
   scope?: CancelScope;
   settle?: () => Promise<void>;
+}
+
+export interface DogfoodCaptureSession {
+  session: number;
+  cancellation: Cancellation;
+  pasteBinding: Promise<PasteBinding | null> | null;
 }
 
 export interface DogfoodLiveSession {
@@ -29,6 +38,8 @@ export interface DogfoodLiveSession {
   /** Escape cancels only while a session is active. */
   active: boolean;
   cancellation: Cancellation;
+  /** Native request → original dictation lease, retained until its terminal. */
+  captures: Map<string, DogfoodCaptureSession>;
   /**
    * A replacement must not destroy the native latch before its result is
    * saved. Carry the retirement barrier through even a second pending restart.
@@ -57,6 +68,7 @@ export function useDogfoodLiveSession(): DogfoodLiveSession {
     active: false,
     cancelAction: () => {},
     cancellation: { cancelled: false },
+    captures: new Map(),
     handledAudioId: null,
     pasteBinding: null,
     processing: null,

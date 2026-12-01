@@ -21,7 +21,9 @@ pub use host::unicode_typing_supported;
 pub use report::InsertReport;
 pub use target::{classify_role, effective_role, element_token, validate_snapshots};
 pub use text::{check_insert_text, check_typing_text, utf16_chunks, KEY_EVENT_UTF16_MAX};
-pub use verify::{after_ax, value_confirms_insert, AfterAx};
+#[cfg(test)]
+pub use verify::after_ax;
+pub use verify::AfterAx;
 pub use web::{choose_insert_path, is_web_content_field, InsertPath};
 
 #[cfg(test)]

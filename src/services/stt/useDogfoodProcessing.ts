@@ -18,7 +18,8 @@ import { prepareDogfoodCleanup } from './dogfoodCleanup';
 import { errorText } from './dogfoodModel';
 import { dogfoodTranscribeAndCopy, type CaptureAudioMeta } from './dogfoodPath';
 import { hudResultFor, type DogfoodViewActions } from './dogfoodPhase';
-import type { DogfoodLiveSession } from './dogfoodSessionState';
+import { releaseStoppedPcm } from './prepareSession';
+import type { DogfoodCaptureSession, DogfoodLiveSession } from './dogfoodSessionState';
 import type { UseDogfoodCaptureOptions } from './useDogfoodCapture';
 
 function resolvePlatform(
@@ -67,16 +68,14 @@ export function useDogfoodProcessing({
     }
   }, []);
 
-  const runDogfood = useCallback(async (audio: CaptureAudioMeta) => {
+  const runDogfood = useCallback(async (audio: CaptureAudioMeta, owner: DogfoodCaptureSession) => {
     const { announce, setHudResult, setIntendedTarget, setMessage, setPhase, setTranscript, toast } = actions;
-    const session = live.session;
-    const startBinding = live.pasteBinding;
-    const cancellation = live.cancellation;
+    const { session, pasteBinding: startBinding, cancellation } = owner;
     const guard = cancellation.deliveryGuard;
     cancellation.transcribing = true;
     const current = () => session === live.session && !cancellation.cancelled;
     const platform = platformRef.current;
-    let settlement: Promise<void> | undefined;
+    let settlement = cancellation.settle?.();
     // Both STT success and failure must consult the native latch, whose
     // notification may still be queued. Share the barrier so it runs once.
     const settleCancellation = () => settlement ??= (async () => {
@@ -118,8 +117,10 @@ export function useDogfoodProcessing({
       },
       userCancelled: () => cancellation.cancelled,
     });
-    setPhase('transcribing');
-    announce('Transcribing…');
+    if (current()) {
+      setPhase('transcribing');
+      announce('Transcribing…');
+    }
     try {
       const modelId = cancellation.modelId ?? await ensureModel();
       // A cancelled run stops here; `finally` releases the prepared request and
@@ -127,12 +128,11 @@ export function useDogfoodProcessing({
       if (cancellation.cancelled) return;
       // Abort (cancel or supersede) stops waiting on a stalled start-binding
       // lookup, so a prepared request's stopped PCM is never held behind it.
-      const binding = cancellation.preparation
-        ? Promise.race([startBinding, new Promise<null>((resolve) => {
+      const binding = Promise.race([startBinding, new Promise<null>((resolve) => {
           stopWaitingForBinding = () => resolve(null);
-          processing.signal.addEventListener('abort', stopWaitingForBinding, { once: true });
-        })])
-        : startBinding;
+          if (processing.signal.aborted) resolve(null);
+          else processing.signal.addEventListener('abort', stopWaitingForBinding, { once: true });
+        })]);
       const pasteBinding = (await binding) ?? null;
       if (cancellation.cancelled) return;
       const dogfood = optionsRef.current.dogfood ?? dogfoodTranscribeAndCopy;
@@ -206,7 +206,7 @@ export function useDogfoodProcessing({
       }
     } finally {
       if (stopWaitingForBinding) processing.signal.removeEventListener('abort', stopWaitingForBinding);
-      await cancellation.preparation?.release(audio.id).catch(() => {});
+      await releaseStoppedPcm(audio.id, cancellation.preparation).catch(() => {});
       if (live.processing === processing) live.processing = null;
       await cancellation.scope?.dispose().catch(() => {});
     }
@@ -214,19 +214,45 @@ export function useDogfoodProcessing({
 
   useEffect(() => {
     const { announce, setMessage, setPhase } = actions;
+    if (captureState.kind === 'active') {
+      // A product remount may adopt a native recording. Guided practice never
+      // adopts, and an existing request always keeps its original lease.
+      if (!live.captures.has(captureState.request_id) && !optionsRef.current.ownedCaptureOnly) {
+        live.captures.set(captureState.request_id, {
+          session: live.session, cancellation: live.cancellation, pasteBinding: live.pasteBinding,
+        });
+      }
+      return;
+    }
+    if (captureState.kind !== 'stopped' && captureState.kind !== 'cancelled' && captureState.kind !== 'error') return;
+    if (captureState.kind === 'cancelled' && captureState.pending) return;
+    const requestId = captureState.request_id;
+    // Local (pre-native) failures and injected capture APIs have no native ID.
+    const owner = requestId ? live.captures.get(requestId) : {
+      session: live.session, cancellation: live.cancellation, pasteBinding: live.pasteBinding,
+    };
+    if (requestId) live.captures.delete(requestId);
+    const current = owner && owner.session === live.session && !owner.cancellation.cancelled;
     if (captureState.kind === 'cancelled') {
+      if (!current) return;
       setPhase('cancelled');
       setMessage('Capture cancelled — nothing transcribed.');
       return;
     }
     if (captureState.kind === 'error') {
+      if (!current) return;
       setPhase('error');
-      setMessage(captureState.message);
+      // Native terminals carry a generation and have no rejecting start
+      // continuation to announce them. Local command failures lack one and
+      // are already announced by the awaiting session's onError path.
+      if (captureState.generation !== undefined) announce(captureState.message);
+      else setMessage(captureState.message);
       return;
     }
     if (captureState.kind !== 'stopped') return;
     const audio = captureState.audio;
     if (!audio) {
+      if (!current) return;
       setPhase('error');
       announce('Capture stopped without audio — nothing to transcribe.');
       return;
@@ -235,13 +261,13 @@ export function useDogfoodProcessing({
     live.handledAudioId = audio.id;
     // Guided practice consumes only audio from its own guarded session.
     const unowned = optionsRef.current.ownedCaptureOnly === true
-      && !live.cancellation.deliveryGuard;
-    if (live.cancellation.cancelled || unowned) {
+      && !owner?.cancellation.deliveryGuard;
+    if (!owner || owner.cancellation.cancelled || unowned) {
       // A late stopped event must dispose PCM without restarting cancelled STT.
-      void live.cancellation.preparation?.release(audio.id).catch(() => {});
+      void releaseStoppedPcm(audio.id, owner?.cancellation.preparation).catch(() => {});
       return;
     }
-    void runDogfood(audio);
+    void runDogfood(audio, owner);
   }, [actions, captureState, live, runDogfood]);
 
   return lookupPasteBinding;

@@ -160,7 +160,8 @@ export function App() {
   // not see "Setup incomplete" flash first.
   // The warp rail follows the same phase as the Home stage, on every screen.
   const phase = stagePhase(dogfood.phase, dogfood.captureState.kind === 'active', state.dictation);
-  const status = dogfood.phase === 'recording' ? 'Listening'
+  const status = dogfood.phase === 'starting' ? 'Starting…'
+    : dogfood.phase === 'recording' ? 'Listening'
     : dogfood.phase === 'transcribing' ? 'Transcribing'
     : dogfood.phase === 'cleaning' ? 'Cleaning up'
     : phase === 'listening' || phase === 'speaking' ? 'Listening'
@@ -203,7 +204,7 @@ export function App() {
       <main className="main" ref={main} tabIndex={-1}>
         {bootReady && state.screen === 'home' && !onboardingOpen && !state.onboarding.complete && <div className="banner banner--info"><span className="banner__text">Setup is incomplete. Connect access and try both ways to dictate.</span><button className="btn ghost" onClick={(event) => { modalOpener.current = event.currentTarget; setOnboardingOpen(true); }} type="button">Resume setup</button></div>}
         {state.screen === 'home' && <Home dogfood={dogfood} onToast={announce} />}
-        {state.screen === 'history' && gated('History', <History onRecalled={clearRecalled} onToast={announce} recalledId={recalledId} />)}
+        {state.screen === 'history' && gated('History', <History onDeleted={dogfood.clearTranscript} onRecalled={clearRecalled} onToast={announce} recalledId={recalledId} />)}
         {state.screen === 'dictionary' && gated('Dictionary', <Dictionary />)}
         {state.screen === 'settings' && gated('Settings', <>
           {state.settingsError && <Banner tone="error">{state.settingsError}</Banner>}

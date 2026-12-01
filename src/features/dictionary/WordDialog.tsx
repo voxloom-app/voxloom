@@ -5,13 +5,14 @@ import { validateWord } from '../../domain/dictionary';
 type Props = {
   editing?: string;
   words: string[];
+  fallbackOpener?: () => HTMLElement | null;
   opener: HTMLElement | null;
   onClose: () => void;
   onSave: (word: string, editing?: string) => void;
 };
 
 /** Add/Edit sheet (D5) with inline validation error (D6). One field: the word. Validation is unchanged. */
-export function WordDialog({ editing, words, opener, onClose, onSave }: Props) {
+export function WordDialog({ editing, fallbackOpener, words, opener, onClose, onSave }: Props) {
   const [value, setValue] = useState(editing ?? '');
   const [error, setError] = useState('');
   const title = editing ? 'Edit dictionary word' : 'Add dictionary word';
@@ -27,9 +28,9 @@ export function WordDialog({ editing, words, opener, onClose, onSave }: Props) {
   }
 
   return (
-    <Dialog initialFocus="#dictionary-word" label={title} onClose={onClose} opener={opener}>
+    <Dialog fallbackOpener={fallbackOpener} initialFocus="#dictionary-word" label={title} onClose={onClose} opener={opener}>
       <h2>{title}</h2>
-      <form className="editor-form" onSubmit={save}>
+      <form className="editor-form dictionary-word-form" onSubmit={save}>
         <div className="field">
           <label htmlFor="dictionary-word">Word</label>
           <input

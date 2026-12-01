@@ -22,7 +22,7 @@ export function SettingsWindowApp() {
     <main className="settings-window-root">
       {state.settingsError && <Banner tone="error">{state.settingsError}</Banner>}
       {bootReady
-        ? <Settings onSetup={() => { void requestOnboarding(); }} onTabTitle={setWindowTitle} />
+        ? <Settings onSetup={() => { void requestOnboarding(); }} onTabTitle={setWindowTitle} transcriptRetentionEditable={false} />
         : <BootHydratePlaceholder title="Settings" />}
     </main>
   );

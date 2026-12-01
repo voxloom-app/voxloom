@@ -132,6 +132,7 @@ export function createTauriDeliveryAdapter(
     clipboardRead: () => stub.clipboardRead(),
     clipboardRestore: (prior) => stub.clipboardRestore(prior),
     clipboardWrite: (text) => stub.clipboardWrite(text),
+    clipboardWriteIfCurrent: (text, isCurrent) => stub.clipboardWriteIfCurrent!(text, isCurrent),
     async insertText(text, intended) {
       return invokeDelivery<InsertReport>('delivery_insert_text', { text, intended }, isInsertReport);
     },

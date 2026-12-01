@@ -157,6 +157,10 @@ export function AppProvider({
   const dictionaryPersistGenRef = useRef(0);
   /** Last successfully saved words — roll back UI on save failure. */
   const lastSavedWordsRef = useRef<string[] | null>(null);
+  /** Compare requested snapshots, not acknowledgments: A→B→A still saves A. */
+  const lastRequestedWordsRef = useRef<string[] | null>(null);
+  const dictionarySaveRef = useRef<Promise<void> | null>(null);
+  const pendingDictionarySaveRef = useRef<(() => Promise<void>) | null>(null);
 
   const needsBootHydrate = settingsPers.enabled
     || historyPers.enabled
@@ -177,6 +181,10 @@ export function AppProvider({
     historyHydratedRef.current = false;
     allowHistoryPersistRef.current = false;
     pendingHistorySaveRef.current = null;
+    dictionaryPersistGenRef.current += 1;
+    dictionaryHydratedRef.current = false;
+    allowDictionaryPersistRef.current = false;
+    pendingDictionarySaveRef.current = null;
     setBootReady(!needsBootHydrate);
 
     // BUS-42: a migrated (older-version) or backed-up corrupt settings.json
@@ -254,11 +262,16 @@ export function AppProvider({
       }
 
       if (dictionaryPers.enabled) {
+        // An issued write may still commit after retirement. Hydrate only
+        // after it settles; discard unsent snapshots rather than flushing.
+        if (dictionarySaveRef.current) await dictionarySaveRef.current;
+        if (cancelled) return;
         const dictResult = await dictionaryPers.store.load();
         if (cancelled) return;
         if (dictResult.ok) {
           dispatch({ type: 'hydrate-words', words: dictResult.file.words });
           lastSavedWordsRef.current = dictResult.file.words;
+          lastRequestedWordsRef.current = dictResult.file.words;
           allowDictionaryPersistRef.current = true;
         } else {
           // Safe empty already in state; surface error; still allow first
@@ -266,6 +279,7 @@ export function AppProvider({
           // settings.json / history.json.
           allowDictionaryPersistRef.current = !dictResult.writeBlocked;
           lastSavedWordsRef.current = dictResult.file.words;
+          lastRequestedWordsRef.current = dictResult.file.words;
           dispatch({
             message: dictResult.error,
             type: 'set-dictionary-error',
@@ -348,9 +362,13 @@ export function AppProvider({
       historyHydratedRef.current = false;
       allowHistoryPersistRef.current = false;
       pendingHistorySaveRef.current = null;
+      dictionaryPersistGenRef.current += 1;
+      dictionaryHydratedRef.current = false;
+      allowDictionaryPersistRef.current = false;
+      pendingDictionarySaveRef.current = null;
     };
     // Production persistence identity is stable; replacement rehydrates only
-    // after any already-issued history write settles.
+    // after any already-issued dictionary/history write settles.
   }, [clock, dictionaryPers, historyPers, settingsPers]);
 
   useSettingsSync({
@@ -377,8 +395,8 @@ export function AppProvider({
     settings: state.settings,
   });
 
-  // Persist dictionary after hydrate whenever words change. Optimistic UI
-  // with rollback to last successful save on write failure.
+  // One active dictionary write plus the newest pending requested snapshot.
+  // Returning to the last acknowledged words must not skip a required write.
   useEffect(() => {
     if (
       !dictionaryPers.enabled
@@ -387,23 +405,29 @@ export function AppProvider({
     ) {
       return;
     }
-    const last = lastSavedWordsRef.current;
+    const last = lastRequestedWordsRef.current;
     if (last && JSON.stringify(last) === JSON.stringify(state.words)) {
       return;
     }
     const snapshot = [...state.words];
+    lastRequestedWordsRef.current = snapshot;
     const gen = dictionaryPersistGenRef.current;
-    void (async () => {
+    pendingDictionarySaveRef.current = async () => {
+      if (gen !== dictionaryPersistGenRef.current) return;
       try {
         await dictionaryPers.store.save(snapshot);
         if (gen !== dictionaryPersistGenRef.current) return;
         lastSavedWordsRef.current = snapshot;
-        dispatch({ message: null, type: 'set-dictionary-error' });
+        if (lastRequestedWordsRef.current === snapshot) {
+          dispatch({ message: null, type: 'set-dictionary-error' });
+        }
       } catch (error: unknown) {
-        if (gen !== dictionaryPersistGenRef.current) return;
+        // A newer requested snapshot owns the UI and will be written next.
+        if (gen !== dictionaryPersistGenRef.current || lastRequestedWordsRef.current !== snapshot) return;
         const message = error instanceof Error ? error.message : String(error);
         const rollback = lastSavedWordsRef.current;
         if (rollback) {
+          lastRequestedWordsRef.current = rollback;
           dispatch({ type: 'hydrate-words', words: rollback });
         }
         dispatch({
@@ -411,7 +435,20 @@ export function AppProvider({
           type: 'set-dictionary-error',
         });
       }
-    })();
+    };
+    if (dictionarySaveRef.current) return;
+    // Assign ownership before custom stores can resolve or throw synchronously.
+    dictionarySaveRef.current = Promise.resolve().then(async () => {
+      try {
+        while (pendingDictionarySaveRef.current) {
+          const save = pendingDictionarySaveRef.current;
+          pendingDictionarySaveRef.current = null;
+          await save();
+        }
+      } finally {
+        dictionarySaveRef.current = null;
+      }
+    });
   }, [dictionaryPers, state.words]);
 
   // Serialize at the provider boundary, including injected stores. Keep only

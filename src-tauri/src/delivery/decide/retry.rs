@@ -8,7 +8,7 @@
 //!   any other change => Unverified, no write;
 //! - after the single retry write, poll the read-back (like `wait_for_insert`).
 
-use super::verify::{after_ax, same_ax_text, value_confirms_insert, AfterAx};
+use super::verify::{after_selected_ax, same_ax_text, AfterAx};
 
 /// Waits before each of the two "still unchanged" reads.
 pub const RETRY_UNCHANGED_READS_MS: [u64; 2] = [150, 300];
@@ -26,6 +26,9 @@ pub trait RetryIo {
     fn sleep(&mut self, ms: u64);
     /// The field's current AXValue.
     fn read(&mut self) -> Option<String>;
+    /// Selection retained before the first setter and current selection evidence.
+    fn selection_before(&self) -> Option<&str>;
+    fn selected_text(&mut self) -> Option<String>;
     /// The single AXSelectedText write; must re-check focus itself.
     fn write(&mut self) -> Result<(), String>;
 }
@@ -63,33 +66,48 @@ pub fn retry_once(
     io.reassert();
     for wait in RETRY_UNCHANGED_READS_MS {
         io.sleep(wait);
-        match io.read() {
-            Some(now) if value_confirms_insert(before, &now, text) => {
-                return done(AfterAx::Inserted)
-            }
-            Some(now) if same_ax_text(&now, before) => {}
-            Some(_) => return done(AfterAx::Unverified),
-            None => return done(AfterAx::Failed(UNREADABLE_BEFORE_RETRY.into())),
+        let Some(now) = io.read() else {
+            return done(AfterAx::Failed(UNREADABLE_BEFORE_RETRY.into()));
+        };
+        let selected = io.selected_text();
+        match after_selected_ax(
+            false,
+            first_write.clone(),
+            before,
+            Some(&now),
+            text,
+            io.selection_before(),
+            selected.as_deref(),
+        ) {
+            AfterAx::Failed(_) if same_ax_text(&now, before) => {}
+            outcome => return done(outcome),
         }
     }
     let result = io.write();
     let mut last = None;
+    let mut after = AfterAx::Unverified;
     for poll in 0..RETRY_READBACK_POLLS {
         if poll > 0 {
             io.sleep(RETRY_READBACK_POLL_MS);
         }
         last = io.read();
-        if last
-            .as_deref()
-            .is_some_and(|now| value_confirms_insert(before, now, text))
-        {
+        let selected = io.selected_text();
+        after = after_selected_ax(
+            false,
+            result.clone(),
+            before,
+            last.as_deref(),
+            text,
+            io.selection_before(),
+            selected.as_deref(),
+        );
+        if matches!(after, AfterAx::Inserted) {
             return done(AfterAx::Inserted);
         }
     }
-    let proven_unchanged =
-        result.is_ok() && last.as_deref().is_some_and(|now| same_ax_text(now, before));
-    // may_type=false: typing is decided by `type_after_retry`.
-    let after = after_ax(false, result, before, last.as_deref(), text);
+    let proven_unchanged = result.is_ok()
+        && matches!(after, AfterAx::Failed(_))
+        && last.as_deref().is_some_and(|now| same_ax_text(now, before));
     RetryOutcome {
         after,
         proven_unchanged,

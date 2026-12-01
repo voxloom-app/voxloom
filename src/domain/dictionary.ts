@@ -36,7 +36,7 @@ export function validateWord(
     candidate !== editing && candidate.toLowerCase() === word.toLowerCase()
   );
   if (duplicate) {
-    return { error: `${word} is already in your dictionary.`, ok: false };
+    return { error: `Already in your dictionary: ${word}`, ok: false };
   }
   return { ok: true, word };
 }

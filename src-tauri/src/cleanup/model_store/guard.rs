@@ -14,7 +14,13 @@ pub(super) struct WriteGuard {
 
 impl Drop for WriteGuard {
     fn drop(&mut self) {
-        self.inner.lock().unwrap().writing = None;
+        let mut inner = self.inner.lock().unwrap();
+        inner.writing = None;
+        inner.download = None;
+        inner.download_progress = None;
+        // Every store write (including deletion) fences earlier status and
+        // download replies, even when no transfer flag was published.
+        inner.download_revision += 1;
     }
 }
 
@@ -30,6 +36,7 @@ impl CleanupModelStore {
         inner.writing = Some(spec.id);
         // A write replaces the on-disk bytes; drop any stale cache.
         inner.verified.remove(spec.id);
+        inner.rejected.remove(spec.id);
         Ok(WriteGuard {
             inner: Arc::clone(&self.inner),
         })
