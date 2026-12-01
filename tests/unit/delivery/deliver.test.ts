@@ -263,8 +263,7 @@ describe('deliverTranscript', () => {
     });
     expect(outcome.status).toBe('failed');
     expect(outcome.message).toBe(
-      'Failed — Password field: not pasted or copied. Text is available for manual Copy'
-      + ' from the last transcript below (History Copy works when retention is on).',
+      'Failed — Password field: not pasted or copied. Use Copy last transcript below.',
     );
     expect(outcome.text).toBe('secret dictation');
     expect(platform.insertText).not.toHaveBeenCalled();

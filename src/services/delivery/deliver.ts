@@ -167,7 +167,11 @@ export async function deliverTranscript(
     return insertInto(options, plan.target, current, stale, true);
   }
 
-  if (plan.action === 'fail') return failOutcome(text, plan.reason);
+  if (plan.action === 'fail') {
+    return failOutcome(text, plan.reason, {
+      message: 'Failed — Password field: not pasted or copied. Use Copy last transcript below.',
+    });
+  }
 
   return copyFallback(platform, text, plan.reason, plan.terminal, options.isCurrent);
 }
