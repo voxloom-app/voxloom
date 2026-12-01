@@ -16,7 +16,7 @@ import { HELP as SHORTCUT_HELP } from './shortcutCopy';
 
 /*
  * The panes for the stops a dictation passes (ui-iter-13), split from the old
- * Capture & Output tab (S1–S11). Browser-only rows stay gated per CHECKLIST
+ * Capture tabs (S1–S11). Browser-only rows stay gated per CHECKLIST
  * § Hidden in the native app.
  */
 
@@ -145,17 +145,6 @@ export function CleanupPane({ cleanupModelStore }: {
           </select>
         </div>
       )}
-    </div>
-  );
-}
-
-/** Output: how finished words reach the app you're in. Nothing to set. */
-export function OutputPane() {
-  return (
-    <div className="settings-rows">
-      <p className="frow__help" data-path-stop="output">
-        Voxloom pastes through your clipboard when safe and restores it unless you’ve copied something newer. If it can’t paste safely, your words are copied for you to paste.
-      </p>
     </div>
   );
 }

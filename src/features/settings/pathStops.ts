@@ -52,8 +52,6 @@ export function voicePathStops(settings: Settings, shortcutActive: boolean, mac?
   const style = styleNames[settings.style] ?? 'Formal';
   const speech = speechModel(settings.transcriptionModel);
   const mic = settings.microphone === SYSTEM_DEFAULT_DEVICE_ID ? 'System default' : 'Chosen microphone';
-  const output = 'Paste';
-  const outputDetail = 'May copy instead';
   const transcripts = kept[settings.transcriptRetention] ?? 'Kept 30 days';
   const speechDetail = speech.language ? `${speech.language} · local` : 'Local';
   const cleanupDetail = cleanupOn ? `${style} style` : `${style} when on`;
@@ -68,8 +66,6 @@ export function voicePathStops(settings: Settings, shortcutActive: boolean, mac?
       value: speech.name },
     { detail: cleanupDetail, id: 'cleanup', label: 'Cleanup', name: `Cleanup: ${cleanupOn ? 'on' : 'off'}, ${cleanupDetail}`,
       value: cleanupOn ? 'On' : 'Off' },
-    { detail: outputDetail, id: 'output', label: 'Output',
-      name: `Output: ${output.toLowerCase()}, ${outputDetail.toLowerCase()}`, value: output },
     { detail: transcriptDetail, id: 'transcripts', label: 'Transcripts',
       name: `Transcripts: ${transcripts.toLowerCase()}, ${transcriptDetail.toLowerCase()}`, value: transcripts },
   ];

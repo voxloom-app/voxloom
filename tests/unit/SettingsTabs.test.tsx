@@ -15,11 +15,11 @@ describe('Settings panes are the voice path (UI PR 6a, ui-iter-13)', () => {
     renderWithApp(<Settings onSetup={vi.fn()} />);
     const tabs = within(screen.getByRole('tablist', { name: 'Settings sections' })).getAllByRole('tab');
     expect(tabs.map((t) => t.querySelector('.voice-path__label')?.textContent))
-      .toEqual(['Shortcut', 'Microphone', 'Speech', 'Cleanup', 'Output', 'Transcripts', 'Appearance']);
-    expect(tabs.map((t) => t.tabIndex)).toEqual([0, -1, -1, -1, -1, -1, -1]);
+      .toEqual(['Shortcut', 'Microphone', 'Speech', 'Cleanup', 'Transcripts', 'Appearance']);
+    expect(tabs.map((t) => t.tabIndex)).toEqual([0, -1, -1, -1, -1, -1]);
     const panel = screen.getByRole('tabpanel', { name: /^Shortcut/ });
     expect(within(panel).getByRole('heading', { level: 2, name: 'Shortcut' })).toBeInTheDocument();
-    expect(panel).toHaveTextContent('Stop 1 of 6');
+    expect(panel).toHaveTextContent('Stop 1 of 5');
     tabs[0].focus();
     await user.keyboard('{ArrowRight}');
     expect(tab(/^Microphone/)).toHaveAttribute('aria-selected', 'true');
@@ -56,13 +56,12 @@ describe('Settings panes are the voice path (UI PR 6a, ui-iter-13)', () => {
     const user = userEvent.setup();
     renderWithApp(<Settings onSetup={vi.fn()} />);
     const stops: [label: string, heading: string, where: string][] = [
-      ['Microphone', 'Microphone', 'Stop 2 of 6'],
-      ['Speech', 'Speech', 'Stop 3 of 6'],
-      ['Cleanup', 'Cleanup', 'Stop 4 of 6'],
-      ['Output', 'Output', 'Stop 5 of 6'],
-      ['Transcripts', 'Transcripts & privacy', 'Stop 6 of 6'],
+      ['Microphone', 'Microphone', 'Stop 2 of 5'],
+      ['Speech', 'Speech', 'Stop 3 of 5'],
+      ['Cleanup', 'Cleanup', 'Stop 4 of 5'],
+      ['Transcripts', 'Transcripts & privacy', 'Stop 5 of 5'],
       ['Appearance', 'Appearance', 'Off the path'],
-      ['Shortcut', 'Shortcut', 'Stop 1 of 6'],
+      ['Shortcut', 'Shortcut', 'Stop 1 of 5'],
     ];
     for (const [label, heading, where] of stops) {
       await user.click(tab(new RegExp(`^${label}:`)));
@@ -90,8 +89,6 @@ describe('Settings panes are the voice path (UI PR 6a, ui-iter-13)', () => {
     await user.click(tab(/^Cleanup/));
     expect(screen.getByRole('radiogroup', { name: 'Current style' })).toBeInTheDocument();
     expect(screen.getByLabelText(/Language-processing model/)).toBeEnabled();
-    await user.click(tab(/^Output/));
-    expect(screen.getByText(/Voxloom pastes through your clipboard when safe/)).toBeInTheDocument();
     // A1
     await user.click(tab(/^Appearance/));
     expect(screen.getAllByRole('radio', { name: /system|Light|Dark/ })).toHaveLength(3); // Follow system · Light · Dark (Sodium Rain removed, PR 10)
@@ -111,12 +108,10 @@ describe('Settings panes are the voice path (UI PR 6a, ui-iter-13)', () => {
     expect(screen.getByText('Download a speech-to-text model in Speech.')).toBeInTheDocument();
   });
 
-  it('explains Output without a Clipboard fallback switch', () => {
-    renderWithApp(<Settings initialTab="output" onSetup={vi.fn()} />);
+  it('has no Output pane and no Clipboard fallback switch', () => {
+    renderWithApp(<Settings onSetup={vi.fn()} />);
+    expect(screen.queryByRole('tab', { name: /^Output/ })).toBeNull();
     expect(screen.queryByRole('switch', { name: 'Clipboard fallback' })).toBeNull();
-    expect(screen.getByText(
-      'Voxloom pastes through your clipboard when safe and restores it unless you’ve copied something newer. If it can’t paste safely, your words are copied for you to paste.',
-    )).toBeInTheDocument();
   });
 
   it('hides browser-only rows in the native app', async () => {

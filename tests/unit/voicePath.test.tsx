@@ -15,15 +15,14 @@ const stops = () => within(path()).getAllByRole('tab');
 const tied = () => [...path().querySelectorAll('li[data-current]')].map((li) => li.getAttribute('data-stop'));
 
 describe('voice path stops (ui-iter-04)', () => {
-  it('lists the six stops in the order a dictation passes them, from saved settings only', () => {
+  it('lists the five stops in the order a dictation passes them, from saved settings only', () => {
     const path = voicePathStops(initialSettings, true, true);
-    expect(path.map((s) => s.id)).toEqual(['shortcut', 'microphone', 'speech', 'cleanup', 'output', 'transcripts']);
+    expect(path.map((s) => s.id)).toEqual(['shortcut', 'microphone', 'speech', 'cleanup', 'transcripts']);
     expect(path.map((s) => [s.value, s.detail])).toEqual([
       ['Ctrl + Shift + Space', 'Hold to dictate'],
       ['System default', 'Input device'],
       ['Whisper Base', 'English · local'],
       ['Off', 'Formal when on'],
-      ['Paste', 'May copy instead'],
       ['Kept 30 days', 'On this Mac'],
     ]);
     // Every accessible name starts with the visible label.
@@ -32,7 +31,6 @@ describe('voice path stops (ui-iter-04)', () => {
       'Microphone: System default',
       'Speech: Whisper Base, English · local',
       'Cleanup: off, Formal when on',
-      'Output: paste, may copy instead',
       'Transcripts: kept 30 days, on this mac',
     ]);
   });
@@ -50,7 +48,6 @@ describe('voice path stops (ui-iter-04)', () => {
     expect(byId.shortcut).toMatchObject({ detail: 'Not active', name: 'Shortcut: none. Not active', value: 'None' });
     expect(byId.microphone.value).toBe('Chosen microphone');
     expect(byId.cleanup).toMatchObject({ detail: 'Very Casual style', value: 'On' });
-    expect(byId.output).toMatchObject({ detail: 'May copy instead', value: 'Paste' });
     expect(byId.transcripts).toMatchObject({ detail: 'Last one stays on Home', value: 'Not kept' });
     expect(speechModel('whisper-base.en')).toEqual({ language: 'English', name: 'Whisper Base' });
   });
@@ -69,27 +66,24 @@ describe('voice path in Settings: the stops are the tabs (ui-iter-13)', () => {
     const user = userEvent.setup();
     renderWithApp(<Settings onSetup={vi.fn()} />);
     expect(stops().map((b) => b.getAttribute('aria-label')?.split(':')[0]))
-      .toEqual(['Shortcut', 'Microphone', 'Speech', 'Cleanup', 'Output', 'Transcripts', 'Appearance']);
+      .toEqual(['Shortcut', 'Microphone', 'Speech', 'Cleanup', 'Transcripts', 'Appearance']);
     expect(tied()).toEqual(['shortcut']);
-    expect(path().querySelectorAll('.voice-path__thread[aria-hidden="true"]')).toHaveLength(7);
+    expect(path().querySelectorAll('.voice-path__thread[aria-hidden="true"]')).toHaveLength(6);
     expect(path().querySelector('li[data-off-path]')).toHaveAttribute('data-stop', 'appearance');
     expect(screen.queryByRole('navigation', { name: 'Voice path' })).toBeNull();
     await user.click(screen.getByRole('tab', { name: /^Appearance:/ }));
     expect(tied()).toEqual(['appearance']);
   });
 
-  it('opens a stop’s pane: Output has nothing to set and always pastes', async () => {
+  it('has no Output stop: Transcripts is the last stop, 5 of 5', async () => {
     const user = userEvent.setup();
     renderWithApp(<Settings onSetup={vi.fn()} />);
-    await user.click(screen.getByRole('tab', { name: /^Output:/ }));
-    expect(tied()).toEqual(['output']);
-    const panel = screen.getByRole('tabpanel', { name: /^Output:/ });
-    expect(panel).toHaveAttribute('data-pane', 'output');
-    expect(panel).toHaveTextContent('Stop 5 of 6');
-    expect(panel).toHaveTextContent('never presses Return or Send');
-    expect(within(panel).queryByRole('switch')).toBeNull();
-    expect(panel).toHaveTextContent('If it can’t paste safely, your words are copied for you to paste.');
-    expect(screen.getByRole('tab', { name: 'Output: paste, may copy instead' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('tab', { name: /^Output/ })).toBeNull();
+    await user.click(screen.getByRole('tab', { name: /^Transcripts:/ }));
+    expect(tied()).toEqual(['transcripts']);
+    const panel = screen.getByRole('tabpanel', { name: /^Transcripts/ });
+    expect(panel).toHaveAttribute('data-pane', 'transcripts');
+    expect(panel).toHaveTextContent('Stop 5 of 5');
   });
 
   it('Transcripts opens retention and recovery; Speech opens the model list', async () => {

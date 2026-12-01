@@ -6,7 +6,7 @@
 /* The bar lets the dropped thread hang past it, onto the pane's top rule. */
 .settings-window__bar.stage { overflow: visible; z-index: 1; }
 
-.voice-path__stops > li { --knot: color-mix(in srgb, var(--brand-a) calc(100% - var(--i) * 20%), var(--brand-b)); }
+.voice-path__stops > li { --knot: color-mix(in srgb, var(--brand-a) calc(100% - var(--i) * 25%), var(--brand-b)); }
 .voice-path__stops > li[data-off-path] { --knot: var(--fg); margin-left: var(--s-4); }
 .voice-path__stop { position: relative; transition: background-color .2s ease, box-shadow .2s ease; }
 
@@ -58,7 +58,7 @@
 .voice-path li[data-off-path]:not([data-current]) .voice-path__thread i { box-shadow: inset 0 0 0 2px var(--ctl-line); background: transparent; }
 
 /* The pane head names the stop the pane belongs to, in the stop's own thread colour. */
-.settings-panel { --knot: color-mix(in srgb, var(--brand-a) calc(100% - var(--stop, 0) * 20%), var(--brand-b)); }
+.settings-panel { --knot: color-mix(in srgb, var(--brand-a) calc(100% - var(--stop, 0) * 25%), var(--brand-b)); }
 .settings-panel[data-pane="appearance"] { --knot: var(--mut); }
 .settings-pane__head { animation: pane-in .35s ease-out both; margin-bottom: var(--s-9); }
 .settings-pane__where {
@@ -99,7 +99,7 @@
   .voice-path__value .key-combo__caps { gap: 2px; }
 }
 
-/* Beside the rail at 640px, fold the six stops into two runs of three.
+/* Beside the rail at 640px, fold the five stops into runs of three and two.
    Keep each saved value; the off-path Appearance stop sits beside both runs. */
 @container (min-width: 400px) and (max-width: 600px) {
   .voice-path__stops { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); padding-inline: var(--s-4); row-gap: var(--s-2); }

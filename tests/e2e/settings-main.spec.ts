@@ -49,7 +49,7 @@ for (const [width, height] of [[640, 620], [1470, 900]]) {
     await expect(page.getByRole('button', { name: /Change keys$/ })).toBeInViewport({ ratio: 1 });
     const tabs = page.getByRole('tablist', { name: 'Settings sections' });
     await tabs.getByRole('tab', { selected: true }).focus();
-    for (const name of ['Microphone', 'Speech', 'Cleanup', 'Output', 'Transcripts', 'Appearance']) {
+    for (const name of ['Microphone', 'Speech', 'Cleanup', 'Transcripts', 'Appearance']) {
       await page.keyboard.press('ArrowRight');
       const selected = tabs.getByRole('tab', { selected: true, name: new RegExp(`^${name}:`) });
       await expect(selected).toBeFocused();
