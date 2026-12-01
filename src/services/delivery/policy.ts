@@ -10,14 +10,19 @@ export function mayInsert(validated: TargetSnapshot): boolean {
 }
 
 /**
- * Prefer authorized shared paste, then legacy paste/AX; else Copy.
+ * Prefer authorized shared paste, then legacy paste/AX; else Copy. A secure
+ * (password) field fails: never pasted or copied.
  * Does not perform I/O — only classifies the intended action.
  */
 export type DeliveryPlan =
   | { action: 'insert'; target: TargetSnapshot }
   | { action: 'paste'; target: TargetSnapshot; bound: PasteBinding }
   | { action: 'shared-paste'; target: TargetSnapshot }
-  | { action: 'copy'; reason: string; kind: TargetKind; terminal: boolean };
+  | { action: 'copy'; reason: string; kind: TargetKind; terminal: boolean }
+  | { action: 'fail'; reason: string; kind: 'secure' };
+
+/** Detail for a secure-field Failed; failOutcome adds where to recover the text. */
+export const SECURE_FIELD_DETAIL = 'Password field: not pasted or copied';
 
 const PASTE_KINDS: readonly TargetKind[] = ['insertable', 'unsupported', 'unavailable'];
 
@@ -89,8 +94,9 @@ export function planDelivery(
       ? 'target changed'
       : 'insert not available');
 
-  // A secure field keeps its own reason, even inside a terminal.
-  const terminal = validated.knownTerminal === true && kind !== 'secure';
+  // A password field never gets the transcript on the clipboard, even inside a terminal.
+  if (kind === 'secure') return { action: 'fail', reason: SECURE_FIELD_DETAIL, kind };
+  const terminal = validated.knownTerminal === true;
   return { action: 'copy', reason, kind, terminal };
 }
 

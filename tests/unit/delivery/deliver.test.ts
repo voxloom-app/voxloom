@@ -243,7 +243,7 @@ describe('deliverTranscript', () => {
     expect(outcome.text).toBe(text);
   });
 
-  it('refuses secure target → Copied with truthful reason', async () => {
+  it('fails a secure field: nothing pasted, inserted or copied', async () => {
     const secure = snap({
       insertable: false,
       kind: 'secure',
@@ -261,11 +261,14 @@ describe('deliverTranscript', () => {
       platform,
       text: 'secret dictation',
     });
-    expect(outcome.status).toBe('copied');
-    expect(outcome.message).toMatch(/^Copied —/);
-    expect(outcome.message).toMatch(/secure/);
+    expect(outcome.status).toBe('failed');
+    expect(outcome.message).toBe(
+      'Failed — Password field: not pasted or copied. Text is available for manual Copy'
+      + ' from the last transcript below (History Copy works when retention is on).',
+    );
+    expect(outcome.text).toBe('secret dictation');
     expect(platform.insertText).not.toHaveBeenCalled();
-    expect(platform.clipboardWrite).toHaveBeenCalledWith('secret dictation');
+    expect(platform.clipboardWrite).not.toHaveBeenCalled();
   });
 
   it('wrong/changed target never inserts', async () => {

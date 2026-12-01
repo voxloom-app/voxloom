@@ -31,18 +31,18 @@ describe('mayInsert / planDelivery', () => {
     });
   });
 
-  it('refuses secure → Copy when fallback on', () => {
+  it('fails a secure field: no paste and no Copy', () => {
     const secure = snap({
       insertable: false,
       kind: 'secure',
       reason: 'secure field — insert skipped',
     });
     expect(planDelivery(secure)).toEqual({
-      action: 'copy',
+      action: 'fail',
       kind: 'secure',
-      terminal: false,
-      reason: 'secure field — insert skipped',
+      reason: 'Password field: not pasted or copied',
     });
+    expect(planDelivery({ ...secure, knownTerminal: true }).action).toBe('fail');
   });
 
   it('never shared-pastes into a secure field, even with a matching token', () => {
@@ -52,7 +52,7 @@ describe('mayInsert / planDelivery', () => {
       reason: 'secure field — insert skipped',
       sharedPasteToken: 'completion-token',
     });
-    expect(planDelivery(secure, secure).action).toBe('copy');
+    expect(planDelivery(secure, secure).action).toBe('fail');
   });
 
   it('plans shared paste for any pasteable kind with a matching token', () => {

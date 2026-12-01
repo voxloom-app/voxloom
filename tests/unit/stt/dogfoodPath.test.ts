@@ -136,7 +136,7 @@ describe('dogfoodTranscribeAndCopy delivery (BUS-14)', () => {
     expect(clip.copy).not.toHaveBeenCalled();
   });
 
-  it('never inserts into a secure target: the transcript is Copied for manual paste', async () => {
+  it('never inserts into or copies for a secure target: Failed, recover from the transcript', async () => {
     const clip = clipboard();
     const secure = {
       appName: 'Safari',
@@ -166,10 +166,11 @@ describe('dogfoodTranscribeAndCopy delivery (BUS-14)', () => {
       modelId: 'whisper-tiny.en',
     });
 
-    expect(result.delivery.status).toBe('copied');
-    expect(result.delivery.message).toMatch(/secure/i);
+    expect(result.delivery.status).toBe('failed');
+    expect(result.delivery.message).toMatch(/^Failed — Password field: not pasted or copied\./);
     expect(deliveryPlatform.insertText).not.toHaveBeenCalled();
-    expect(deliveryPlatform.clipboardWrite).toHaveBeenCalledExactlyOnceWith('password');
+    expect(deliveryPlatform.clipboardWrite).not.toHaveBeenCalled();
+    expect(clip.copy).not.toHaveBeenCalled();
     expect(result.delivery.text).toBe('password');
   });
 });

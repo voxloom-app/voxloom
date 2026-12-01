@@ -81,14 +81,16 @@ describe('terminal Copy hint', () => {
     expect(platform.clipboardWrite).toHaveBeenCalledWith('hello');
   });
 
-  it('a secure field in a known terminal keeps the secure-field message', async () => {
+  it('a secure field in a known terminal fails: no Copy, no ⌘V hint', async () => {
     const secure = terminal({
       insertable: false, kind: 'secure', reason: 'secure field — insert skipped',
     });
-    expect(planDelivery(secure)).toMatchObject({ action: 'copy', terminal: false });
-    const outcome = await deliver(secure);
-    expect(outcome.status).toBe('copied');
-    expect(outcome.message).toBe('Copied — secure field — insert skipped');
+    expect(planDelivery(secure)).toMatchObject({ action: 'fail', kind: 'secure' });
+    const platform = adapter(secure);
+    const outcome = await deliverTranscript({ intended: secure, platform, text: 'hello' });
+    expect(outcome.status).toBe('failed');
+    expect(outcome.message).toMatch(/^Failed — Password field: not pasted or copied\./);
+    expect(platform.clipboardWrite).not.toHaveBeenCalled();
   });
 
   it('a terminal whose AX focus is unavailable gets the hint too', async () => {
@@ -97,10 +99,10 @@ describe('terminal Copy hint', () => {
   });
 
   it('Copy in any other app keeps the generic message', async () => {
-    const other = snap({ insertable: false, kind: 'secure', reason: 'secure field — insert skipped' });
+    const other = snap({ insertable: false, kind: 'changed', reason: 'target changed (different field)' });
     const outcome = await deliver(other);
     expect(outcome.status).toBe('copied');
-    expect(outcome.message).toBe('Copied — secure field — insert skipped');
+    expect(outcome.message).toBe('Copied — target changed (different field)');
     const unflagged = await deliver(terminal({ knownTerminal: false }));
     expect(unflagged.message).toBe('Copied — unsupported or unknown AX role');
   });

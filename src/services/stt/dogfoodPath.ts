@@ -199,7 +199,7 @@ export async function dogfoodTranscribeAndCopy(
       try {
         intended = await (options.snapshotTarget ?? (() => platform.snapshotTarget()))();
       } catch {
-        // Unavailable AX must still honor the user's Copy fallback setting.
+        // Unavailable AX still delivers: deliverTranscript plans Copy for it.
       }
     }
     const delivery = explainEmptyTranscript(

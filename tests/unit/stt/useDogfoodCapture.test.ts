@@ -93,8 +93,8 @@ describe('useDogfoodCapture', () => {
     ['A', 'race', 'C', false, 'copied'],
     ['A', 'B', 'C', false, 'inserted'],
     ['A', 'A', 'A', false, 'inserted'],
-    ['A', 'B', 'B', true, 'copied'],
-    ['A', 'B', 'C', true, 'copied'],
+    ['A', 'B', 'B', true, 'failed'],
+    ['A', 'B', 'C', true, 'failed'],
   ] as const)('completion target %s→%s→%s secure=%s yields %s',
     async (startField, stopField, finalField, secure, status) => {
       const store = createMockSttModelStore();

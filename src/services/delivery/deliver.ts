@@ -167,6 +167,8 @@ export async function deliverTranscript(
     return insertInto(options, plan.target, current, stale, true);
   }
 
+  if (plan.action === 'fail') return failOutcome(text, plan.reason);
+
   return copyFallback(platform, text, plan.reason, plan.terminal, options.isCurrent);
 }
 
