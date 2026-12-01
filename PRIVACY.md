@@ -199,11 +199,15 @@ pastes nor copies there.
   through Universal Clipboard.
 
 **Limits.**
-- **Password fields.** When the field in front is one macOS marks as secure,
-  Voxloom doesn't paste, insert or copy: the dictation ends Failed and the
-  transcript never touches the clipboard. You can still copy it by hand: with
-  History retention on it is in History, and with retention Off it is shown
-  only on Home as the last transcript (kept in memory, not saved to disk).
+- **Password fields.** Voxloom won't paste, insert or copy when the field in
+  front is one macOS marks as a password field: the dictation ends Failed. You
+  can still copy the transcript by hand: with History retention on it is in
+  History, and with retention Off it is shown only on Home as the last
+  transcript (kept in memory, not saved to disk).
+- Voxloom checks the field just before it delivers, and the paste route checks
+  again right before ⌘V, but the field or focus can change between the check
+  and the delivery. If you move to a password field in that moment, the
+  transcript may still be pasted there or copied.
 - Some password fields in browsers and other apps aren't marked secure, and
   Voxloom may paste into them or copy for them. Don't dictate into those
   fields.

@@ -48,6 +48,14 @@ describe('native completion shared paste through adapter and orchestration', () 
     expect(invoke.mock.calls.map(([command]) => command)).toEqual(['delivery_validate_target']);
   });
 
+  it('a secure field with a matching token ends Failed and never copies', async () => {
+    const intended = target();
+    invoke.mockResolvedValue({ ...intended, kind: 'secure' });
+    const outcome = await deliverTranscript({ platform: createTauriDeliveryAdapter(clipboard), intended, text: 'recover' });
+    expect(outcome.status).toBe('failed');
+    expect(clipboard.copy).not.toHaveBeenCalled();
+  });
+
   it.each([null, '', 'different-token'])(
     'never shared-pastes with missing, empty or changed token %s', async (sharedPasteToken) => {
       const intended = target();

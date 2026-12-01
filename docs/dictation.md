@@ -68,7 +68,9 @@ Terminal dispatch.
 Voxloom refuses insertion into fields macOS identifies as secure, and guards
 against Secure Keyboard Entry. Some browser password fields and terminal
 password prompts do not expose those signals. Do not rely on Voxloom to detect
-them all.
+them all. A field macOS marks as a password field ends Failed, with no paste
+and no Copy. With Secure Keyboard Entry on and a field that isn't marked as a
+password field, Voxloom doesn't paste but may still Copy.
 
 The system Apple Terminal app uses guarded Unicode events rather than the
 clipboard. Complete or partial dispatch is Unverified, with no automatic Copy
