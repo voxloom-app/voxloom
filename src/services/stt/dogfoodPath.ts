@@ -38,13 +38,8 @@ export interface DogfoodTranscribeOptions {
   audio: CaptureAudioMeta;
   clipboard: ClipboardAdapter;
   /**
-   * Settings `clipboardFallback`. Default true (fixtures / ADR).
-   * When false, insert failure surfaces Failed + manual recovery — no Copy.
-   */
-  clipboardFallback?: boolean;
-  /**
    * Called after final STT (including engine cleanup), never during capture.
-   * Defaults to the platform snapshot. Null means unavailable → Copy/Fail.
+   * Defaults to the platform snapshot. Null means unavailable → Copy.
    */
   snapshotTarget?: () => Promise<TargetSnapshot | null>;
   /**
@@ -175,7 +170,6 @@ export async function dogfoodTranscribeAndCopy(
     options.clipboard,
     options.deliveryPlatform,
   );
-  const clipboardFallback = options.clipboardFallback !== false;
 
   const insertOwnField = options.insertOwnField ?? insertIntoOwnField;
   try {
@@ -210,7 +204,6 @@ export async function dogfoodTranscribeAndCopy(
     }
     const delivery = explainEmptyTranscript(
       await deliverTranscript({
-        clipboardFallback,
         isCurrent: options.isCurrent,
         intended,
         pasteBinding: options.pasteBinding,

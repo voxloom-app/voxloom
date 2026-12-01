@@ -41,7 +41,6 @@ describe('voice path stops (ui-iter-04)', () => {
     const path = voicePathStops({
       ...initialSettings,
       cleanupOptIn: true,
-      clipboardFallback: false,
       microphone: 'usb-input',
       shortcut: '',
       style: 'very-casual',
@@ -51,7 +50,7 @@ describe('voice path stops (ui-iter-04)', () => {
     expect(byId.shortcut).toMatchObject({ detail: 'Not active', name: 'Shortcut: none. Not active', value: 'None' });
     expect(byId.microphone.value).toBe('Chosen microphone');
     expect(byId.cleanup).toMatchObject({ detail: 'Very Casual style', value: 'On' });
-    expect(byId.output.detail).toBe('No clipboard fallback');
+    expect(byId.output).toMatchObject({ detail: 'May copy instead', value: 'Paste' });
     expect(byId.transcripts).toMatchObject({ detail: 'Last one stays on Home', value: 'Not kept' });
     expect(speechModel('whisper-base.en')).toEqual({ language: 'English', name: 'Whisper Base' });
   });
@@ -79,7 +78,7 @@ describe('voice path in Settings: the stops are the tabs (ui-iter-13)', () => {
     expect(tied()).toEqual(['appearance']);
   });
 
-  it('opens a stop’s pane, and changing the setting there updates the stop', async () => {
+  it('opens a stop’s pane: Output has nothing to set and always pastes', async () => {
     const user = userEvent.setup();
     renderWithApp(<Settings onSetup={vi.fn()} />);
     await user.click(screen.getByRole('tab', { name: /^Output:/ }));
@@ -88,8 +87,9 @@ describe('voice path in Settings: the stops are the tabs (ui-iter-13)', () => {
     expect(panel).toHaveAttribute('data-pane', 'output');
     expect(panel).toHaveTextContent('Stop 5 of 6');
     expect(panel).toHaveTextContent('never presses Return or Send');
-    await user.click(within(panel).getByRole('switch', { name: 'Clipboard fallback' }));
-    expect(screen.getByRole('tab', { name: 'Output: insert, no clipboard fallback' })).toHaveAttribute('aria-selected', 'true');
+    expect(within(panel).queryByRole('switch')).toBeNull();
+    expect(panel).toHaveTextContent('If it can’t paste safely, your words are copied for you to paste.');
+    expect(screen.getByRole('tab', { name: 'Output: paste, may copy instead' })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('Transcripts opens retention and recovery; Speech opens the model list', async () => {

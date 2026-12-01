@@ -91,7 +91,7 @@ describe('Settings panes are the voice path (UI PR 6a, ui-iter-13)', () => {
     expect(screen.getByRole('radiogroup', { name: 'Current style' })).toBeInTheDocument();
     expect(screen.getByLabelText(/Language-processing model/)).toBeEnabled();
     await user.click(tab(/^Output/));
-    expect(screen.getByRole('switch', { name: 'Clipboard fallback' })).toBeEnabled();
+    expect(screen.getByText(/Voxloom pastes through your clipboard when safe/)).toBeInTheDocument();
     // A1
     await user.click(tab(/^Appearance/));
     expect(screen.getAllByRole('radio', { name: /system|Light|Dark/ })).toHaveLength(3); // Follow system · Light · Dark (Sodium Rain removed, PR 10)
@@ -111,16 +111,12 @@ describe('Settings panes are the voice path (UI PR 6a, ui-iter-13)', () => {
     expect(screen.getByText('Download a speech-to-text model in Speech.')).toBeInTheDocument();
   });
 
-  it('toggles clipboard fallback through the switch', async () => {
-    const user = userEvent.setup();
+  it('explains Output without a Clipboard fallback switch', () => {
     renderWithApp(<Settings initialTab="output" onSetup={vi.fn()} />);
-    const fallback = screen.getByRole('switch', { name: 'Clipboard fallback' });
-    const before = fallback.getAttribute('aria-checked');
-    await user.click(fallback);
-    expect(fallback.getAttribute('aria-checked')).not.toBe(before);
-    expect(fallback).toHaveAccessibleDescription(
-      /pastes through your clipboard when safe and tries to restore it without overwriting a newer copy\. If insertion can’t safely start, your words may be copied for manual paste\./,
-    );
+    expect(screen.queryByRole('switch', { name: 'Clipboard fallback' })).toBeNull();
+    expect(screen.getByText(
+      'Voxloom pastes through your clipboard when safe and restores it unless you’ve copied something newer. If it can’t paste safely, your words are copied for you to paste.',
+    )).toBeInTheDocument();
   });
 
   it('hides browser-only rows in the native app', async () => {

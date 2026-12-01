@@ -50,7 +50,7 @@ describe('Home voice stage', () => {
     expect(stage().querySelector('.stage__readout')).toBeNull();
     expect(screen.queryByText('Mic off')).toBeNull();
     // Model and output are named for screen readers and shown as values, on the page's colophon.
-    expect(document.querySelector('.home-page .home-colophon__setup')).toHaveTextContent('Model Whisper BaseOutput Insert, fall back to Copy');
+    expect(document.querySelector('.home-page .home-colophon__setup')).toHaveTextContent('Model Whisper BaseOutput Paste, fall back to Copy');
     expect(stage().querySelector('.home-colophon')).toBeNull();
     // The recent list stays outside the stage.
     expect(stage().querySelector('.recent-list')).toBeNull();

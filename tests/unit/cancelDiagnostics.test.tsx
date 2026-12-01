@@ -4,7 +4,7 @@ import { RunOutcome } from '../../src/features/home/RunOutcome';
 import type { UseDogfoodCaptureResult } from '../../src/services/stt/useDogfoodCapture';
 
 vi.mock('../../src/app/AppContext', () => ({
-  useApp: () => ({ state: { settings: { transcriptionModel: 'tiny', clipboardFallback: true } } }),
+  useApp: () => ({ state: { settings: { transcriptionModel: 'tiny' } } }),
 }));
 
 function failure(message: string): UseDogfoodCaptureResult {

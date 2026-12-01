@@ -62,8 +62,9 @@ async function insertInto(
       return mayHaveInserted(text, report);
     }
     if (!current()) return stale();
-    // Insert API failed after a valid-looking target → Copy + toast if enabled.
-    if (!options.clipboardFallback || !copyAllowed) {
+    // Insert API failed after a valid-looking target → Copy + toast, unless
+    // the caller must not overwrite the clipboard (a newer copy landed).
+    if (!copyAllowed) {
       return failOutcome(text, `insert failed: ${insertFail}`);
     }
     return copyFallback(
@@ -148,7 +149,7 @@ export async function deliverTranscript(
   }
 
   if (!current()) return stale();
-  const plan = planDelivery(validated, options.clipboardFallback, intended, options.pasteBinding);
+  const plan = planDelivery(validated, intended, options.pasteBinding);
 
   if (plan.action === 'shared-paste') {
     // A clipboard refusal dispatched nothing; an editable field may still take
@@ -166,11 +167,7 @@ export async function deliverTranscript(
     return insertInto(options, plan.target, current, stale, true);
   }
 
-  if (plan.action === 'copy') {
-    return copyFallback(platform, text, plan.reason, plan.terminal, options.isCurrent);
-  }
-
-  return failOutcome(text, plan.reason);
+  return copyFallback(platform, text, plan.reason, plan.terminal, options.isCurrent);
 }
 
 /**

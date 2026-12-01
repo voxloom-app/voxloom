@@ -140,7 +140,6 @@ export function useDogfoodProcessing({
         audio,
         cleanup: cleanup.stage,
         clipboard: optionsRef.current.clipboard,
-        clipboardFallback: optionsRef.current.clipboardFallback !== false,
         deliveryPlatform: platform,
         dictionary: latest.dictionary,
         isCurrent: () => current() && (!guard || guard.current()),

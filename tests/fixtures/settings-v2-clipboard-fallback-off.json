@@ -1,0 +1,20 @@
+{
+  "onboardingComplete": true,
+  "settings": {
+    "appearance": "system",
+    "audioRetention": "off",
+    "cleanupEnabled": false,
+    "cleanupModelId": null,
+    "clipboardFallback": false,
+    "language": "English (US)",
+    "languageModel": "Alder Text Small \u00b7 local",
+    "microphone": "system-default",
+    "shortcut": "Ctrl + Shift + Space",
+    "startAtLogin": false,
+    "style": "formal",
+    "textSize": "default",
+    "transcriptRetention": "30-days",
+    "transcriptionModel": "whisper-tiny.en"
+  },
+  "version": 2
+}

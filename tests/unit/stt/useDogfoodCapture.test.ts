@@ -88,17 +88,15 @@ async function mockDogfoodSuccess(
 
 describe('useDogfoodCapture', () => {
   it.each([
-    ['A', 'B', 'B', false, true, 'inserted'],
-    ['A', 'auto', 'C', false, true, 'inserted'],
-    ['A', 'race', 'C', false, true, 'copied'],
-    ['A', 'race', 'C', false, false, 'failed'],
-    ['A', 'B', 'C', false, true, 'inserted'],
-    ['A', 'B', 'C', false, false, 'inserted'],
-    ['A', 'A', 'A', false, true, 'inserted'],
-    ['A', 'B', 'B', true, true, 'copied'],
-    ['A', 'B', 'C', true, false, 'failed'],
-  ] as const)('completion target %s→%s→%s secure=%s fallback=%s yields %s',
-    async (startField, stopField, finalField, secure, fallback, status) => {
+    ['A', 'B', 'B', false, 'inserted'],
+    ['A', 'auto', 'C', false, 'inserted'],
+    ['A', 'race', 'C', false, 'copied'],
+    ['A', 'B', 'C', false, 'inserted'],
+    ['A', 'A', 'A', false, 'inserted'],
+    ['A', 'B', 'B', true, 'copied'],
+    ['A', 'B', 'C', true, 'copied'],
+  ] as const)('completion target %s→%s→%s secure=%s yields %s',
+    async (startField, stopField, finalField, secure, status) => {
       const store = createMockSttModelStore();
       await store.download('whisper-tiny.en');
       const clip = clipboard();
@@ -123,7 +121,7 @@ describe('useDogfoodCapture', () => {
         createEngine: (modelId) => ({ ...createMockSttEngine({ modelId }), transcribe }),
       });
       const { result, rerender } = renderHook(({ state }: { state: CaptureState }) => useDogfoodCapture({
-        captureApi: stubCapture(state), clipboard: clip, clipboardFallback: fallback,
+        captureApi: stubCapture(state), clipboard: clip,
         createModelStore: () => store, deliveryPlatform: platform, dogfood,
         modelId: 'whisper-tiny.en',
       }), { initialProps: { state: { kind: 'idle' } as CaptureState } });

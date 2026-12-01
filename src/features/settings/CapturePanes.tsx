@@ -149,26 +149,13 @@ export function CleanupPane({ cleanupModelStore }: {
   );
 }
 
-/** Output: how finished words reach the app you're in. */
+/** Output: how finished words reach the app you're in. Nothing to set. */
 export function OutputPane() {
-  const { settings, state } = useApp();
   return (
     <div className="settings-rows">
-      <div className="frow" data-path-stop="output">
-        <span className="frow__label">
-          <span>Clipboard fallback</span>
-          <small className="frow__help" id="settings-output-help">
-            When on, Voxloom pastes through your clipboard when safe and tries to restore it without overwriting a newer copy. If insertion can’t safely start, your words may be copied for manual paste.
-          </small>
-        </span>
-        <Switch
-          aria-describedby="settings-output-help"
-          checked={state.settings.clipboardFallback}
-          hideLabel
-          label="Clipboard fallback"
-          onChange={(value) => settings.update({ key: 'clipboardFallback', value })}
-        />
-      </div>
+      <p className="frow__help" data-path-stop="output">
+        Voxloom pastes through your clipboard when safe and restores it unless you’ve copied something newer. If it can’t paste safely, your words are copied for you to paste.
+      </p>
     </div>
   );
 }

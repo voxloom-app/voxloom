@@ -25,7 +25,7 @@ describe('native completion shared paste through adapter and orchestration', () 
     const intended = target({ sharedPasteToken: '', pasteTerminal: true, pasteApp: '/fixture/editor.app' });
     invoke.mockResolvedValue(intended);
     await deliverTranscript({
-      platform: createTauriDeliveryAdapter(clipboard), intended, clipboardFallback: true, text: 'recover',
+      platform: createTauriDeliveryAdapter(clipboard), intended, text: 'recover',
       pasteBinding: { appPid: 91, pasteApp: '/fixture/editor.app' },
     });
     expect(invoke.mock.calls.map(([command]) => command)).toEqual(['delivery_validate_target']);
@@ -35,7 +35,7 @@ describe('native completion shared paste through adapter and orchestration', () 
     const intended = target({ pasteTerminal: true, pasteApp: '/fixture/editor.app' });
     invoke.mockResolvedValue({ ...intended, sharedPasteToken: null });
     await deliverTranscript({
-      platform: createTauriDeliveryAdapter(clipboard), intended, clipboardFallback: true, text: 'recover',
+      platform: createTauriDeliveryAdapter(clipboard), intended, text: 'recover',
       pasteBinding: { appPid: 91, pasteApp: '/fixture/editor.app' },
     });
     expect(invoke.mock.calls.map(([command]) => command)).toEqual(['delivery_validate_target']);
@@ -44,7 +44,7 @@ describe('native completion shared paste through adapter and orchestration', () 
   it.each(['secure', 'changed', 'closed'] as const)('never shared-pastes when validation says %s', async (kind) => {
     const intended = target();
     invoke.mockResolvedValue({ ...intended, kind });
-    await deliverTranscript({ platform: createTauriDeliveryAdapter(clipboard), intended, clipboardFallback: true, text: 'recover' });
+    await deliverTranscript({ platform: createTauriDeliveryAdapter(clipboard), intended, text: 'recover' });
     expect(invoke.mock.calls.map(([command]) => command)).toEqual(['delivery_validate_target']);
   });
 
@@ -52,17 +52,17 @@ describe('native completion shared paste through adapter and orchestration', () 
     'never shared-pastes with missing, empty or changed token %s', async (sharedPasteToken) => {
       const intended = target();
       invoke.mockResolvedValue({ ...intended, sharedPasteToken });
-      await deliverTranscript({ platform: createTauriDeliveryAdapter(clipboard), intended, clipboardFallback: true, text: 'recover' });
+      await deliverTranscript({ platform: createTauriDeliveryAdapter(clipboard), intended, text: 'recover' });
       expect(invoke.mock.calls.map(([command]) => command)).toEqual(['delivery_validate_target']);
     },
   );
 
-  it('Clipboard fallback off preserves the existing AX route even with a paste token', async () => {
+  it('an editable field with a paste token takes shared paste, not the AX route', async () => {
     const intended = target({ insertable: true, kind: 'insertable' });
-    invoke.mockImplementation(async (command) => command === 'delivery_validate_target' ? intended : { typed: false, unverified: false, detail: null });
-    const outcome = await deliverTranscript({ platform: createTauriDeliveryAdapter(clipboard), intended, clipboardFallback: false, text: 'AX' });
-    expect(outcome.status).toBe('inserted');
-    expect(invoke.mock.calls.map(([command]) => command)).toEqual(['delivery_validate_target', 'delivery_insert_text']);
+    invoke.mockImplementation(async (command) => command === 'delivery_validate_target' ? intended : cleanPaste);
+    const outcome = await deliverTranscript({ platform: createTauriDeliveryAdapter(clipboard), intended, text: 'AX' });
+    expect(outcome.status).toBe('pasted');
+    expect(invoke.mock.calls.map(([command]) => command)).toEqual(['delivery_validate_target', 'delivery_paste_target']);
     expect(clipboard.copy).not.toHaveBeenCalled();
   });
 
@@ -80,7 +80,7 @@ describe('native completion shared paste through adapter and orchestration', () 
     const validated = await platform.validateTarget(intended);
     expect(validated).toMatchObject({ sharedPasteToken: null, pasteTerminal: false, pasteApp: null, insertable: false, kind: 'unavailable' });
     invoke.mockClear();
-    await deliverTranscript({ platform, intended, clipboardFallback: true, text: 'recover' });
+    await deliverTranscript({ platform, intended, text: 'recover' });
     expect(invoke.mock.calls.map(([command]) => command)).toEqual(['delivery_validate_target']);
   });
 
@@ -95,7 +95,7 @@ describe('native completion shared paste through adapter and orchestration', () 
     });
     invoke.mockClear();
     await deliverTranscript({
-      platform, intended, clipboardFallback: true, text: 'recover',
+      platform, intended, text: 'recover',
       pasteBinding: { appPid: 91, pasteApp: '/fixture/editor.app' },
     });
     expect(invoke.mock.calls.map(([command]) => command)).toEqual(['delivery_validate_target']);
@@ -108,7 +108,7 @@ describe('native completion shared paste through adapter and orchestration', () 
       validateTarget: vi.fn().mockRejectedValue(error),
     };
     await deliverTranscript({
-      platform, intended, clipboardFallback: true, text: 'recover',
+      platform, intended, text: 'recover',
       pasteBinding: { appPid: 91, pasteApp: '/fixture/editor.app' },
     });
     expect(invoke).not.toHaveBeenCalled();
@@ -121,7 +121,7 @@ describe('native completion shared paste through adapter and orchestration', () 
       const platform = createTauriDeliveryAdapter(clipboard);
       const intended = await platform.snapshotTarget();
       const result = await deliverTranscript({
-        platform, intended, clipboardFallback: true, text: 'café 日本語 🙂\nsecond line',
+        platform, intended, text: 'café 日本語 🙂\nsecond line',
         pasteBinding: { appPid: 7, pasteApp: '/fixture/recording-start.app' },
       });
       expect(invoke.mock.calls.map(([command]) => command)).toEqual([
@@ -149,7 +149,7 @@ describe('clipboard refusals on the shared route dispatch nothing', () => {
     });
   }
   const deliver = (intended: TargetSnapshot) => deliverTranscript({
-    platform: createTauriDeliveryAdapter(clipboard), intended, clipboardFallback: true, text: 'hello',
+    platform: createTauriDeliveryAdapter(clipboard), intended, text: 'hello',
   });
   const commands = () => invoke.mock.calls.map(([command]) => command);
 
@@ -206,7 +206,7 @@ describe('Copy after a refused shared paste', () => {
       return intended;
     });
     return deliverTranscript({
-      platform: createTauriDeliveryAdapter(clipboard), intended, clipboardFallback: true, text: 'hello',
+      platform: createTauriDeliveryAdapter(clipboard), intended, text: 'hello',
     });
   }
 

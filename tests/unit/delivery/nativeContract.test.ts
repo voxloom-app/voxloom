@@ -23,12 +23,12 @@ function intendedFor(route: Route): TargetSnapshot {
       : { pasteTerminal: true, pasteApp: bound.pasteApp }),
   };
 }
-function run(route: Route, response: () => Promise<unknown>, clipboardFallback = true) {
+function run(route: Route, response: () => Promise<unknown>) {
   const intended = intendedFor(route);
   invoke.mockImplementation((command) => command === 'delivery_validate_target'
     ? Promise.resolve(intended) : response());
   return deliverTranscript({
-    intended, clipboardFallback, platform: createTauriDeliveryAdapter(clipboard),
+    intended, platform: createTauriDeliveryAdapter(clipboard),
     pasteBinding: bound, text: 'recoverable transcript',
   });
 }
@@ -64,22 +64,6 @@ describe.each(routes)('%s invocation uncertainty', (route) => {
   });
 });
 
-describe('native insert with Clipboard fallback off', () => {
-  it('keeps IPC loss unverified with manual recovery', async () => {
-    const result = await run('insert', () => Promise.reject('unknown'), false);
-    expect(result.status).toBe('unverified');
-    expect(result.mayHaveInserted).toBe(true);
-    expect(clipboard.copy).not.toHaveBeenCalled();
-  });
-
-  it('does not copy an explicitly safe refusal', async () => {
-    const result = await run('insert', () => Promise.reject('delivery-safe-refusal: no write'), false);
-    expect(result.status).toBe('failed');
-    expect(result.mayHaveInserted).toBeUndefined();
-    expect(clipboard.copy).not.toHaveBeenCalled();
-  });
-});
-
 describe.each(routes)('%s bridge error evidence', (route) => {
   it.each(['not a tagged refusal', { toString: null }])('unknown rejection %s is an InsertError with writeStarted true', async (error) => {
     invoke.mockRejectedValue(error);
@@ -102,7 +86,7 @@ describe.each(routes)('%s non-native adapter evidence', (route) => {
     if (route === 'insert') platform.insertText = dispatch as never;
     else if (route === 'legacy-paste') platform.pasteText = dispatch as never;
     else platform.pasteTarget = dispatch as never;
-    const result = await deliverTranscript({ platform, intended, pasteBinding: bound, clipboardFallback: true, text: 'recoverable' });
+    const result = await deliverTranscript({ platform, intended, pasteBinding: bound, text: 'recoverable' });
     expect(result.status).toBe('unverified');
     expect(result.mayHaveInserted).toBe(true);
     expect(clipboard.copy).not.toHaveBeenCalled();
@@ -111,16 +95,16 @@ describe.each(routes)('%s non-native adapter evidence', (route) => {
 });
 
 describe('native AX and Terminal report compatibility', () => {
-  it.each([true, false])('preserves verified AX/web success with fallback %s', async (clipboardFallback) => {
+  it('preserves verified AX/web success', async () => {
     for (const typed of [false, true]) {
-      const result = await run('insert', () => Promise.resolve({ typed, unverified: false, detail: null }), clipboardFallback);
+      const result = await run('insert', () => Promise.resolve({ typed, unverified: false, detail: null }));
       expect(result.status).toBe('inserted');
       expect(clipboard.copy).not.toHaveBeenCalled();
     }
   });
 
-  it.each([true, false])('preserves possible AX mutation without Copy with fallback %s', async (clipboardFallback) => {
-    const result = await run('insert', () => Promise.resolve({ typed: false, unverified: true, detail: 'read-back unknown' }), clipboardFallback);
+  it('preserves possible AX mutation without Copy', async () => {
+    const result = await run('insert', () => Promise.resolve({ typed: false, unverified: true, detail: 'read-back unknown' }));
     expect(result.status).toBe('unverified');
     expect(result.mayHaveInserted).toBe(true);
     expect(toastTone(result.message)).toBe('warn');

@@ -48,7 +48,7 @@ async function setup(modelId = 'whisper-base.en') {
   const copy = vi.fn();
   const h = renderHook(() => useDogfoodCapture({
     modelId, createModelStore: () => store,
-    clipboard: { copy }, clipboardFallback: false, onHistoryRecord: history,
+    clipboard: { copy }, onHistoryRecord: history,
     deliveryPlatform: createStubDeliveryAdapter({ clipboard: { copy } }),
   }));
   await act(async () => {});

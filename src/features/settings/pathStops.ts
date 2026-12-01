@@ -52,8 +52,8 @@ export function voicePathStops(settings: Settings, shortcutActive: boolean, mac?
   const style = styleNames[settings.style] ?? 'Formal';
   const speech = speechModel(settings.transcriptionModel);
   const mic = settings.microphone === SYSTEM_DEFAULT_DEVICE_ID ? 'System default' : 'Chosen microphone';
-  const output = settings.clipboardFallback ? 'Paste' : 'Insert';
-  const outputDetail = settings.clipboardFallback ? 'May copy instead' : 'No clipboard fallback';
+  const output = 'Paste';
+  const outputDetail = 'May copy instead';
   const transcripts = kept[settings.transcriptRetention] ?? 'Kept 30 days';
   const speechDetail = speech.language ? `${speech.language} · local` : 'Local';
   const cleanupDetail = cleanupOn ? `${style} style` : `${style} when on`;

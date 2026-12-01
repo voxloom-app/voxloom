@@ -67,7 +67,6 @@ export interface Settings {
    * a #24-era file can carry `cleanupEnabled: true` without it and stays off.
    */
   cleanupOptIn: boolean;
-  clipboardFallback: boolean;
   language: string;
   languageModel: string;
   microphone: string;

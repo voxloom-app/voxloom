@@ -191,8 +191,6 @@ export interface DeliveryPlatformAdapter {
 export interface DeliverOptions {
   /** Session lease, checked after awaits and before dispatching writes. */
   isCurrent?: () => boolean;
-  /** Settings `clipboardFallback` — default-on per fixtures / ADR. */
-  clipboardFallback: boolean;
   /** Injectable clock (tests). */
   now?: () => number;
   /** Platform adapter (macOS AX / stub / test double). */

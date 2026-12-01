@@ -51,7 +51,6 @@ const BOUND: PasteBinding = { appPid: 55, pasteApp: MESSAGES_APP };
 function run(
   validated: TargetSnapshot,
   overrides: Partial<DeliveryPlatformAdapter> = {},
-  clipboardFallback = true,
   pasteBinding: PasteBinding | null = BOUND,
 ) {
   const platform: DeliveryPlatformAdapter = {
@@ -65,7 +64,7 @@ function run(
     ...overrides,
   };
   return deliverTranscript({
-    clipboardFallback, intended: validated, isCurrent: () => true, pasteBinding, platform, text: 'hello',
+    intended: validated, isCurrent: () => true, pasteBinding, platform, text: 'hello',
   }).then((outcome) => ({ outcome, platform }));
 }
 
@@ -73,7 +72,7 @@ describe('Messages on the paste route', () => {
   it('plans a paste for the Messages binding, whatever AX says about the composer', () => {
     for (const kind of ['unsupported', 'unavailable'] as const) {
       const here = messages({ kind });
-      expect(planDelivery(here, true, here, BOUND)).toMatchObject({ action: 'paste', bound: BOUND });
+      expect(planDelivery(here, here, BOUND)).toMatchObject({ action: 'paste', bound: BOUND });
     }
   });
 
@@ -88,24 +87,17 @@ describe('Messages on the paste route', () => {
   });
 
   it('copies with the hint when Messages was not in front at hold start', async () => {
-    const { outcome, platform } = await run(messages(), {}, true, null);
+    const { outcome, platform } = await run(messages(), {}, null);
     expect(platform.pasteText).not.toHaveBeenCalled();
     expect(outcome.status).toBe('copied');
     expect(outcome.message).toBe(TERMINAL_COPY_MESSAGE);
   });
 
   it('copies when another app or process is in front at delivery', async () => {
-    expect(planDelivery(notes(), true, messages(), BOUND).action).toBe('insert');
-    expect(planDelivery(messages({ appPid: 56 }), true, messages(), BOUND).action).toBe('copy');
-    expect(planDelivery(messages(), true, messages(), { ...BOUND, pasteApp: '/Applications/WezTerm.app' }).action)
+    expect(planDelivery(notes(), messages(), BOUND).action).toBe('insert');
+    expect(planDelivery(messages({ appPid: 56 }), messages(), BOUND).action).toBe('copy');
+    expect(planDelivery(messages(), messages(), { ...BOUND, pasteApp: '/Applications/WezTerm.app' }).action)
       .toBe('copy');
-  });
-
-  it('Clipboard fallback off: no paste and nothing on the clipboard', async () => {
-    const { outcome, platform } = await run(messages(), {}, false);
-    expect(platform.pasteText).not.toHaveBeenCalled();
-    expect(platform.clipboardWrite).not.toHaveBeenCalled();
-    expect(outcome.status).toBe('failed');
   });
 
   it('a clipboard that was not put back is a neutral warn toast', async () => {
@@ -123,7 +115,7 @@ describe('Messages on the paste route', () => {
   });
 
   it('apps off the route are unchanged: Notes inserts, never pastes', async () => {
-    const { outcome, platform } = await run(notes(), {}, true, null);
+    const { outcome, platform } = await run(notes(), {}, null);
     expect(platform.pasteText).not.toHaveBeenCalled();
     expect(platform.insertText).toHaveBeenCalled();
     expect(outcome.status).toBe('inserted');
