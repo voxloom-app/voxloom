@@ -56,14 +56,13 @@ const WEZ_BOUND: PasteBinding = { appPid: 77, pasteApp: '/Applications/WezTerm.a
 const run = (
   validated: TargetSnapshot,
   overrides: Partial<DeliveryPlatformAdapter> = {},
-  clipboardFallback = true,
   isCurrent = () => true,
   intended: TargetSnapshot = validated,
   pasteBinding: PasteBinding | null = WEZ_BOUND,
 ) => {
   const platform = adapter(validated, overrides);
   return deliverTranscript({
-    clipboardFallback, intended, isCurrent, pasteBinding, platform, text: 'hello',
+    intended, isCurrent, pasteBinding, platform, text: 'hello',
   }).then((outcome) => ({ outcome, platform }));
 };
 
@@ -75,62 +74,58 @@ describe('terminal paste plan', () => {
   it('a flagged terminal pastes whatever AX says about its focus', () => {
     for (const kind of ['unsupported', 'unavailable', 'insertable'] as const) {
       const here = wezterm({ insertable: kind === 'insertable', kind });
-      expect(planDelivery(here, true, here, WEZ_BOUND)).toMatchObject({ action: 'paste', bound: WEZ_BOUND });
+      expect(planDelivery(here, here, WEZ_BOUND)).toMatchObject({ action: 'paste', bound: WEZ_BOUND });
     }
   });
 
   it('same terminal at hold start with no AX focus now still pastes', () => {
     const intended = wezterm({ kind: 'insertable', insertable: true, elementId: '77:AXTextArea:#1' });
     const now = wezterm({ kind: 'unavailable', reason: 'Accessibility focus unavailable' });
-    expect(planDelivery(now, true, intended, WEZ_BOUND)).toMatchObject({ action: 'paste' });
+    expect(planDelivery(now, intended, WEZ_BOUND)).toMatchObject({ action: 'paste' });
   });
 
   it('never pastes into a secure field, a changed target or a closed app', () => {
     for (const kind of ['secure', 'changed', 'closed'] as const) {
       const here = wezterm({ kind });
-      expect(planDelivery(here, true, wezterm(), WEZ_BOUND).action).not.toBe('paste');
-      expect(planDelivery(wezterm(), true, here, WEZ_BOUND).action).not.toBe('paste');
+      expect(planDelivery(here, wezterm(), WEZ_BOUND).action).not.toBe('paste');
+      expect(planDelivery(wezterm(), here, WEZ_BOUND).action).not.toBe('paste');
     }
   });
 
   it('is bound to the terminal that was in front when dictation started', () => {
     // Notes at hold start (no binding), WezTerm at delivery: the old behaviour (Copy + hint).
-    expect(planDelivery(wezterm(), true, wezterm(), null)).toMatchObject({ action: 'copy', terminal: true });
-    expect(planDelivery(wezterm(), true, wezterm())).toMatchObject({ action: 'copy', terminal: true });
+    expect(planDelivery(wezterm(), wezterm(), null)).toMatchObject({ action: 'copy', terminal: true });
+    expect(planDelivery(wezterm(), wezterm())).toMatchObject({ action: 'copy', terminal: true });
     // WezTerm at hold start, Ghostty at delivery (completion and validation).
-    expect(planDelivery(ghostty(), true, ghostty(), WEZ_BOUND)).toMatchObject({ action: 'copy', terminal: true });
+    expect(planDelivery(ghostty(), ghostty(), WEZ_BOUND)).toMatchObject({ action: 'copy', terminal: true });
     // Switched away during transcription and back is not enough if it is another process.
-    expect(planDelivery(wezterm(), true, wezterm(), { ...WEZ_BOUND, appPid: 78 })).toMatchObject({ action: 'copy' });
+    expect(planDelivery(wezterm(), wezterm(), { ...WEZ_BOUND, appPid: 78 })).toMatchObject({ action: 'copy' });
     // Same pid, another app (a reused pid).
-    expect(planDelivery(wezterm(), true, wezterm(), { ...WEZ_BOUND, pasteApp: '/Applications/Ghostty.app' }))
+    expect(planDelivery(wezterm(), wezterm(), { ...WEZ_BOUND, pasteApp: '/Applications/Ghostty.app' }))
       .toMatchObject({ action: 'copy' });
     // The completion target and the delivery target must agree too.
-    expect(planDelivery(ghostty(), true, wezterm(), WEZ_BOUND)).toMatchObject({ action: 'copy' });
+    expect(planDelivery(ghostty(), wezterm(), WEZ_BOUND)).toMatchObject({ action: 'copy' });
     // No completion snapshot at all.
-    expect(planDelivery(wezterm(), true, undefined, WEZ_BOUND)).toMatchObject({ action: 'copy' });
+    expect(planDelivery(wezterm(), undefined, WEZ_BOUND)).toMatchObject({ action: 'copy' });
   });
 
   it('fails closed without a pid or app path at any end', () => {
     for (const lacking of [{ appPid: null }, { pasteApp: null }, { pasteApp: '' }] as const) {
-      expect(planDelivery(wezterm(lacking), true, wezterm(), WEZ_BOUND)).toMatchObject({ action: 'copy' });
-      expect(planDelivery(wezterm(), true, wezterm(lacking), WEZ_BOUND)).toMatchObject({ action: 'copy' });
+      expect(planDelivery(wezterm(lacking), wezterm(), WEZ_BOUND)).toMatchObject({ action: 'copy' });
+      expect(planDelivery(wezterm(), wezterm(lacking), WEZ_BOUND)).toMatchObject({ action: 'copy' });
     }
-    expect(planDelivery(wezterm(), true, wezterm(), { appPid: 77, pasteApp: '' })).toMatchObject({ action: 'copy' });
-  });
-
-  it('needs the Clipboard fallback setting: off is the behaviour from before the paste route', () => {
-    expect(planDelivery(wezterm(), false, wezterm(), WEZ_BOUND)).toMatchObject({ action: 'fail', kind: 'unsupported' });
+    expect(planDelivery(wezterm(), wezterm(), { appPid: 77, pasteApp: '' })).toMatchObject({ action: 'copy' });
   });
 
   it('an unflagged or older snapshot keeps the old plans', () => {
-    expect(planDelivery(wezterm({ pasteTerminal: false }), true, wezterm(), WEZ_BOUND))
+    expect(planDelivery(wezterm({ pasteTerminal: false }), wezterm(), WEZ_BOUND))
       .toMatchObject({ action: 'copy', terminal: true });
     const older = wezterm();
     delete older.pasteTerminal;
     delete older.pasteApp;
-    expect(planDelivery(older, true, older, WEZ_BOUND)).toMatchObject({ action: 'copy', terminal: true });
+    expect(planDelivery(older, older, WEZ_BOUND)).toMatchObject({ action: 'copy', terminal: true });
     const insertable = { insertable: true, kind: 'insertable', pasteApp: null, pasteTerminal: false } as const;
-    expect(planDelivery(wezterm(insertable), true, wezterm(insertable), WEZ_BOUND))
+    expect(planDelivery(wezterm(insertable), wezterm(insertable), WEZ_BOUND))
       .toMatchObject({ action: 'insert' });
   });
 });
@@ -153,37 +148,28 @@ describe('terminal paste delivery', () => {
   it('hands native the hold-start terminal, not whatever is in front now', async () => {
     const intended = wezterm({ kind: 'insertable', insertable: true, elementId: '77:AXTextArea:#1' });
     const now = wezterm({ kind: 'unavailable', reason: 'no focus' });
-    const { platform } = await run(now, {}, true, () => true, intended);
+    const { platform } = await run(now, {}, () => true, intended);
     expect(platform.pasteText).toHaveBeenCalledWith('hello', WEZ_BOUND);
   });
 
   it('Notes at hold start then WezTerm at delivery copies, as before: no paste, only the Copy', async () => {
     // Notes is no paste terminal, so nothing was captured at hold start.
-    const { outcome, platform } = await run(wezterm(), {}, true, () => true, wezterm(), null);
+    const { outcome, platform } = await run(wezterm(), {}, () => true, wezterm(), null);
     expect(platform.pasteText).not.toHaveBeenCalled();
     expect(outcome.status).toBe('copied');
     expect(outcome.message).toBe(TERMINAL_COPY_MESSAGE);
   });
 
   it('WezTerm at hold start then Ghostty at delivery copies', async () => {
-    const { outcome, platform } = await run(ghostty(), {}, true, () => true, ghostty());
+    const { outcome, platform } = await run(ghostty(), {}, () => true, ghostty());
     expect(platform.pasteText).not.toHaveBeenCalled();
     expect(outcome.status).toBe('copied');
   });
 
   it('a hold-start terminal with no pid copies', async () => {
-    const { outcome, platform } = await run(wezterm(), {}, true, () => true, wezterm(), { ...WEZ_BOUND, appPid: null as unknown as number });
+    const { outcome, platform } = await run(wezterm(), {}, () => true, wezterm(), { ...WEZ_BOUND, appPid: null as unknown as number });
     expect(platform.pasteText).not.toHaveBeenCalled();
     expect(outcome.status).toBe('copied');
-  });
-
-  it('Clipboard fallback off: no paste, nothing on the clipboard, text stays in History', async () => {
-    const { outcome, platform } = await run(wezterm(), {}, false);
-    expect(platform.pasteText).not.toHaveBeenCalled();
-    expect(platform.clipboardWrite).not.toHaveBeenCalled();
-    expect(platform.clipboardRestore).not.toHaveBeenCalled();
-    expect(outcome.status).toBe('failed');
-    expect(outcome.text).toBe('hello');
   });
 
   it('a clean paste is silent: empty message (no status line, no toast), no HUD result, Pasted in History', async () => {
@@ -252,7 +238,7 @@ describe('terminal paste delivery', () => {
   it('a refusal after the session was superseded fails without touching the clipboard', async () => {
     const late = await run(wezterm(), {
       pasteText: vi.fn().mockRejectedValue(new InsertError('refused', false)),
-    }, true, () => false);
+    }, () => false);
     expect(late.outcome.status).toBe('failed');
     expect(late.platform.clipboardWrite).not.toHaveBeenCalled();
   });

@@ -47,7 +47,7 @@ describe('deliverTranscript', () => {
     const platform = adapter(stage === 'validation'
       ? { validateTarget: deferredFailure } : { insertText: deferredFailure });
     const pending = deliverTranscript({
-      clipboardFallback: true, intended: snap(), platform, text: 'old transcript',
+      intended: snap(), platform, text: 'old transcript',
       isCurrent: () => current,
     });
     await started;
@@ -74,7 +74,6 @@ describe('deliverTranscript', () => {
       }),
     });
     const outcome = await deliverTranscript({
-      clipboardFallback: true,
       intended: snap(),
       platform,
       text: 'café 日本語 🙂',
@@ -97,7 +96,6 @@ describe('deliverTranscript', () => {
       }),
     });
     const outcome = await deliverTranscript({
-      clipboardFallback: true,
       intended: snap(),
       isCurrent: () => current,
       platform,
@@ -112,7 +110,6 @@ describe('deliverTranscript', () => {
   it('emits Inserted only when insert completes', async () => {
     const platform = adapter();
     const outcome = await deliverTranscript({
-      clipboardFallback: true,
       intended: snap(),
       platform,
       text: 'hello',
@@ -132,7 +129,6 @@ describe('deliverTranscript', () => {
       }),
     });
     const outcome = await deliverTranscript({
-      clipboardFallback: true,
       intended: snap(),
       platform,
       text: 'hello',
@@ -152,7 +148,6 @@ describe('deliverTranscript', () => {
       }),
     });
     const outcome = await deliverTranscript({
-      clipboardFallback: true,
       intended: snap(),
       platform,
       text: 'hello',
@@ -173,7 +168,6 @@ describe('deliverTranscript', () => {
       }),
     });
     const outcome = await deliverTranscript({
-      clipboardFallback: true,
       intended: snap(),
       platform,
       text: 'hello',
@@ -185,53 +179,32 @@ describe('deliverTranscript', () => {
   });
 
   it('insertText throwing after the write began → may have inserted, not "Couldn\'t insert"', async () => {
-    for (const clipboardFallback of [true, false]) {
-      const platform = adapter({
-        clipboardRead: vi.fn().mockResolvedValue({ ok: true, text: 'hello' }),
-        insertText: vi.fn().mockRejectedValue(new InsertError('IPC closed', true)),
-      });
-      const outcome = await deliverTranscript({ clipboardFallback, intended: snap(), platform, text: 'hello' });
-      expect(outcome.mayHaveInserted).toBe(true);
-      expect(outcome.message).toMatch(/^May have been inserted/);
-      expect(outcome.status).toBe('unverified');
-      expect(platform.clipboardWrite).not.toHaveBeenCalled();
-    }
+    const platform = adapter({
+      clipboardRead: vi.fn().mockResolvedValue({ ok: true, text: 'hello' }),
+      insertText: vi.fn().mockRejectedValue(new InsertError('IPC closed', true)),
+    });
+    const outcome = await deliverTranscript({ intended: snap(), platform, text: 'hello' });
+    expect(outcome.mayHaveInserted).toBe(true);
+    expect(outcome.message).toMatch(/^May have been inserted/);
+    expect(outcome.status).toBe('unverified');
+    expect(platform.clipboardWrite).not.toHaveBeenCalled();
   });
 
-  it('a native refusal (write never started) stays a plain failure / copy', async () => {
+  it('a native refusal (write never started) is a plain Copy', async () => {
     const platform = adapter({
+      clipboardRead: vi.fn().mockResolvedValue({ ok: true, text: 'hello' }),
       insertText: vi.fn().mockRejectedValue(new InsertError('insert skipped', false)),
     });
-    const outcome = await deliverTranscript({ clipboardFallback: false, intended: snap(), platform, text: 'hello' });
-    expect(outcome.status).toBe('failed');
+    const outcome = await deliverTranscript({ intended: snap(), platform, text: 'hello' });
+    expect(outcome.status).toBe('copied');
     expect(outcome.mayHaveInserted).toBeUndefined();
-  });
-
-  it('keeps the warning when Copy fallback is disabled', async () => {
-    const platform = adapter({
-      insertText: vi.fn().mockResolvedValue({
-        detail: null,
-        typed: false,
-        unverified: true,
-      }),
-    });
-    const outcome = await deliverTranscript({
-      clipboardFallback: false,
-      intended: snap(),
-      platform,
-      text: 'hello',
-    });
-    expect(outcome.status).toBe('unverified');
-    expect(outcome.message).toContain('Inspect before retrying');
-    expect(platform.clipboardWrite).not.toHaveBeenCalled();
-    expect(outcome.mayHaveInserted).toBe(true);
+    expect(platform.clipboardWrite).toHaveBeenCalledExactlyOnceWith('hello');
   });
 
   it('empty transcript never inserts or overwrites the clipboard', async () => {
     const platform = adapter();
     for (const text of ['', '   ']) {
       const outcome = await deliverTranscript({
-        clipboardFallback: true,
         intended: snap(),
         platform,
         text,
@@ -249,7 +222,6 @@ describe('deliverTranscript', () => {
       clipboardRead: vi.fn().mockResolvedValue({ ok: true, text: 'hello' }),
     });
     const outcome = await deliverTranscript({
-      clipboardFallback: true,
       intended: snap(),
       platform,
       text: 'hello',
@@ -262,7 +234,6 @@ describe('deliverTranscript', () => {
     const text = 'café 👋 你好';
     const platform = adapter();
     const outcome = await deliverTranscript({
-      clipboardFallback: true,
       intended: snap(),
       platform,
       text,
@@ -272,7 +243,7 @@ describe('deliverTranscript', () => {
     expect(outcome.text).toBe(text);
   });
 
-  it('refuses secure target → Copied with truthful reason', async () => {
+  it('fails a secure field: nothing pasted, inserted or copied', async () => {
     const secure = snap({
       insertable: false,
       kind: 'secure',
@@ -286,16 +257,17 @@ describe('deliverTranscript', () => {
       }),
     });
     const outcome = await deliverTranscript({
-      clipboardFallback: true,
       intended: snap(),
       platform,
       text: 'secret dictation',
     });
-    expect(outcome.status).toBe('copied');
-    expect(outcome.message).toMatch(/^Copied —/);
-    expect(outcome.message).toMatch(/secure/);
+    expect(outcome.status).toBe('failed');
+    expect(outcome.message).toBe(
+      'Failed — Password field: not pasted or copied. Use Copy below.',
+    );
+    expect(outcome.text).toBe('secret dictation');
     expect(platform.insertText).not.toHaveBeenCalled();
-    expect(platform.clipboardWrite).toHaveBeenCalledWith('secret dictation');
+    expect(platform.clipboardWrite).not.toHaveBeenCalled();
   });
 
   it('wrong/changed target never inserts', async () => {
@@ -309,7 +281,6 @@ describe('deliverTranscript', () => {
       clipboardRead: vi.fn().mockResolvedValue({ ok: true, text: 'x' }),
     });
     const outcome = await deliverTranscript({
-      clipboardFallback: true,
       intended: snap(),
       platform,
       text: 'x',
@@ -319,7 +290,7 @@ describe('deliverTranscript', () => {
     expect(outcome.message).toMatch(/changed/);
   });
 
-  it('clipboard fallback off → Failed with manual recovery', async () => {
+  it('a closed target is never inserted into: the transcript is Copied', async () => {
     const closed = snap({
       insertable: false,
       kind: 'closed',
@@ -327,18 +298,17 @@ describe('deliverTranscript', () => {
     });
     const platform = adapter({
       validateTarget: vi.fn().mockResolvedValue(closed),
+      clipboardRead: vi.fn().mockResolvedValue({ ok: true, text: 'recover me' }),
     });
     const outcome = await deliverTranscript({
-      clipboardFallback: false,
       intended: snap(),
       platform,
       text: 'recover me',
     });
-    expect(outcome.status).toBe('failed');
-    expect(outcome.message).toMatch(/^Failed —/);
-    expect(outcome.message).toMatch(/manual Copy/i);
+    expect(outcome.status).toBe('copied');
     expect(outcome.text).toBe('recover me');
-    expect(platform.clipboardWrite).not.toHaveBeenCalled();
+    expect(platform.insertText).not.toHaveBeenCalled();
+    expect(platform.clipboardWrite).toHaveBeenCalledExactlyOnceWith('recover me');
   });
 
   it('insert API failure falls back to Copy when enabled', async () => {
@@ -350,7 +320,6 @@ describe('deliverTranscript', () => {
       }),
     });
     const outcome = await deliverTranscript({
-      clipboardFallback: true,
       intended: snap(),
       platform,
       text: 'fallback text',
@@ -365,7 +334,6 @@ describe('deliverTranscript', () => {
       clipboardRead: vi.fn().mockResolvedValue({ ok: true, text: 'dictation' }),
     });
     const outcome = await deliverTranscript({
-      clipboardFallback: true,
       intended: snap(),
       platform,
       text: 'dictation',
@@ -373,21 +341,6 @@ describe('deliverTranscript', () => {
     expect(outcome.status).toBe('copied');
     expect(outcome.message).toContain('AXSelectedText failed');
     expect(platform.clipboardWrite).toHaveBeenCalledWith('dictation');
-  });
-
-  it('AX selected-text failure with Copy off fails without writing', async () => {
-    const platform = adapter({
-      insertText: vi.fn().mockRejectedValue(new InsertError('AX set AXSelectedText failed', false)),
-    });
-    const outcome = await deliverTranscript({
-      clipboardFallback: false,
-      intended: snap(),
-      platform,
-      text: 'dictation',
-    });
-    expect(outcome.status).toBe('failed');
-    expect(outcome.message).toMatch(/manual Copy/i);
-    expect(platform.clipboardWrite).not.toHaveBeenCalled();
   });
 
   it('unavailable AX focus Copies without claiming the app closed', async () => {
@@ -402,7 +355,6 @@ describe('deliverTranscript', () => {
       clipboardRead: vi.fn().mockResolvedValue({ ok: true, text: 'dictation' }),
     });
     const outcome = await deliverTranscript({
-      clipboardFallback: true,
       intended: snap(),
       platform,
       text: 'dictation',
@@ -413,32 +365,9 @@ describe('deliverTranscript', () => {
     expect(platform.insertText).not.toHaveBeenCalled();
   });
 
-  it('unavailable AX focus with Copy off reports Failed without writing', async () => {
-    const platform = adapter({
-      validateTarget: vi.fn().mockResolvedValue(snap({
-        appPid: null,
-        elementId: null,
-        insertable: false,
-        kind: 'unavailable',
-        reason: 'Accessibility permission denied — insert skipped',
-      })),
-    });
-    const outcome = await deliverTranscript({
-      clipboardFallback: false,
-      intended: snap(),
-      platform,
-      text: 'dictation',
-    });
-    expect(outcome.status).toBe('failed');
-    expect(outcome.message).toMatch(/Accessibility permission denied/);
-    expect(outcome.message).not.toMatch(/closed|focus lost/);
-    expect(platform.insertText).not.toHaveBeenCalled();
-    expect(platform.clipboardWrite).not.toHaveBeenCalled();
-  });
-
-  it.each([true, false])(
-    'completion AX diagnostic with fallback %s reports the actual stage/code',
-    async (clipboardFallback) => {
+  it(
+    'completion AX diagnostic reports the actual stage/code',
+    async () => {
       const platform = adapter({
         validateTarget: vi.fn().mockResolvedValue(snap({
           appPid: null,
@@ -452,17 +381,16 @@ describe('deliverTranscript', () => {
         clipboardRead: vi.fn().mockResolvedValue({ ok: true, text: 'dictation' }),
       });
       const outcome = await deliverTranscript({
-        clipboardFallback,
         intended: snap(),
         platform,
         text: 'dictation',
       });
-      expect(outcome.status).toBe(clipboardFallback ? 'copied' : 'failed');
+      expect(outcome.status).toBe('copied');
       expect(outcome.message).toContain('delivery validation');
       expect(outcome.message).toContain('AXFocusedUIElement=-25204');
       expect(outcome.message).not.toContain('closed');
       expect(platform.insertText).not.toHaveBeenCalled();
-      expect(platform.clipboardWrite).toHaveBeenCalledTimes(clipboardFallback ? 1 : 0);
+      expect(platform.clipboardWrite).toHaveBeenCalledTimes(1);
     },
   );
 
@@ -477,7 +405,6 @@ describe('deliverTranscript', () => {
       clipboardWrite: vi.fn().mockRejectedValue(new Error('Clipboard unavailable')),
     });
     const outcome = await deliverTranscript({
-      clipboardFallback: true,
       intended: snap(),
       platform,
       text: 'keep me',
@@ -501,7 +428,6 @@ describe('deliverTranscript', () => {
       }),
     });
     const outcome = await deliverTranscript({
-      clipboardFallback: true,
       intended: null,
       platform,
       text: 'ours',

@@ -147,7 +147,7 @@ test('every Settings pane on the voice path passes axe in light and dark', async
     await page.getByRole('button', { name: 'Settings' }).click();
     await page.getByRole('tab', { name: 'Appearance' }).click();
     await page.getByLabel(theme, { exact: true }).check();
-    for (const stop of ['Shortcut', 'Microphone', 'Speech', 'Cleanup', 'Output', 'Transcripts', 'Appearance']) {
+    for (const stop of ['Shortcut', 'Microphone', 'Speech', 'Cleanup', 'Transcripts', 'Appearance']) {
       await page.getByRole('tab', { name: new RegExp(`^${stop}:`) }).click();
       await expect(page.getByRole('tabpanel', { name: new RegExp(`^${stop}:`) })).toBeVisible();
       await expectAccessible(page);

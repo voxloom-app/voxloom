@@ -30,7 +30,7 @@ export function failOutcome(
 /**
  * Possible native mutation, never proven complete: the text may already be
  * (partly) in the destination. Never claim Inserted or dispatch Copy/retry,
- * regardless of the Clipboard fallback setting or current session lease.
+ * regardless of the current session lease.
  */
 export function mayHaveInserted(
   text: string,

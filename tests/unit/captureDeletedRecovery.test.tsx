@@ -27,7 +27,7 @@ vi.mock('../../src/services/capture/captureService', () => ({ isTauriEnv: () => 
 beforeEach(() => { fixture.state = { kind: 'idle' }; });
 
 async function setup(retentionOff = false, failedDelivery = false) {
-  const settings = { ...defaultSettingsFile().settings, clipboardFallback: !failedDelivery, transcriptRetention: retentionOff ? 'off' as const : 'forever' as const };
+  const settings = { ...defaultSettingsFile().settings, transcriptRetention: retentionOff ? 'off' as const : 'forever' as const };
   const settingsPersistence = { enabled: true, store: createSettingsStore(createMemorySettingsIo(serializeSettingsFile(settings, true))) };
   const historyIo = createMemoryHistoryIo(serializeHistoryFile([]));
   const historyPersistence = { enabled: true, store: createHistoryStore(historyIo) };
@@ -37,6 +37,8 @@ async function setup(retentionOff = false, failedDelivery = false) {
   const view = render(ui());
   await waitFor(() => expect(app.bootReady).toBe(true));
   await waitFor(() => expect(screen.queryByRole('main', { name: 'Set up Voxloom' })).toBeNull());
+  // No Copy can land, so delivery ends Failed (insert is unavailable off-Mac).
+  if (failedDelivery) act(() => app.dispatch({ type: 'set-clipboard-failure', value: true }));
   async function dictate(id: string) {
     fixture.state = { kind: 'idle' };
     view.rerender(ui());

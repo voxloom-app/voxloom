@@ -16,7 +16,7 @@ import { HELP as SHORTCUT_HELP } from './shortcutCopy';
 
 /*
  * The panes for the stops a dictation passes (ui-iter-13), split from the old
- * Capture & Output tab (S1–S11). Browser-only rows stay gated per CHECKLIST
+ * Capture tabs (S1–S11). Browser-only rows stay gated per CHECKLIST
  * § Hidden in the native app.
  */
 
@@ -145,30 +145,6 @@ export function CleanupPane({ cleanupModelStore }: {
           </select>
         </div>
       )}
-    </div>
-  );
-}
-
-/** Output: how finished words reach the app you're in. */
-export function OutputPane() {
-  const { settings, state } = useApp();
-  return (
-    <div className="settings-rows">
-      <div className="frow" data-path-stop="output">
-        <span className="frow__label">
-          <span>Clipboard fallback</span>
-          <small className="frow__help" id="settings-output-help">
-            When on, Voxloom pastes through your clipboard when safe and tries to restore it without overwriting a newer copy. If insertion can’t safely start, your words may be copied for manual paste.
-          </small>
-        </span>
-        <Switch
-          aria-describedby="settings-output-help"
-          checked={state.settings.clipboardFallback}
-          hideLabel
-          label="Clipboard fallback"
-          onChange={(value) => settings.update({ key: 'clipboardFallback', value })}
-        />
-      </div>
     </div>
   );
 }

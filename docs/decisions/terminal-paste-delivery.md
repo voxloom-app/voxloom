@@ -1,5 +1,11 @@
 # Terminal paste route
 
+> **Update, 2026-12-01:** the Clipboard fallback setting was removed. The paste
+> routes below (and the generic completion-token paste that superseded the
+> recording-start binding) no longer depend on a setting, and when no route
+> can run the transcript is always Copied. Where this record says "Failed when
+> fallback is off", that case no longer exists.
+
 WezTerm, Alacritty, kitty, Ghostty and iTerm2 expose no AX text field that accepts writes, and posting Unicode key events to them is not reliable. They take a separate route: put the transcript on the clipboard, post one ⌘V, then put the user's clipboard back. Terminal.app keeps its guarded Unicode dispatch (see `apple-terminal-delivery.md`). Warp is not on this route: it only gets the Copy hint.
 
 **Apple Messages** (`com.apple.MobileSMS`) takes the same route (BUS-34). Its composer gives no readable AXValue, so AX insertion was skipped and dictation fell back to Copy. It is matched by its exact system path (`/System/Applications/Messages.app/Contents/MacOS/Messages`, `decide/messages_app.rs`), not by bundle name. Binding, ⌘V, clipboard restore, silent success and Unverified History are identical. The `knownTerminal`, `pasteTerminal` and `pasteApp` snapshot fields keep their names (IPC contract) and now also cover Messages. Not verified on a Mac yet: real paste into Messages (empty composer, composer with text). Like the terminals, a paste lands wherever Messages has keyboard focus, which Voxloom cannot see.

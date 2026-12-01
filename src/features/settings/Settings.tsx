@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { AppearanceTab } from './AppearanceTab';
-import { CleanupPane, MicrophonePane, OutputPane, ShortcutPane, SpeechPane } from './CapturePanes';
+import { CleanupPane, MicrophonePane, ShortcutPane, SpeechPane } from './CapturePanes';
 import { PrivacyTab } from './PrivacyTab';
 import { PATH_LENGTH, settingsPanes, type SettingsTab } from './SettingsTabs';
 import { VoicePath } from './VoicePath';
@@ -64,7 +64,6 @@ export function Settings({ onSetup, initialTab = 'shortcut', focusOnOpen, onShor
         {tab === 'microphone' && <MicrophonePane />}
         {tab === 'speech' && <SpeechPane />}
         {tab === 'cleanup' && <CleanupPane />}
-        {tab === 'output' && <OutputPane />}
         {tab === 'transcripts' && <PrivacyTab transcriptRetentionEditable={transcriptRetentionEditable} />}
         {tab === 'appearance' && <AppearanceTab />}
       </div>

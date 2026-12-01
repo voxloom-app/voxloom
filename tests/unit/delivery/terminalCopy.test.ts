@@ -48,9 +48,8 @@ function adapter(
   };
 }
 
-const deliver = (validated: TargetSnapshot, overrides = {}, clipboardFallback = true) =>
+const deliver = (validated: TargetSnapshot, overrides = {}) =>
   deliverTranscript({
-    clipboardFallback,
     intended: validated,
     platform: adapter(validated, overrides),
     text: 'hello',
@@ -62,18 +61,18 @@ describe('terminal Copy hint', () => {
   });
 
   it('plan carries the terminal flag; absent or false is not a terminal', () => {
-    expect(planDelivery(terminal(), true)).toMatchObject({ action: 'copy', terminal: true });
-    expect(planDelivery(terminal({ knownTerminal: false }), true))
+    expect(planDelivery(terminal())).toMatchObject({ action: 'copy', terminal: true });
+    expect(planDelivery(terminal({ knownTerminal: false })))
       .toMatchObject({ action: 'copy', terminal: false });
     const older = terminal();
     delete older.knownTerminal;
-    expect(planDelivery(older, true)).toMatchObject({ action: 'copy', terminal: false });
+    expect(planDelivery(older)).toMatchObject({ action: 'copy', terminal: false });
   });
 
   it('Copy in a known terminal says "Copied. Press ⌘V to paste."; the clipboard and detail are unchanged', async () => {
     const platform = adapter(terminal());
     const outcome = await deliverTranscript({
-      clipboardFallback: true, intended: terminal(), platform, text: 'hello',
+      intended: terminal(), platform, text: 'hello',
     });
     expect(outcome.status).toBe('copied');
     expect(outcome.message).toBe('Copied. Press ⌘V to paste.');
@@ -82,14 +81,16 @@ describe('terminal Copy hint', () => {
     expect(platform.clipboardWrite).toHaveBeenCalledWith('hello');
   });
 
-  it('a secure field in a known terminal keeps the secure-field message', async () => {
+  it('a secure field in a known terminal fails: no Copy, no ⌘V hint', async () => {
     const secure = terminal({
       insertable: false, kind: 'secure', reason: 'secure field — insert skipped',
     });
-    expect(planDelivery(secure, true)).toMatchObject({ action: 'copy', terminal: false });
-    const outcome = await deliver(secure);
-    expect(outcome.status).toBe('copied');
-    expect(outcome.message).toBe('Copied — secure field — insert skipped');
+    expect(planDelivery(secure)).toMatchObject({ action: 'fail', kind: 'secure' });
+    const platform = adapter(secure);
+    const outcome = await deliverTranscript({ intended: secure, platform, text: 'hello' });
+    expect(outcome.status).toBe('failed');
+    expect(outcome.message).toMatch(/^Failed — Password field: not pasted or copied\./);
+    expect(platform.clipboardWrite).not.toHaveBeenCalled();
   });
 
   it('a terminal whose AX focus is unavailable gets the hint too', async () => {
@@ -98,10 +99,10 @@ describe('terminal Copy hint', () => {
   });
 
   it('Copy in any other app keeps the generic message', async () => {
-    const other = snap({ insertable: false, kind: 'secure', reason: 'secure field — insert skipped' });
+    const other = snap({ insertable: false, kind: 'changed', reason: 'target changed (different field)' });
     const outcome = await deliver(other);
     expect(outcome.status).toBe('copied');
-    expect(outcome.message).toBe('Copied — secure field — insert skipped');
+    expect(outcome.message).toBe('Copied — target changed (different field)');
     const unflagged = await deliver(terminal({ knownTerminal: false }));
     expect(unflagged.message).toBe('Copied — unsupported or unknown AX role');
   });
@@ -121,10 +122,6 @@ describe('terminal Copy hint', () => {
   });
 
   it('other results in a terminal are unchanged', async () => {
-    // Fallback off: Failed, not Copied.
-    const off = await deliver(terminal(), {}, false);
-    expect(off.status).toBe('failed');
-    expect(off.message).not.toContain('press ⌘V');
     // Clipboard changed after our write: Failed.
     const conflict = await deliver(terminal(), {
       clipboardRead: vi.fn().mockResolvedValue({ ok: true, text: 'someone else' }),

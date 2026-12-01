@@ -46,7 +46,6 @@ export function App() {
   // Gesture start snapshots while the other app is still frontmost.
   const dogfood = useDogfoodCapture({
     clipboard,
-    clipboardFallback: state.settings.clipboardFallback,
     // BUS-16: only cleanupOptIn gates cleanup; legacy cleanupEnabled is ignored.
     cleanupActive: isCleanupActive(state.settings),
     cleanupModelId: state.settings.cleanupModelId,

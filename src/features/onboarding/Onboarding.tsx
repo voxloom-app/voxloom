@@ -74,7 +74,7 @@ function HydratedOnboarding({ onClose, opener, boundary, progressStorage }: Onbo
   // A practice capture was started and has not reached a result yet.
   const capturing = useRef(false);
   const practice = useDogfoodCapture({
-    clipboard, clipboardFallback: false, cleanupActive: false, ownedCaptureOnly: true,
+    clipboard, cleanupActive: false, ownedCaptureOnly: true,
     modelId: state.settings.transcriptionModel,
     preferredDeviceId: state.settings.microphone,
     deliveryGuard: () => guard.current,

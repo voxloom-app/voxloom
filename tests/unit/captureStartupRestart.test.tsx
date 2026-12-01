@@ -45,7 +45,7 @@ async function setup(modelId: string) {
   const toast = vi.fn();
   const clipboard = { copy: vi.fn() };
   const h = renderHook(() => useDogfoodCapture({
-    modelId, createModelStore: () => store, clipboard, clipboardFallback: false,
+    modelId, createModelStore: () => store, clipboard,
     onHistoryRecord: history, onToast: toast, deliveryPlatform: createStubDeliveryAdapter({ clipboard }),
   }));
   await act(async () => {});
@@ -100,11 +100,13 @@ describe('hold restart during native microphone admission', () => {
     expect(invoke).not.toHaveBeenCalledWith('stt_release', { requestId: newPreparation });
     expect(invoke).not.toHaveBeenCalledWith('stt_cancel', { requestId: newPreparation });
     expect(h.toast).not.toHaveBeenCalledWith(expect.stringContaining('rejection'));
+    expect(h.clipboard.copy).not.toHaveBeenCalled();
     await act(async () => { event(stopped(starts[1], 'after-late-rejection')); });
     await waitFor(() => expect(h.history).toHaveBeenCalledWith(expect.objectContaining({ id: 'dogfood-after-late-rejection' })));
     expect(h.result.current.phase).toBe('success');
     expect(invoke).toHaveBeenCalledWith('stt_release', { requestId: newPreparation, bufferId: 'after-late-rejection' });
-    expect(h.clipboard.copy).not.toHaveBeenCalled();
+    // Only the successor delivers (the stub has no insert, so it Copies).
+    expect(h.clipboard.copy).toHaveBeenCalledExactlyOnceWith('Synthetic speech.');
   });
 
   it('honors a second hold while the predecessor speech preparation admission is deferred', async () => {
@@ -211,9 +213,12 @@ describe('hold restart during native microphone admission', () => {
       await act(async () => { event({ kind: 'capture-cancelled', request_id: starts[0].request_id, generation: 1 }); });
       expect(h.result.current.phase).toBe('recording');
       expect(h.history).toHaveBeenCalledTimes(calls);
+      // The superseded predecessor never delivers.
+      expect(h.clipboard.copy).not.toHaveBeenCalled();
       await act(async () => { event(stopped(starts[1], 'new-hold')); });
       await waitFor(() => expect(h.history).toHaveBeenCalledWith(expect.objectContaining({ id: 'dogfood-new-hold' })));
       expect(h.result.current.phase).toBe('success');
-      expect(h.clipboard.copy).not.toHaveBeenCalled();
+      // Only the successor delivers (the stub has no insert, so it Copies).
+      expect(h.clipboard.copy).toHaveBeenCalledExactlyOnceWith('Synthetic speech.');
     });
 });

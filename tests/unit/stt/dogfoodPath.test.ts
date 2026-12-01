@@ -136,7 +136,7 @@ describe('dogfoodTranscribeAndCopy delivery (BUS-14)', () => {
     expect(clip.copy).not.toHaveBeenCalled();
   });
 
-  it('honors clipboardFallback=false on refused target', async () => {
+  it('never inserts into or copies for a secure target: Failed, recover from the transcript', async () => {
     const clip = clipboard();
     const secure = {
       appName: 'Safari',
@@ -149,9 +149,9 @@ describe('dogfoodTranscribeAndCopy delivery (BUS-14)', () => {
       reason: 'secure field — insert skipped',
     };
     const deliveryPlatform = {
-      clipboardRead: vi.fn(),
+      clipboardRead: vi.fn().mockResolvedValue({ ok: true, text: 'password' }),
       clipboardRestore: vi.fn(),
-      clipboardWrite: vi.fn(),
+      clipboardWrite: vi.fn().mockResolvedValue(undefined),
       insertText: vi.fn(),
       snapshotTarget: vi.fn().mockResolvedValue(secure),
       validateTarget: vi.fn().mockResolvedValue(secure),
@@ -160,7 +160,6 @@ describe('dogfoodTranscribeAndCopy delivery (BUS-14)', () => {
     const result = await dogfoodTranscribeAndCopy({
       audio: { duration_ms: 100, id: 'pcm-sec', sample_rate_hz: 16_000 },
       clipboard: clip,
-      clipboardFallback: false,
       createEngine: (modelId) =>
         createMockSttEngine({ modelId, transcriptText: 'password' }),
       deliveryPlatform,
@@ -168,7 +167,9 @@ describe('dogfoodTranscribeAndCopy delivery (BUS-14)', () => {
     });
 
     expect(result.delivery.status).toBe('failed');
-    expect(result.delivery.message).toMatch(/secure/i);
+    expect(result.delivery.message).toMatch(/^Failed — Password field: not pasted or copied\./);
+    expect(deliveryPlatform.insertText).not.toHaveBeenCalled();
+    expect(deliveryPlatform.clipboardWrite).not.toHaveBeenCalled();
     expect(clip.copy).not.toHaveBeenCalled();
     expect(result.delivery.text).toBe('password');
   });
@@ -205,22 +206,20 @@ describe('completion-time delivery side effects', () => {
 });
 
 describe('completion snapshot failures', () => {
-  it.each([true, false])('honors fallback=%s when an asynchronous snapshot rejects', async (fallback) => {
+  it('copies when an asynchronous snapshot rejects', async () => {
     const clip = clipboard();
     const snapshotTarget = vi.fn().mockRejectedValue(new Error('AX worker rejected'));
     const result = await dogfoodTranscribeAndCopy({
       audio: { duration_ms: 100, id: 'pcm-snapshot-reject', sample_rate_hz: 16_000 },
       clipboard: clip,
-      clipboardFallback: fallback,
       modelId: 'whisper-tiny.en',
       createEngine: (modelId) => createMockSttEngine({ modelId, transcriptText: 'recoverable transcript' }),
       snapshotTarget,
     });
     expect(snapshotTarget).toHaveBeenCalledOnce();
     expect(result.transcript.text).toBe('recoverable transcript');
-    expect(result.delivery.status).toBe(fallback ? 'copied' : 'failed');
-    expect(clip.copy).toHaveBeenCalledTimes(fallback ? 1 : 0);
-    if (fallback) expect(clip.copy).toHaveBeenCalledWith('recoverable transcript');
+    expect(result.delivery.status).toBe('copied');
+    expect(clip.copy).toHaveBeenCalledExactlyOnceWith('recoverable transcript');
   });
 
   it('cancellation during a rejecting snapshot prevents fallback and all later platform calls', async () => {
@@ -237,7 +236,7 @@ describe('completion snapshot failures', () => {
     };
     const pending = dogfoodTranscribeAndCopy({
       audio: { duration_ms: 100, id: 'pcm-cancelled-snapshot', sample_rate_hz: 16_000 },
-      clipboard: clip, clipboardFallback: true,
+      clipboard: clip,
       modelId: 'whisper-tiny.en',
       createEngine: (modelId) => createMockSttEngine({ modelId, transcriptText: 'old transcript' }),
       deliveryPlatform: platform, isCurrent: () => current,
@@ -256,18 +255,17 @@ describe('completion snapshot failures', () => {
     }
   });
 
-  it.each([true, false])('honors fallback=%s when snapshot throws synchronously', async (fallback) => {
+  it('copies when snapshot throws synchronously', async () => {
     const clip = clipboard();
     const result = await dogfoodTranscribeAndCopy({
       audio: { duration_ms: 100, id: 'pcm-snapshot-fail', sample_rate_hz: 16_000 },
       clipboard: clip,
-      clipboardFallback: fallback,
       modelId: 'whisper-tiny.en',
       createEngine: (modelId) => createMockSttEngine({ modelId }),
       snapshotTarget: () => { throw new Error('AX unavailable'); },
     });
-    expect(result.delivery.status).toBe(fallback ? 'copied' : 'failed');
-    expect(clip.copy).toHaveBeenCalledTimes(fallback ? 1 : 0);
+    expect(result.delivery.status).toBe('copied');
+    expect(clip.copy).toHaveBeenCalledOnce();
   });
 
   describe('BUS-23 cleaned-to-empty transcripts', () => {

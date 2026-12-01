@@ -32,8 +32,7 @@ export function pastedOutcome(text: string, report: PasteReport): DeliveryOutcom
  * Paste into the terminal (or Messages) that was in front when you started
  * dictating, then let native put the user's clipboard back. `bound` is that app's pid and
  * app path, captured at recording start: native re-checks both against the app
- * in front right now. Only
- * reached with Clipboard fallback on (`planDelivery`). A refusal before ⌘V
+ * in front right now (`planDelivery`). A refusal before ⌘V
  * (Secure Keyboard Entry, control characters, the app changed, permissions)
  * copies with the "Press ⌘V" hint. After ⌘V went out nothing is retried or
  * copied: the clipboard was just restored on purpose.

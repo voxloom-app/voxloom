@@ -148,7 +148,7 @@ describe('desktop Settings in the main shell', () => {
     expect(invoke).toHaveBeenCalledWith('capture_start', { preferredDeviceId: null, requestId: expect.any(String), testMode: true });
     await user.click(rail('Stop test'));
     expect(invoke).toHaveBeenCalledWith('capture_cancel', { requestId: expect.any(String) });
-    await user.click(screen.getByRole('tab', { name: /^Output:/ }));
+    await user.click(screen.getByRole('tab', { name: /^Speech:/ }));
     const base = vi.mocked(invoke).getMockImplementation()!;
     const recording: CaptureStatus = { generation: 9, mode: 'full', request_id: 'other-recording' };
     vi.mocked(invoke).mockImplementation((cmd, args) => cmd === 'capture_status' ? Promise.resolve(recording) : base(cmd, args));

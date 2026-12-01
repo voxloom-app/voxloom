@@ -9,7 +9,7 @@ const step: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
 
 /**
  * The path a dictation travels, drawn as one thread with a knot per stop:
- * Shortcut → Microphone → Speech → Cleanup → Output → Transcripts, then
+ * Shortcut → Microphone → Speech → Cleanup → Transcripts, then
  * Appearance, loose at the end because it changes nothing a dictation does.
  * Since ui-iter-13 the path is the Settings tablist: each stop shows its saved
  * value and opens its own pane, and the open stop is tied (a filled knot) with

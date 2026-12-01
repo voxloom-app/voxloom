@@ -52,7 +52,7 @@ async function setup(route: Route) {
   const start = (text = 'old synthetic dictation') => {
     const session = state.session;
     return deliverTranscript({
-      clipboardFallback: true, intended, platform,
+      intended, platform,
       isCurrent: () => state.current && session === state.session, text,
     });
   };

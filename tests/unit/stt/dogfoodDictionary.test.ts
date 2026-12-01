@@ -26,10 +26,11 @@ const WEZTERM: TargetSnapshot = {
   insertable: false, kind: 'unsupported', knownTerminal: true,
   pasteApp: '/Applications/WezTerm.app', pasteTerminal: true, reason: 'no field',
 };
-const SECURE: TargetSnapshot = {
-  appName: 'Safari', appPid: 9, capturedAt: 1, elementId: '9:AXSecureTextField:',
-  elementRole: 'AXSecureTextField', insertable: false, kind: 'secure',
-  reason: 'secure field — insert skipped',
+// No insertable field and no paste authority: Copy.
+const NO_FIELD: TargetSnapshot = {
+  appName: 'Safari', appPid: 9, capturedAt: 1, elementId: '9:AXWebArea:',
+  elementRole: 'AXWebArea', insertable: false, kind: 'unsupported',
+  reason: 'generic web/container role — insert unverified',
 };
 
 function platform(target: TargetSnapshot): DeliveryPlatformAdapter {
@@ -88,7 +89,7 @@ describe('every delivery path gets the replaced text', () => {
   });
 
   it('Copy', async () => {
-    const { deliveryPlatform, result } = run({ target: SECURE });
+    const { deliveryPlatform, result } = run({ target: NO_FIELD });
     const done = await result;
     expect(done.delivery.status).toBe('copied');
     expect(deliveryPlatform.clipboardWrite).toHaveBeenCalledWith(FIXED);
@@ -104,7 +105,7 @@ describe('every delivery path gets the replaced text', () => {
   });
 
   it('shows the replaced text in the returned delivery outcome', async () => {
-    const { result } = run({ target: SECURE });
+    const { result } = run({ target: NO_FIELD });
     expect((await result).delivery.text).toBe(FIXED);
   });
 });
@@ -114,7 +115,7 @@ describe('with optional cleanup', () => {
     const cleanup = vi.fn(async (text: string): Promise<CleanupOutcome> => ({
       finalText: text, status: 'skipped',
     }));
-    await run({ cleanup, target: SECURE }).result;
+    await run({ cleanup, target: NO_FIELD }).result;
     expect(cleanup).toHaveBeenCalledWith(FIXED);
   });
 
@@ -122,7 +123,7 @@ describe('with optional cleanup', () => {
     const cleanup = async (text: string): Promise<CleanupOutcome> => ({
       finalText: text, reason: 'invalid-output', status: 'fallback',
     });
-    const { deliveryPlatform, result } = run({ cleanup, target: SECURE });
+    const { deliveryPlatform, result } = run({ cleanup, target: NO_FIELD });
     const done = await result;
     expect(deliveryPlatform.clipboardWrite).toHaveBeenCalledWith(FIXED);
     expect(done.transcript.text).toBe(FIXED);
@@ -132,7 +133,7 @@ describe('with optional cleanup', () => {
     const cleanup = async (): Promise<CleanupOutcome> => ({
       finalText: 'Ask chat gpt about voxloom.', status: 'cleaned',
     });
-    const { deliveryPlatform, result } = run({ cleanup, target: SECURE });
+    const { deliveryPlatform, result } = run({ cleanup, target: NO_FIELD });
     const done = await result;
     expect(deliveryPlatform.clipboardWrite).toHaveBeenCalledWith('Ask ChatGPT about Voxloom.');
     expect(done.transcript.text).toBe('Ask ChatGPT about Voxloom.');
@@ -142,7 +143,7 @@ describe('with optional cleanup', () => {
     const cleanup = async (): Promise<CleanupOutcome> => ({
       finalText: 'Ask ChatGPT about Voxloom.', status: 'cleaned',
     });
-    const { deliveryPlatform, result } = run({ cleanup, target: SECURE });
+    const { deliveryPlatform, result } = run({ cleanup, target: NO_FIELD });
     await result;
     expect(deliveryPlatform.clipboardWrite).toHaveBeenCalledWith('Ask ChatGPT about Voxloom.');
   });
@@ -153,7 +154,7 @@ describe('split words (BUS-138 PR B2)', () => {
   const joined = 'ask ChatGPT about Voxloom, not box loom';
 
   it('joins an exact spelling with cleanup off, and leaves sound-alikes', async () => {
-    const { deliveryPlatform, result } = run({ heard: split, target: SECURE });
+    const { deliveryPlatform, result } = run({ heard: split, target: NO_FIELD });
     const done = await result;
     expect(deliveryPlatform.clipboardWrite).toHaveBeenCalledWith(joined);
     expect(done.transcript).toMatchObject({ rawText: split, text: joined });
@@ -163,7 +164,7 @@ describe('split words (BUS-138 PR B2)', () => {
     const cleanup = vi.fn(async (text: string): Promise<CleanupOutcome> => ({
       finalText: text, status: 'skipped',
     }));
-    await run({ cleanup, heard: split, target: SECURE }).result;
+    await run({ cleanup, heard: split, target: NO_FIELD }).result;
     expect(cleanup).toHaveBeenCalledWith(joined);
   });
 
@@ -171,19 +172,19 @@ describe('split words (BUS-138 PR B2)', () => {
     const cleanup = async (): Promise<CleanupOutcome> => ({
       finalText: 'Ask about vox-loom.', status: 'cleaned',
     });
-    const done = await run({ cleanup, heard: split, target: SECURE }).result;
+    const done = await run({ cleanup, heard: split, target: NO_FIELD }).result;
     expect(done.transcript.text).toBe('Ask about Voxloom.');
   });
 });
 
 describe('History text', () => {
   it('keeps the engine output as rawText', async () => {
-    const done = await run({ target: SECURE }).result;
+    const done = await run({ target: NO_FIELD }).result;
     expect(done.transcript).toMatchObject({ rawText: HEARD, text: FIXED });
   });
 
   it('keeps the engine rawText when it already has one', async () => {
-    const done = await run({ rawText: 'raw engine words', target: SECURE }).result;
+    const done = await run({ rawText: 'raw engine words', target: NO_FIELD }).result;
     expect(done.transcript).toMatchObject({ rawText: 'raw engine words', text: FIXED });
   });
 
@@ -191,19 +192,19 @@ describe('History text', () => {
     const cleanup = async (): Promise<CleanupOutcome> => ({
       finalText: 'Ask chat gpt.', status: 'cleaned',
     });
-    const done = await run({ cleanup, target: SECURE }).result;
+    const done = await run({ cleanup, target: NO_FIELD }).result;
     expect(done.transcript).toMatchObject({ rawText: HEARD, text: 'Ask ChatGPT.' });
   });
 
   it('leaves the transcript untouched when nothing matches', async () => {
-    const done = await run({ heard: 'plain words', target: SECURE }).result;
+    const done = await run({ heard: 'plain words', target: NO_FIELD }).result;
     expect(done.transcript).toEqual({ language: 'en', text: 'plain words' });
   });
 });
 
 describe('no dictionary', () => {
   it.each([[[]], [undefined]])('delivers the engine text unchanged (%j)', async (dictionary) => {
-    const done = await run({ dictionary: dictionary as string[], target: SECURE }).result;
+    const done = await run({ dictionary: dictionary as string[], target: NO_FIELD }).result;
     expect(done.transcript).toEqual({ language: 'en', text: HEARD });
   });
 });

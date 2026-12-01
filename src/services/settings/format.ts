@@ -79,7 +79,6 @@ export function coerceSettings(raw: unknown): Settings {
     // Added in BUS-16 PR 2c: files without it, including #24-era v2 files
     // with `cleanupEnabled: true`, load with cleanup off.
     cleanupOptIn: asBoolean(raw.cleanupOptIn, base.cleanupOptIn),
-    clipboardFallback: asBoolean(raw.clipboardFallback, base.clipboardFallback),
     language: asString(raw.language, base.language),
     languageModel: asString(raw.languageModel, base.languageModel),
     microphone: asString(raw.microphone, base.microphone),

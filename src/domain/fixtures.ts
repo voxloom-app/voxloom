@@ -45,7 +45,6 @@ export const initialSettings: Settings = {
   cleanupEnabled: false,
   cleanupModelId: null,
   cleanupOptIn: false,
-  clipboardFallback: true,
   language: 'English (US)',
   languageModel: 'Alder Text Small · local',
   // Sentinel value that the Settings mic select treats as

@@ -3,7 +3,7 @@
  * path, in that order, plus Appearance, which sits off the path because
  * nothing in it changes a dictation. The path in the header is their tablist.
  */
-export type SettingsTab = 'shortcut' | 'microphone' | 'speech' | 'cleanup' | 'output' | 'transcripts' | 'appearance';
+export type SettingsTab = 'shortcut' | 'microphone' | 'speech' | 'cleanup' | 'transcripts' | 'appearance';
 
 export interface SettingsPane {
   value: SettingsTab;
@@ -21,8 +21,6 @@ export const settingsPanes: readonly SettingsPane[] = [
     intro: 'The speech-to-text model on this Mac that turns your voice into words.' },
   { value: 'cleanup', title: 'Cleanup',
     intro: 'An optional tidy-up on this Mac, after speech and before your words arrive.' },
-  { value: 'output', title: 'Output',
-    intro: 'Your words go into the app you’re using when they’re ready. Voxloom never presses Return or Send for you.' },
   { value: 'transcripts', title: 'Transcripts & privacy',
     intro: 'What stays on this Mac after a dictation, and how to recover when something goes wrong.' },
   { value: 'appearance', title: 'Appearance',
@@ -30,4 +28,4 @@ export const settingsPanes: readonly SettingsPane[] = [
 ];
 
 /** The stops on the path; Appearance is the one pane off it. */
-export const PATH_LENGTH = 6;
+export const PATH_LENGTH = 5;

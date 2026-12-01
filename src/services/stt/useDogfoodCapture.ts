@@ -57,8 +57,6 @@ export interface UseDogfoodCaptureOptions {
    */
   ownedCaptureOnly?: boolean;
   clipboard: ClipboardAdapter;
-  /** Settings `clipboardFallback` (default true). */
-  clipboardFallback?: boolean;
   /** Settings `transcriptionModel` (frozen at recording start). */
   modelId: string;
   /** Clock for history `createdAt` (defaults to Date.now). */

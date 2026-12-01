@@ -17,7 +17,7 @@ export function HomeColophon({ cleanupModelStore, isNative }: {
 }) {
   const { state } = useApp();
   const cleanupModel = useCleanupModel(isNative, cleanupModelStore);
-  const output = state.settings.clipboardFallback ? 'Insert, fall back to Copy' : 'Insert only';
+  const output = 'Paste, fall back to Copy';
   return (
     <div className="home-colophon">
       <p className="home-colophon__setup">
