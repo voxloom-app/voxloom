@@ -543,10 +543,11 @@ fn terminal_permission_loss_is_checked_before_focus_and_reports_only_posted_pair
 
 #[test]
 fn terminal_unsafe_suffix_is_rejected_before_permission_focus_or_event_work() {
+    // A newline is flattened for terminals (BUS-269); ESC is still refused.
     let api = FakeEvents::default();
     let result = type_terminal_with(
         &api,
-        &format!("{}\n", "x".repeat(KEY_EVENT_UTF16_MAX * 3)),
+        &format!("{}\u{1b}", "x".repeat(KEY_EVENT_UTF16_MAX * 3)),
         || panic!("no focus lookup for unsafe payload"),
         || panic!("no pacing"),
     );
