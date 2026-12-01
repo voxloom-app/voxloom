@@ -30,8 +30,9 @@ pub fn choose_path(
 }
 
 /// Whole-payload guard shared by every terminal route (Unicode typing and
-/// paste, which Messages also takes). A newline or tab can run a command or complete a word in a
-/// terminal, so such text is refused, never sanitized.
+/// paste, which Messages also takes). Callers first flatten line breaks and
+/// tabs to spaces (`flatten_terminal_text`); any other control character is
+/// refused here, never sanitized.
 pub fn check_terminal_text(text: &str) -> Result<(), String> {
     super::check_typing_text(text)?;
     if text.encode_utf16().count() > 4096 {
