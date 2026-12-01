@@ -169,7 +169,7 @@ export async function deliverTranscript(
 
   if (plan.action === 'fail') {
     return failOutcome(text, plan.reason, {
-      message: 'Failed — Password field: not pasted or copied. Use Copy last transcript below.',
+      message: 'Failed — Password field: not pasted or copied. Use Copy below.',
     });
   }
 
