@@ -191,6 +191,51 @@ test('ink oracle measures a tabular-numeric font after a differently sized capti
   await layout(page, info, 'tabular-numeric-ink', 'p');
 });
 
+for (const theme of themes) {
+  test(`de/${theme}: voice-path labels wrap without collisions under modeled wider-font stress`, async ({ browser }, info) => {
+    const context = await macContext(browser, info, 'de-DE', theme);
+    const page = await context.newPage();
+    await page.goto('/settings.html');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+    // Verdana is a wider installed font on the Mac reproduction host. Other
+    // hosts use their sans-serif fallback: this models font stress, not Linux.
+    await page.addStyleTag({ content: '.voice-path__label { font-family: Verdana, sans-serif; }' });
+    for (const width of [760, 640, 1040]) {
+      await page.setViewportSize({ width, height: 660 });
+      await layout(page, info, `voice-path-font-stress-${width}`, '.voice-path__label, .voice-path__value, .voice-path__detail');
+      const metrics = await page.locator('.voice-path__stop').evaluateAll(stops => stops.map(stop => {
+        const label = stop.querySelector('.voice-path__label')!;
+        const range = document.createRange(); range.selectNodeContents(label);
+        const box = stop.getBoundingClientRect();
+        const thread = stop.querySelector('.voice-path__thread')!.getBoundingClientRect();
+        return { text: label.textContent, font: getComputedStyle(label).fontFamily,
+          fontSize: parseFloat(getComputedStyle(label).fontSize), left: box.left, right: box.right,
+          lines: Array.from(range.getClientRects()).map(rect => ({ left: rect.left, right: rect.right })),
+          knotY: thread.top + thread.height / 2 };
+      }));
+      await info.attach(`voice-path-font-stress-${width}-reservation`, { body: JSON.stringify(metrics, null, 2), contentType: 'application/json' });
+      for (const item of metrics) {
+        expect(item.fontSize).toBeGreaterThanOrEqual(11);
+        expect(item.lines.length).toBeGreaterThan(0);
+        for (const line of item.lines) {
+          expect(line.left, item.text!).toBeGreaterThanOrEqual(item.left - 1);
+          expect(line.right, item.text!).toBeLessThanOrEqual(item.right + 1);
+        }
+      }
+      expect(Math.max(...metrics.map(item => item.knotY)) - Math.min(...metrics.map(item => item.knotY))).toBeLessThanOrEqual(1);
+      await page.locator('#settings-tab-speech').click();
+      await expect(page.locator('#settings-panel-speech')).toBeVisible();
+      for (const [key, pane] of [['ArrowRight', 'cleanup'], ['Home', 'shortcut'], ['End', 'appearance']] as const) {
+        await page.keyboard.press(key);
+        await expect(page.locator(`#settings-tab-${pane}`)).toBeFocused();
+        await expect(page.locator(`#settings-tab-${pane}`)).toHaveAttribute('aria-selected', 'true');
+        await expect(page.locator(`#settings-panel-${pane}`)).toBeVisible();
+      }
+    }
+    await context.close();
+  });
+}
+
 for (const locale of locales) {
   for (const theme of themes) {
     test(`${locale}/${theme}: minimum main pages and all six main/standalone Settings panes`, async ({ browser }, info) => {
