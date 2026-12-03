@@ -68,6 +68,8 @@ export interface Settings {
    */
   cleanupOptIn: boolean;
   language: string;
+  /** Interface only. Preserve unsupported well-formed tags from newer builds. */
+  uiLanguage: string;
   languageModel: string;
   microphone: string;
   shortcut: string;

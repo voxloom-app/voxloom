@@ -1,0 +1,142 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, type Page, test } from '@playwright/test';
+import { emit, openOverlay } from '../fixtures/hudDriver';
+
+const copy = {
+  fr: { later: 'Configurer plus tard', settings: 'Réglages', appearance: 'Apparence', language: 'Langue de l’application', dictionary: 'Dictionnaire', history: 'Historique', home: 'Accueil', add: 'Ajouter un mot', word: 'Mot', save: 'Enregistrer', tabs: ['Raccourci', 'Microphone', 'Parole', 'Nettoyage', 'Transcriptions', 'Apparence'] },
+  es: { later: 'Configurar más tarde', settings: 'Ajustes', appearance: 'Apariencia', language: 'Idioma de la aplicación', dictionary: 'Diccionario', history: 'Historial', home: 'Inicio', add: 'Añadir una palabra', word: 'Palabra', save: 'Guardar', tabs: ['Atajo', 'Micrófono', 'Voz', 'Limpieza', 'Transcripciones', 'Apariencia'] },
+} as const;
+
+async function accessible(page: Page) {
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations.filter(item => item.impact === 'serious' || item.impact === 'critical')).toEqual([]);
+}
+async function fits(page: Page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  const clipped = await page.locator('button, select, .voice-path__label').evaluateAll(elements => elements.filter(element => {
+    const style = getComputedStyle(element);
+    if (style.visibility === 'hidden' || !element.getClientRects().length || element.closest('[hidden]')) return false;
+    // Rail halos and the ledger's negative-margin knot deliberately paint
+    // beyond their boxes. Measure their actual labels, not the decoration.
+    if (element.matches('.nav-button, .ledger-stamp')) {
+      const label = element.querySelector('.timestamp, span');
+      if (!label) return false;
+      const text = document.createRange(); text.selectNodeContents(label);
+      const bounds = text.getBoundingClientRect();
+      const button = element.getBoundingClientRect();
+      return bounds.left < button.left || bounds.right > button.right;
+    }
+    return element.scrollWidth > element.clientWidth + 2;
+  }).map(element => ({ text: element.textContent?.trim(), width: element.clientWidth, scroll: element.scrollWidth })));
+  expect(clipped).toEqual([]);
+}
+
+for (const locale of ['fr', 'es'] as const) {
+  test(`${locale}: System matching, every main/Settings surface, controls, user content and minimum-size accessibility`, async ({ browser }, info) => {
+    test.setTimeout(120_000);
+    const context = await browser.newContext({ locale: locale === 'fr' ? 'fr-CA' : 'es-MX', viewport: { width: 640, height: 620 } });
+    const page = await context.newPage();
+    const labels = copy[locale];
+    await page.goto(info.project.use.baseURL + '/');
+    await expect(page.locator('html')).toHaveAttribute('lang', locale);
+    await expect(page.getByRole('button', { name: labels.later })).toBeVisible();
+    await accessible(page);
+    await fits(page);
+    await page.getByRole('button', { name: labels.later }).click();
+    for (const name of [labels.home, labels.history, labels.dictionary]) {
+      await page.getByRole('button', { name, exact: true }).click();
+      await accessible(page);
+      await fits(page);
+      await page.screenshot({ path: info.outputPath(`${locale}-${name}.png`) });
+    }
+    // This spelling deliberately collides with an English UI key. It is data,
+    // never input to the translator, on save, display or a later language switch.
+    await page.getByRole('button', { name: labels.add, exact: true }).click();
+    await page.getByRole('textbox', { name: labels.word, exact: true }).fill('Home');
+    await page.getByRole('button', { name: labels.save, exact: true }).click();
+    await expect(page.locator('.term-row__word strong', { hasText: 'Home' })).toHaveText('Home');
+    await page.getByRole('button', { name: labels.settings, exact: true }).click();
+    for (const tab of labels.tabs) {
+      await page.getByRole('tab', { name: new RegExp(`^${tab}:`) }).click();
+      await accessible(page);
+      await fits(page);
+    }
+    await expect(page.getByRole('combobox', { name: labels.language })).toHaveValue('system');
+    await page.screenshot({ path: info.outputPath(`${locale}-main-minimum.png`) });
+    await page.setViewportSize({ width: 760, height: 660 });
+    await page.goto(info.project.use.baseURL + '/settings.html');
+    for (const tab of labels.tabs) {
+      await page.getByRole('tab', { name: new RegExp(`^${tab}:`) }).click();
+      await accessible(page);
+      await fits(page);
+      await page.screenshot({ path: info.outputPath(`${locale}-settings-${tab}.png`) });
+    }
+    await context.close();
+  });
+}
+
+test('explicit overrides switch live across roots, persist on relaunch and retain focus', async ({ page, context }, info) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Set up later', exact: true }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('tab', { name: /^Appearance:/ }).click();
+  const picker = page.locator('#settings-ui-language');
+  await picker.focus();
+  await picker.selectOption('fr');
+  await expect(picker).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Réglages', exact: true })).toBeVisible();
+  const secondary = await context.newPage();
+  await secondary.goto('/settings.html');
+  await expect(secondary.locator('html')).toHaveAttribute('lang', 'fr');
+  await secondary.getByRole('tab', { name: /^Apparence:/ }).click();
+  await expect(secondary.locator('#settings-ui-language')).toHaveValue('fr');
+  await secondary.locator('#settings-ui-language').selectOption('es');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  await expect(picker).toHaveValue('es');
+  await expect(page.getByRole('heading', { name: 'Ajustes', exact: true })).toBeVisible();
+  await expect(secondary).toHaveTitle('Apariencia');
+  await page.reload();
+  await expect(page.getByRole('main', { name: 'Configurar Voxloom' })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  await expect(page.getByText('Less typing.', { exact: true })).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('spanish-relaunch.png') });
+  await secondary.close();
+});
+
+test('the production HUD follows supported locale metadata with no new native authority or clipped result', async ({ page }, info) => {
+  await openOverlay(page);
+  await page.setViewportSize({ width: 296, height: 76 });
+  for (const locale of ['fr', 'es'] as const) {
+    for (const [waveform, outcome, expected] of [
+      ['result-copied', 'copied', locale === 'fr' ? 'Copié' : 'Copiado'],
+      ['result-unverified', 'maybe-copied', locale === 'fr' ? 'Peut-être inséré' : 'Quizá insertado'],
+      ['result-failed', 'insert-failed', locale === 'fr' ? 'Insertion impossible' : 'No se pudo insertar'],
+      ['result-failed', 'transcribe-failed', locale === 'fr' ? 'Transcription impossible' : 'No se pudo transcribir'],
+    ]) {
+      await emit(page, 'overlay:waveform', { locale, waveform, result: outcome });
+      await expect(page.locator('html')).toHaveAttribute('lang', locale);
+      const result = page.locator('.hud-label');
+      await expect(result).toContainText(expected);
+      await expect(result).toHaveCSS('transform', 'none');
+      await expect(result).toHaveCSS('opacity', '1');
+      const insets = await result.evaluate(element => {
+        const range = document.createRange(); range.selectNodeContents(element);
+        const words = range.getBoundingClientRect();
+        const capsule = element.parentElement!.getBoundingClientRect();
+        return { left: words.left - capsule.left, right: capsule.right - words.right, fits: capsule.left >= 4 && capsule.right <= innerWidth - 4 };
+      });
+      expect(insets.left).toBeGreaterThanOrEqual(20);
+      expect(insets.right).toBeGreaterThanOrEqual(20);
+      expect(insets.fits).toBe(true);
+      await fits(page);
+      await page.screenshot({ path: info.outputPath(`${locale}-hud-${outcome}.png`) });
+    }
+  }
+  await emit(page, 'overlay:waveform', { locale: 'es', waveform: 'result-copied', result: 'copied' });
+  // A locale-only event must preserve a currently visible result and its phase.
+  await emit(page, 'ui:locale', { locale: 'fr' });
+  await expect(page.locator('.hud-capsule')).toHaveAttribute('data-waveform', 'result-copied');
+  await expect(page.getByRole('status')).toContainText('Copié.');
+  await emit(page, 'ui:locale', { locale: '<invalid>' });
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+});

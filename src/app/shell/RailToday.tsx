@@ -1,9 +1,11 @@
+import { count, number } from '../../i18n/format';
+import { t, useT } from '../../i18n';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Knot } from '../../components/Knot';
 import { dayKey, formatSpoken, looseThreads, tally } from '../../features/history/historyLoom';
 import { useApp } from '../AppContext';
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const plural = (n: number, word: string) => count(n, word, `${word}s`);
 
 /** How far through its local day a moment falls, from 0 (midnight) to 1. */
 export function dayFraction(at: number): number {
@@ -24,6 +26,7 @@ export function dayFraction(at: number): number {
  * press away, tells them apart.
  */
 export function RailToday({ onOpen }: { onOpen: () => void }) {
+  useT();
   const { now, state } = useApp();
   const [today, setToday] = useState(() => dayKey(now()));
   useEffect(() => {
@@ -54,13 +57,13 @@ export function RailToday({ onOpen }: { onOpen: () => void }) {
   const looseCount = loose.failed + loose.unverified;
   const newest = records.reduce<(typeof records)[number] | undefined>((last, record) => (!last || record.createdAt > last.createdAt ? record : last), undefined);
   const label = records.length
-    ? `Today: ${plural(sum.dictations, 'dictation')}, ${plural(sum.words, 'word')}${looseCount ? `, ${plural(looseCount, 'loose thread')}` : ''}`
-    : 'Today: no dictations yet';
+    ? t('Today: {summary}', { summary: `${plural(sum.dictations, 'dictation')}, ${plural(sum.words, 'word')}${looseCount ? `, ${plural(looseCount, 'loose thread')}` : ''}` })
+    : t('Today: no dictations yet');
   return (
     <button aria-label={label} className="rail-today" onClick={onOpen} type="button">
-      <span className="rail-today__head">Today<b>{sum.dictations}</b></span>
+      <span className="rail-today__head">{t('Today')}<b>{number(sum.dictations)}</b></span>
       <span className="rail-today__sum">
-        {records.length ? `${plural(sum.words, 'word')} · ${formatSpoken(sum.seconds)} spoken` : 'Nothing woven yet'}
+        {records.length ? t('{p0} · {p1} spoken', { p0: plural(sum.words, 'word'), p1: formatSpoken(sum.seconds) }) : t('Nothing woven yet')}
       </span>
       {looseCount > 0 && (
         <span className="rail-today__loose"><Knot className="rail-today__knot" tone="warn" />{plural(looseCount, 'loose thread')}</span>

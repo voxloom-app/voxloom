@@ -4,12 +4,16 @@ import {
   type ReactNode,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useReducer,
   useRef,
   useState,
 } from 'react';
 import { initialSettings } from '../domain/fixtures';
+import { getLocale, LOCALE_HINT_KEY, readLanguageHint, setLanguage } from '../i18n/locale';
+import { useT } from '../i18n';
+import { isTauri, invoke } from '@tauri-apps/api/core';
 import { createClipboardAdapter, type ClipboardAdapter } from
   '../services/clipboard';
 import type {
@@ -117,11 +121,15 @@ export function AppProvider({
   const [state, dispatch] = useReducer(
     appReducer,
     clock(),
-    (now) => createInitialState(now, {
-      persistDictionary: dictionaryPers.enabled,
-      persistHistory: historyPers.enabled,
-      persistSettings: settingsPers.enabled,
-    }),
+    (now) => {
+      const initial = createInitialState(now, {
+        persistDictionary: dictionaryPers.enabled,
+        persistHistory: historyPers.enabled,
+        persistSettings: settingsPers.enabled,
+      });
+      if (!settingsPers.enabled) initial.settings.uiLanguage = readLanguageHint();
+      return initial;
+    },
   );
   const clipboard = useMemo(
     () => createClipboardAdapter(() => state.clipboardFailure),
@@ -137,6 +145,26 @@ export function AppProvider({
   const setup = useMemo(() => createSetupService(dispatch), []);
 
   const settingsHydratedRef = useRef(!settingsPers.enabled);
+  useT();
+  const locale = getLocale();
+  useEffect(() => {
+    if (settingsPers.enabled) return;
+    // Browser previews have no durable settings bus. Keep only the interface
+    // preference coherent across preview roots; native uses settings:changed.
+    const update = (event: StorageEvent) => {
+      if (event.key === LOCALE_HINT_KEY) dispatch({ type: 'set-setting', key: 'uiLanguage', value: readLanguageHint() });
+    };
+    window.addEventListener('storage', update);
+    return () => window.removeEventListener('storage', update);
+  }, [settingsPers.enabled]);
+  useLayoutEffect(() => {
+    if (settingsHydratedRef.current) setLanguage(state.settings.uiLanguage);
+  }, [state.settings.uiLanguage]);
+  useEffect(() => {
+    if (!isTauri()) return;
+    void invoke('app_menu_set_locale', { locale }).catch(() => {});
+    void import('@tauri-apps/api/event').then(({ emit }) => emit('ui:locale', { locale })).catch(() => {});
+  }, [locale]);
   const allowSettingsPersistRef = useRef(!settingsPers.enabled);
   const settingsPersistGenRef = useRef(0);
   /** Last successfully saved snapshot — used to roll back UI on save failure. */
@@ -215,6 +243,7 @@ export function AppProvider({
         const result = await settingsPers.store.load();
         if (cancelled) return;
         if (result.ok) {
+          setLanguage(result.file.settings.uiLanguage);
           dispatch({
             onboardingComplete: result.file.onboardingComplete,
             settings: result.file.settings,
@@ -229,6 +258,7 @@ export function AppProvider({
             if (cancelled) return;
           }
         } else {
+          setLanguage(result.file.settings.uiLanguage);
           // Safe defaults already in state; surface error. Writing defaults
           // is allowed only once the unreadable file was backed up.
           allowSettingsPersistRef.current = !result.writeBlocked;

@@ -12,6 +12,120 @@ use tauri::{WebviewUrl, WebviewWindowBuilder};
 const OVERLAY: &str = "dictation-overlay";
 
 #[tauri::command]
+fn app_menu_set_locale(locale: String) -> String {
+    locale
+}
+
+#[test]
+fn localized_app_menu_is_main_and_settings_only() {
+    for (label, page, allowed) in [
+        ("main", "index.html", true),
+        ("settings", "settings.html", true),
+        (OVERLAY, "overlay.html", false),
+    ] {
+        let app = mock_builder()
+            .invoke_handler(tauri::generate_handler![app_menu_set_locale])
+            .build(crate::app_context())
+            .unwrap();
+        let window = WebviewWindowBuilder::new(&app, label, WebviewUrl::App(page.into()))
+            .build()
+            .unwrap();
+        let response = get_ipc_response(
+            &window,
+            InvokeRequest {
+                cmd: "app_menu_set_locale".into(),
+                callback: CallbackFn(0),
+                error: CallbackFn(1),
+                url: window.url().unwrap(),
+                body: InvokeBody::Json(serde_json::json!({ "locale": "fr" })),
+                headers: Default::default(),
+                invoke_key: INVOKE_KEY.to_string(),
+            },
+        );
+        if allowed {
+            assert_eq!(
+                response.unwrap().deserialize::<String>().unwrap(),
+                "fr",
+                "{label}"
+            );
+        } else {
+            assert!(response
+                .unwrap_err()
+                .as_str()
+                .unwrap()
+                .contains("not allowed"));
+        }
+    }
+}
+
+#[test]
+fn localized_app_menu_production_handler_validates_before_native_work() {
+    for (label, page) in [
+        ("main", "index.html"),
+        ("settings", "settings.html"),
+        (OVERLAY, "overlay.html"),
+    ] {
+        let app = mock_builder()
+            .invoke_handler(tauri::generate_handler![
+                crate::app_menu::app_menu_set_locale
+            ])
+            .build(crate::app_context())
+            .unwrap();
+        // MockRuntime disables the default macOS menu: this reaches production
+        // preflight without NSApplication, permission prompts or an app launch.
+        let window = WebviewWindowBuilder::new(&app, label, WebviewUrl::App(page.into()))
+            .build()
+            .unwrap();
+        for locale in [
+            serde_json::json!("en"),
+            serde_json::json!("fr"),
+            serde_json::json!("es"),
+            serde_json::json!("fr-CA"),
+            serde_json::json!("<b>Quit</b>"),
+            serde_json::json!("system"),
+            serde_json::json!({ "en": null }),
+            serde_json::json!(["fr"]),
+        ] {
+            let response = get_ipc_response(
+                &window,
+                InvokeRequest {
+                    cmd: "app_menu_set_locale".into(),
+                    callback: CallbackFn(0),
+                    error: CallbackFn(1),
+                    url: window.url().unwrap(),
+                    body: InvokeBody::Json(serde_json::json!({ "locale": locale })),
+                    headers: Default::default(),
+                    invoke_key: INVOKE_KEY.to_string(),
+                },
+            );
+            if label == OVERLAY {
+                assert!(response
+                    .unwrap_err()
+                    .as_str()
+                    .unwrap()
+                    .contains("not allowed"));
+            } else if matches!(locale.as_str(), Some("en" | "fr" | "es")) {
+                #[cfg(target_os = "macos")]
+                assert_eq!(response.unwrap_err(), "application menu is not initialized");
+                #[cfg(not(target_os = "macos"))]
+                assert_eq!(
+                    response.unwrap().deserialize::<String>().unwrap(),
+                    "unsupported"
+                );
+            } else {
+                let error = response.unwrap_err();
+                let expected = if locale.is_string() {
+                    "unknown variant"
+                } else {
+                    "expected a string"
+                };
+                assert!(error.as_str().unwrap().contains(expected), "{error}");
+            }
+        }
+    }
+}
+
+#[tauri::command]
 fn setup_query_permissions() {}
 #[tauri::command]
 fn setup_request_permission() {}

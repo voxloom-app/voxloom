@@ -1,4 +1,5 @@
 import { isTauri } from '@tauri-apps/api/core';
+import { getLocale } from '../../i18n/locale';
 import { OVERLAY_LISTEN_PLACEMENT, OVERLAY_WINDOW_LABEL } from './constants';
 import type { OverlayWindowApi } from './overlayBridge';
 
@@ -28,7 +29,7 @@ export function createTauriOverlayApi(): OverlayWindowApi {
     async setWaveform(waveform, result) {
       if (!isTauri()) return;
       const { emit } = await import('@tauri-apps/api/event');
-      await emit('overlay:waveform', { result, waveform });
+      await emit('overlay:waveform', { locale: getLocale(), result, waveform });
     },
     async showBottomCenter(placement, cancellable = true) {
       if (!isTauri()) return;

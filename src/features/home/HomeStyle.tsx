@@ -1,3 +1,4 @@
+import { t, useT } from '../../i18n';
 import { useApp } from '../../app/AppContext';
 import { SegmentedControl } from '../../components/SegmentedControl';
 import { isCleanupActive } from '../../domain/cleanup';
@@ -26,6 +27,7 @@ const NOTE_TEXT_ID = 'home-style-note-text';
 
 /** BUS-229: the Home writing-style picker and why it is disabled. */
 export function HomeStyle({ isNative, model }: { isNative: boolean; model: CleanupModel }) {
+  useT();
   const { settings, state } = useApp();
   const update = settings.update;
   const active = isCleanupActive(state.settings);
@@ -64,20 +66,20 @@ export function HomeStyle({ isNative, model }: { isNative: boolean; model: Clean
       ref={actionRef}
       type="button"
     >
-      {label}
+      {t(label)}
     </button>
   );
   return (
     <div className="home-style" ref={rootRef}>
       <span className="fine">
-        {kind === 'browser' || !enabled ? HOME_STYLE_CAPTION : HOME_STYLE_CAPTION_ON}
+        {kind === 'browser' || !enabled ? t(HOME_STYLE_CAPTION) : t(HOME_STYLE_CAPTION_ON)}
       </span>
       <SegmentedControl
         describedBy={enabled ? undefined : NOTE_TEXT_ID}
         disabled={!enabled}
-        label="Current writing style"
+        label={t('Current writing style')}
         onChange={(value) => update({ key: 'style', value })}
-        options={styles}
+        options={styles.map(option => ({ ...option, label: t(option.label) }))}
         value={state.settings.style}
       />
       {note && (
@@ -88,11 +90,11 @@ export function HomeStyle({ isNative, model }: { isNative: boolean; model: Clean
             id={NOTE_TEXT_ID}
             role="status"
           >
-            {note}{kind === 'failed' && <> You can also add it in Settings → <SettingsStopLink tab="cleanup">Cleanup</SettingsStopLink>.</>}
+            {t(note)}{kind === 'failed' && <>{t(' You can also add it in Settings → ')}<SettingsStopLink tab="cleanup">{t('Cleanup')}</SettingsStopLink>.</>}
           </span>
           {kind === 'downloading' && (
             <span
-              aria-label="Cleanup model download"
+              aria-label={t('Cleanup model download')}
               aria-valuemax={100}
               aria-valuemin={0}
               aria-valuenow={downloadPercent(download.ratio)}

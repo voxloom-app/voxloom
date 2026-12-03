@@ -1,4 +1,6 @@
 import type { DictationRecord } from '../../domain/types';
+import { t } from '../../i18n';
+import { dateTime, duration } from '../../i18n/format';
 
 const DAY = 86_400_000;
 
@@ -18,9 +20,9 @@ function startOfDay(timestamp: number): number {
 export function dayLabel(timestamp: number, now: number): string {
   // Rounded, so 23- and 25-hour DST days still count as one day.
   const days = Math.round((startOfDay(now) - startOfDay(timestamp)) / DAY);
-  if (days === 0) return 'Today';
-  if (days === 1) return 'Yesterday';
-  return new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', weekday: 'long' }).format(timestamp);
+  if (days === 0) return t('Today');
+  if (days === 1) return t('Yesterday');
+  return dateTime(timestamp, { day: 'numeric', month: 'short', weekday: 'long' });
 }
 
 export interface DayGroup {
@@ -48,11 +50,7 @@ export function wordCount(text: string): number {
 
 /** "42s", "1m 57s", "1h 4m". */
 export function formatSpoken(seconds: number): string {
-  const s = Math.max(0, Math.round(seconds));
-  if (s < 60) return `${s}s`;
-  const m = Math.floor(s / 60);
-  if (m < 60) return `${m}m ${s % 60}s`;
-  return `${Math.floor(m / 60)}h ${m % 60}m`;
+  return duration(seconds);
 }
 
 export interface Tally {

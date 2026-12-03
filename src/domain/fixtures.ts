@@ -46,6 +46,7 @@ export const initialSettings: Settings = {
   cleanupModelId: null,
   cleanupOptIn: false,
   language: 'English (US)',
+  uiLanguage: 'system',
   languageModel: 'Alder Text Small · local',
   // Sentinel value that the Settings mic select treats as
   // "use system default". Must match the <option> value in Settings.tsx.

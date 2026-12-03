@@ -1,3 +1,4 @@
+import { t, useT } from '../../i18n';
 import { Badge } from '../../components/Badge';
 import { Icon } from '../../components/Icon';
 import type { DictationRecord } from '../../domain/types';
@@ -20,9 +21,10 @@ type Props = {
  * already say what these words are, so the stage shows no label above them.
  */
 export function LastDictation({ fresh, onRead, record }: Props) {
+  useT();
   return (
     <section aria-labelledby="pick-title" className="pick" data-status={record.status}>
-      <h2 className="pick__label sr-only" id="pick-title">Last dictation</h2>
+      <h2 className="pick__label sr-only" id="pick-title">{t('Last dictation')}</h2>
       <blockquote className="pick__words" data-fresh={fresh || undefined} data-measure={pickMeasure(record.text)} key={record.id}>
         <p>{record.text}</p>
       </blockquote>
@@ -30,7 +32,7 @@ export function LastDictation({ fresh, onRead, record }: Props) {
         <Badge status={record.status} />
         <time dateTime={new Date(record.createdAt).toISOString()}>{formatTime(record.createdAt)}</time>
         <button aria-haspopup="dialog" className="pick__read" type="button"
-          onClick={(event) => onRead(record.id, event.currentTarget)}><Icon name="book" size={14} />Read in full</button>
+          onClick={(event) => onRead(record.id, event.currentTarget)}><Icon name="book" size={14} />{t('Read in full')}</button>
       </div>
     </section>
   );

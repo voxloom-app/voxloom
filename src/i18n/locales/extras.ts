@@ -1,0 +1,31 @@
+export const extrasFr = {
+  'Dictation keys': 'Touches de dictée',
+  'Works in any app.': 'Fonctionne dans toute application.',
+  'Browser preview: this window only.': 'Aperçu navigateur : cette fenêtre uniquement.',
+  'Example to show': 'Exemple à afficher',
+  'Play example': 'Lire l’exemple',
+  'No microphone used.': 'Aucun microphone utilisé.',
+  'Microphone level': 'Niveau du microphone',
+  'size shown in Settings': 'taille indiquée dans Réglages',
+  '{progress} · {received} of {total}': '{progress} · {received} sur {total}',
+  'recent dictation': 'dictée récente',
+  'recent dictations': 'dictées récentes',
+  'match': 'résultat',
+  'matches': 'résultats',
+} as const;
+
+export const extrasEs: Record<keyof typeof extrasFr, string> = {
+  'Dictation keys': 'Teclas de dictado',
+  'Works in any app.': 'Funciona en cualquier aplicación.',
+  'Browser preview: this window only.': 'Vista previa del navegador: solo esta ventana.',
+  'Example to show': 'Ejemplo que mostrar',
+  'Play example': 'Reproducir ejemplo',
+  'No microphone used.': 'No se usa el micrófono.',
+  'Microphone level': 'Nivel del micrófono',
+  'size shown in Settings': 'tamaño indicado en Ajustes',
+  '{progress} · {received} of {total}': '{progress} · {received} de {total}',
+  'recent dictation': 'dictado reciente',
+  'recent dictations': 'dictados recientes',
+  'match': 'coincidencia',
+  'matches': 'coincidencias',
+};

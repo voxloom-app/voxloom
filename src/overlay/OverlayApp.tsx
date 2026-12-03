@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useT } from '../i18n';
+import { setResolvedLocale, type UiLocale } from '../i18n/locale';
 import { toDisplayLevel, WAVEFORM_SAMPLES } from '../components/Waveform';
 import type { CaptureEvent } from '../services/capture/types';
 import type { OverlayResult, OverlayWaveform } from '../services/shortcut/overlayVisibility';
@@ -8,6 +10,9 @@ const emptyLevels = () => Array<number>(WAVEFORM_SAMPLES).fill(0);
 
 /** Separate, non-focusable Tauri window. Only level metadata crosses IPC. */
 export function OverlayApp() {
+  const t = useT();
+  const title = t('Voxloom dictation');
+  useEffect(() => { document.title = title; }, [title]);
   const [waveform, setWaveform] = useState<OverlayWaveform>('silent');
   const [result, setResult] = useState<OverlayResult | null>(null);
   const [levels, setLevels] = useState(emptyLevels);
@@ -21,9 +26,10 @@ export function OverlayApp() {
     void (async () => {
       try {
         const { listen } = await import('@tauri-apps/api/event');
-        const overlayUnlisten = await listen<{ result?: OverlayResult; waveform: OverlayWaveform }>(
+        const overlayUnlisten = await listen<{ locale?: UiLocale; result?: OverlayResult; waveform: OverlayWaveform }>(
           'overlay:waveform',
           (event) => {
+            setResolvedLocale(event.payload.locale);
             phase = event.payload.waveform;
             setWaveform(phase);
             setResult(event.payload.result ?? null);
@@ -39,6 +45,10 @@ export function OverlayApp() {
         );
         if (disposed) overlayUnlisten();
         else unlisteners.push(overlayUnlisten);
+
+        const localeUnlisten = await listen<{ locale: UiLocale }>('ui:locale', event => setResolvedLocale(event.payload.locale));
+        if (disposed) localeUnlisten();
+        else unlisteners.push(localeUnlisten);
 
         const captureUnlisten = await listen<CaptureEvent>('capture:event', (event) => {
           const capture = event.payload;

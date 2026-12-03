@@ -1,8 +1,11 @@
+import { count, countMessage, dateTime, number } from '../../i18n/format';
+
+import { t, useT } from '../../i18n';
 import { type FocusEvent, type KeyboardEvent, type RefObject, useId, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { Icon, type IconName } from '../../components/Icon';
 import { comboLabel, isMacPlatform } from '../../components/KeyCombo';
 import type { DictationRecord, Screen } from '../../domain/types';
-import { dayLabel } from '../../features/history/historyLoom';
+import { dayKey } from '../../features/history/historyLoom';
 import { formatTime } from '../../features/history/HistoryRow';
 import { RecallLeaf } from './RecallLeaf';
 import { recallMatches, recallSnippet, recallTerms } from './recallSearch';
@@ -17,12 +20,13 @@ const pages: Page[] = [
 type Option = { kind: 'words'; record: DictationRecord } | { kind: 'page'; page: Page };
 const optionKey = (option: Option) => option.kind === 'words' ? `record:${option.record.id}` : `page:${option.page.screen}`;
 
-const shortDate = new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short' });
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const plural = (n: number, word: string) => count(n, word, `${word}s`);
 
 function when(timestamp: number, now: number): string {
-  const day = dayLabel(timestamp, now);
-  return day === 'Today' ? formatTime(timestamp) : day === 'Yesterday' ? day : shortDate.format(timestamp);
+  if (dayKey(timestamp) === dayKey(now)) return formatTime(timestamp);
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  return dayKey(timestamp) === dayKey(yesterday.getTime()) ? t('Yesterday') : dateTime(timestamp, { day: 'numeric', month: 'short' });
 }
 
 export interface RecallHandle {
@@ -44,6 +48,7 @@ type Props = {
  * to the clipboard. Enter still copies immediately; Shift+Enter opens its History row.
  */
 export function Recall({ records, now, ref, onCopy, onShow, onNavigate }: Props) {
+  useT();
   const base = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
@@ -57,7 +62,7 @@ export function Recall({ records, now, ref, onCopy, onShow, onNavigate }: Props)
   const terms = recallTerms(query);
   const { shown, total } = recallMatches(records, terms);
   const phrase = query.trim().toLowerCase();
-  const goTo = pages.filter((page) => !phrase || page.label.toLowerCase().includes(phrase));
+  const goTo = pages.filter((page) => !phrase || t(page.label).toLowerCase().includes(phrase));
   const options: Option[] = [
     ...shown.map((record) => ({ kind: 'words', record }) as const),
     ...goTo.map((page) => ({ kind: 'page', page }) as const),
@@ -94,11 +99,11 @@ export function Recall({ records, now, ref, onCopy, onShow, onNavigate }: Props)
     else if (option.bottom > bounds.bottom) pane.scrollTop += option.bottom - bounds.bottom + 6;
   }, [current, query, open]);
 
-  const wordsLabel = !terms.length ? 'Recent'
-    : total > shown.length ? `${shown.length} of ${total} matches` : `${total} ${total === 1 ? 'match' : 'matches'}`;
+  const wordsLabel = !terms.length ? t('Recent')
+    : total > shown.length ? t('{shown} of {total} matches', { shown: number(shown.length), total: number(total) }) : count(total, 'match', 'matches');
   const summary = !open ? ''
     : !terms.length ? `${plural(shown.length, 'recent dictation')}.`
-    : total ? `${plural(total, 'dictation')} found.` : 'No dictations match.';
+    : total ? countMessage(total, '{count} dictation found.', '{count} dictations found.') : t('No dictations match.');
 
   const close = (restore: boolean) => {
     setOpen(false);
@@ -181,7 +186,7 @@ export function Recall({ records, now, ref, onCopy, onShow, onNavigate }: Props)
       return (
         <div {...common} className="recall__opt recall__opt--page" key={option.page.screen}>
           <Icon name={option.page.icon} size={14} />
-          <span className="recall__words">{option.page.label}</span>
+          <span className="recall__words">{t(option.page.label)}</span>
           <span aria-hidden="true" className="recall__when">{comboLabel(option.page.combo)}</span>
         </div>
       );
@@ -197,7 +202,7 @@ export function Recall({ records, now, ref, onCopy, onShow, onNavigate }: Props)
         </span>
         <span className="recall__when">
           <time dateTime={new Date(record.createdAt).toISOString()}>{when(record.createdAt, openedAt)}</time>
-          <span className="sr-only">, {record.status}</span>
+          <span className="sr-only">, {t(record.status)}</span>
         </span>
       </div>
     );
@@ -229,7 +234,7 @@ export function Recall({ records, now, ref, onCopy, onShow, onNavigate }: Props)
           aria-describedby={`${base}-hint`}
           aria-expanded={expanded}
           aria-keyshortcuts={`${mac ? 'Meta' : 'Control'}+K /`}
-          aria-label="Recall what you said"
+          aria-label={t('Recall what you said')}
           autoComplete="off"
           className="recall__field"
           onClick={() => { if (!open) openPanel(); }}
@@ -241,7 +246,7 @@ export function Recall({ records, now, ref, onCopy, onShow, onNavigate }: Props)
           }}
           onFocus={onFocus}
           onKeyDown={onKeyDown}
-          placeholder={open ? 'Find words…' : 'Recall a dictation'}
+          placeholder={open ? t('Find words…') : t('Recall a dictation')}
           ref={inputRef}
           role="combobox"
           spellCheck={false}
@@ -250,7 +255,7 @@ export function Recall({ records, now, ref, onCopy, onShow, onNavigate }: Props)
         />
         <kbd aria-hidden="true" className="recall__key">{comboLabel('CommandOrControl+K')}</kbd>
       </label>
-      <span className="sr-only" id={`${base}-hint`}>Enter copies a dictation. Shift+Enter shows it in History.</span>
+      <span className="sr-only" id={`${base}-hint`}>{t('Enter copies a dictation. Shift+Enter shows it in History.')}</span>
       <span aria-live="polite" className="sr-only">{summary}</span>
       {open && (
         <div className="recall__sheet" data-spread={shown.length > 0 || undefined} onMouseDown={(event) => {
@@ -260,20 +265,20 @@ export function Recall({ records, now, ref, onCopy, onShow, onNavigate }: Props)
         }}>
           {shown.length === 0 && (
             <p className="recall__empty">
-              {records.length ? <>Nothing you said matches “{query.trim()}”.</> : 'Nothing to recall yet. Dictate something first.'}
+              {records.length ? <>{t('Nothing you said matches “')}{query.trim()}”.</> : t('Nothing to recall yet. Dictate something first.')}
             </p>
           )}
           {expanded && (
-            <div aria-label="Recall results" className="recall__list" id={listId} ref={list} role="listbox">
+            <div aria-label={t('Recall results')} className="recall__list" id={listId} ref={list} role="listbox">
               {shown.length > 0 && (
-                <div aria-label={terms.length ? 'Dictations' : 'Recent dictations'} className="recall__group" role="group">
+                <div aria-label={terms.length ? t('Dictations') : t('Recent dictations')} className="recall__group" role="group">
                   <div aria-hidden="true" className="recall__label">{wordsLabel}</div>
                   {options.slice(0, shown.length).map((option, index) => renderOption(option, index))}
                 </div>
               )}
               {goTo.length > 0 && (
-                <div aria-label="Go to" className="recall__group recall__group--pages" role="group">
-                  <div aria-hidden="true" className="recall__label">Go to</div>
+                <div aria-label={t('Go to')} className="recall__group recall__group--pages" role="group">
+                  <div aria-hidden="true" className="recall__label">{t('Go to')}</div>
                   {options.slice(shown.length).map((option, index) => renderOption(option, shown.length + index))}
                 </div>
               )}
@@ -286,8 +291,8 @@ export function Recall({ records, now, ref, onCopy, onShow, onNavigate }: Props)
           {selected?.kind === 'page' && shown.length > 0 && (
             <div className="recall-leaf recall-leaf--page">
               <Icon name={selected.page.icon} size={26} />
-              <span>{selected.page.label}</span>
-              <button className="link-button" onClick={() => choose(selected, false)} type="button">Open page ↵</button>
+              <span>{t(selected.page.label)}</span>
+              <button className="link-button" onClick={() => choose(selected, false)} type="button">{t('Open page ↵')}</button>
             </div>
           )}
         </div>

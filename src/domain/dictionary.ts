@@ -1,6 +1,8 @@
-export type WordResult =
-  | { error: string; ok: false }
-  | { ok: true; word: string };
+export type WordError =
+  | { error: string; ok: false; code?: undefined }
+  | { error: string; ok: false; code: 'duplicate'; word: string };
+
+export type WordResult = WordError | { ok: true; word: string };
 
 /**
  * Tabs, line breaks and other control characters: below space, DEL, the C1
@@ -36,7 +38,7 @@ export function validateWord(
     candidate !== editing && candidate.toLowerCase() === word.toLowerCase()
   );
   if (duplicate) {
-    return { error: `Already in your dictionary: ${word}`, ok: false };
+    return { error: `Already in your dictionary: ${word}`, ok: false, code: 'duplicate', word };
   }
   return { ok: true, word };
 }

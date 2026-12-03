@@ -1,3 +1,7 @@
+import { getLocale } from '../../i18n/locale';
+import { bytes } from '../../i18n/format';
+import { modelLabel as localizedModelLabel } from '../settings/pathStops';
+import { t, uiError, useT } from '../../i18n';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useApp } from '../../app/AppContext';
 import { KeyCombo } from '../../components/KeyCombo';
@@ -46,15 +50,17 @@ const wrongGesture = {
 
 /** Do not construct the controller or expose setup actions against boot defaults. */
 export function Onboarding(props: OnboardingProps) {
+  useT();
   const { bootReady } = useApp();
   if (!bootReady) return <SetupWindow onEscape={props.onClose} opener={props.opener}>
-    <div className="setup-window__loading"><p role="status">Loading your saved setup…</p><button className="btn ghost" onClick={props.onClose} type="button">Set up later</button></div>
+    <div className="setup-window__loading"><p role="status">{t('Loading your saved setup…')}</p><button className="btn ghost" onClick={props.onClose} type="button">{t('Set up later')}</button></div>
   </SetupWindow>;
   return <HydratedOnboarding {...props} />;
 }
 
 /** Approved B / v3: a setup spine, two permissions and two real tries in one note. */
 function HydratedOnboarding({ onClose, opener, boundary, progressStorage }: OnboardingProps) {
+  useT();
   const { clipboard, settings, setup, state } = useApp();
   const latest = useRef(state.settings);
   latest.current = state.settings;
@@ -84,8 +90,8 @@ function HydratedOnboarding({ onClose, opener, boundary, progressStorage }: Onbo
   const busy = pending.current || ['starting', 'recording', 'transcribing', 'cleaning'].includes(practice.phase);
   const modelId = resolveTranscriptionModelId(state.settings.transcriptionModel);
   const model = STT_MODEL_CATALOG.find((item) => item.id === modelId);
-  const modelLabel = model?.label ?? modelId;
-  const size = model ? `${Math.round(model.sizeBytes / 1_000_000)} MB` : 'size shown in Settings';
+  const modelLabel = localizedModelLabel(modelId, model?.label ?? modelId);
+  const size = model ? getLocale() === 'en' ? `${Math.round(model.sizeBytes / 1_000_000)} MB` : bytes(model.sizeBytes) : t('size shown in Settings');
 
   function cancel() {
     sequence.current++;
@@ -227,10 +233,10 @@ function HydratedOnboarding({ onClose, opener, boundary, progressStorage }: Onbo
 
   return <SetupWindow onEscape={() => { if (pending.current || ['starting', 'recording', 'transcribing', 'cleaning'].includes(live.current.phase)) cancel(); else close(); }} opener={opener}>
     <div className="guided-setup" data-step={guided.step}>
-      {guided.step > 0 && <aside className="guided-rail" aria-label="Setup progress">
+      {guided.step > 0 && <aside className="guided-rail" aria-label={t('Setup progress')}>
         <SetupBrand />
         <SetupThread guided={guided} shortcut={state.settings.shortcut} />
-        <div className="guided-private">PRIVATE BY DESIGN<br /><span>On-device dictation.<br />No account. No cloud model.</span></div>
+        <div className="guided-private">{t('PRIVATE BY DESIGN')}<br /><span>{t('On-device dictation.')}<br />{t('No account. No cloud model.')}</span></div>
       </aside>}
       {/* ui-iter-07: the content column is the loom's stage, in both themes. */}
       <div className="guided-main stage">
@@ -243,34 +249,34 @@ function HydratedOnboarding({ onClose, opener, boundary, progressStorage }: Onbo
             <ConnectionStep guided={guided} heading={heading} modelLabel={modelLabel} size={size} connected={connected} native={io.native} error={shownError}
               permission={permission} refresh={() => void action(controller.refresh)} download={() => void action(controller.download)}
               cancelDownload={id => void action(() => io.cancelDownload(id))} /> : <>
-            <div className="guided-kicker">Ready for your next thought</div>
-            <div className="guided-hero"><h2 id="guided-heading" ref={heading} tabIndex={-1}>You speak.<br />Voxloom types.</h2><LoomLine /></div>
+            <div className="guided-kicker">{t('Ready for your next thought')}</div>
+            <div className="guided-hero"><h2 id="guided-heading" ref={heading} tabIndex={-1}>{t('You speak.')}<br />{t('Voxloom types.')}</h2><LoomLine /></div>
           </>}
           {guided.step === 4 && <>
-            <p className="guided-intro">You’ve tried both ways to dictate. Choose Open Voxloom to finish, then use your shortcut in any app.</p>
+            <p className="guided-intro">{t('You’ve tried both ways to dictate. Choose Open Voxloom to finish, then use your shortcut in any app.')}</p>
             {!guided.ready && <>
-              <p className="form-error" role="alert">{shownError || 'Access or the voice pack needs attention before you finish.'}</p>
-              <button className="btn" onClick={() => { cancel(); controller.back(); controller.back(); controller.back(); }} type="button">Review access and voice pack</button>
+              <p className="form-error" role="alert">{shownError ? uiError(shownError) : t('Access or the voice pack needs attention before you finish.')}</p>
+              <button className="btn" onClick={() => { cancel(); controller.back(); controller.back(); controller.back(); }} type="button">{t('Review access and voice pack')}</button>
             </>}
-            <div className="guided-shortcut"><KeyCombo combo={state.settings.shortcut} /><ul aria-label="Two ways to use it">
-              <li><b>Hold</b> for a quick thought.</li>
-              <li><b>Double-tap</b> to go hands-free. Press once more to finish.</li>
+            <div className="guided-shortcut"><KeyCombo combo={state.settings.shortcut} /><ul aria-label={t('Two ways to use it')}>
+              <li><b>{t('Hold')}</b>{t(' for a quick thought.')}</li>
+              <li><b>{t('Double-tap')}</b>{t(' to go hands-free. Press once more to finish.')}</li>
             </ul></div>
-            <p className="guided-mini">Your shortcut works in other apps once setup closes. If an app won’t take typed text, Voxloom may copy your words so you can paste them.</p>
+            <p className="guided-mini">{t('Your shortcut works in other apps once setup closes. If an app won’t take typed text, Voxloom may copy your words so you can paste them.')}</p>
           </>}
-          {shownError && guided.step !== 1 && !(guided.step === 4 && !guided.ready) && <p className="form-error" role="alert">{shownError}</p>}
+          {shownError && guided.step !== 1 && !(guided.step === 4 && !guided.ready) && <p className="form-error" role="alert">{uiError(shownError)}</p>}
         </section>
-        {guided.step === 0 && <p className="guided-mini guided-disclosure">{modelId === 'whisper-base.en' ? 'Starting setup downloads Whisper Base (English)' : `Starting setup prepares your selected ${modelLabel}`} ({size}) if needed. Your dictation is processed on this Mac. Larger voice packs are optional in Settings.</p>}
+        {guided.step === 0 && <p className="guided-mini guided-disclosure">{modelId === 'whisper-base.en' ? t('Starting setup downloads Whisper Base (English)') : t('Starting setup prepares your selected {p0}', { p0: modelLabel })} ({size}{t(') if needed. Your dictation is processed on this Mac. Larger voice packs are optional in Settings.')}</p>}
         <footer className="guided-footer">
-          {guided.step > 0 && <button className="btn ghost" onClick={() => { cancel(); controller.back(); }} type="button">Back</button>}
-          {guided.step < 4 && <button className="btn ghost" onClick={close} type="button">Set up later</button>}
-          <span className="guided-footer__wait" id="guided-wait">{waiting}</span>
-          {guided.step === 0 ? <button className="btn primary" disabled={!io.native} onClick={() => void action(controller.start)} type="button">Start setup →</button>
-            : guided.step === 1 ? <button className="btn primary" disabled={!connected} onClick={() => void next()} type="button">Continue →</button>
-              : guided.step === 2 ? <button aria-describedby={waiting ? 'guided-wait' : undefined} className="btn primary" disabled={!guided.ready} onClick={() => void next()} type="button">Use this shortcut →</button>
-                : guided.step === 3 && guided.mode === 'hold' ? <button aria-describedby={waiting ? 'guided-wait' : undefined} className="btn primary" disabled={!guided.holdDone || busy} onClick={() => { cancel(); controller.tryHandsFree(); field.current?.focus(); }} type="button">Try double-tap →</button>
-                  : guided.step === 3 ? <button aria-describedby={waiting ? 'guided-wait' : undefined} className="btn primary" disabled={!both || !guided.ready || busy} onClick={() => void next()} type="button">Finish setup →</button>
-                    : <button className="btn primary" disabled={!both || !guided.ready} onClick={() => void finish()} type="button">Open Voxloom</button>}
+          {guided.step > 0 && <button className="btn ghost" onClick={() => { cancel(); controller.back(); }} type="button">{t('Back')}</button>}
+          {guided.step < 4 && <button className="btn ghost" onClick={close} type="button">{t('Set up later')}</button>}
+          <span className="guided-footer__wait" id="guided-wait">{t(waiting)}</span>
+          {guided.step === 0 ? <button className="btn primary" disabled={!io.native} onClick={() => void action(controller.start)} type="button">{t('Start setup →')}</button>
+            : guided.step === 1 ? <button className="btn primary" disabled={!connected} onClick={() => void next()} type="button">{t('Continue →')}</button>
+              : guided.step === 2 ? <button aria-describedby={waiting ? 'guided-wait' : undefined} className="btn primary" disabled={!guided.ready} onClick={() => void next()} type="button">{t('Use this shortcut →')}</button>
+                : guided.step === 3 && guided.mode === 'hold' ? <button aria-describedby={waiting ? 'guided-wait' : undefined} className="btn primary" disabled={!guided.holdDone || busy} onClick={() => { cancel(); controller.tryHandsFree(); field.current?.focus(); }} type="button">{t('Try double-tap →')}</button>
+                  : guided.step === 3 ? <button aria-describedby={waiting ? 'guided-wait' : undefined} className="btn primary" disabled={!both || !guided.ready || busy} onClick={() => void next()} type="button">{t('Finish setup →')}</button>
+                    : <button className="btn primary" disabled={!both || !guided.ready} onClick={() => void finish()} type="button">{t('Open Voxloom')}</button>}
         </footer>
       </div>
     </div>

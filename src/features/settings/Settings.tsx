@@ -1,3 +1,4 @@
+import { t, useT } from '../../i18n';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { AppearanceTab } from './AppearanceTab';
 import { CleanupPane, MicrophonePane, ShortcutPane, SpeechPane } from './CapturePanes';
@@ -23,10 +24,12 @@ interface SettingsProps {
  * words travel, from the key you hold to the transcript that stays.
  */
 export function Settings({ onSetup, initialTab = 'shortcut', focusOnOpen, onShortcutStatusVisible, onTabTitle, transcriptRetentionEditable = true }: SettingsProps) {
+  useT();
   const [tab, setTab] = useState<SettingsTab>(initialTab);
   const section = useRef<HTMLElement>(null);
   const index = settingsPanes.findIndex((pane) => pane.value === tab);
-  const { intro, title } = settingsPanes[index];
+  const { intro, title: titleKey } = settingsPanes[index];
+  const title = t(titleKey);
   const onPath = index < PATH_LENGTH;
   useLayoutEffect(() => {
     onShortcutStatusVisible?.(tab === 'shortcut');
@@ -41,8 +44,8 @@ export function Settings({ onSetup, initialTab = 'shortcut', focusOnOpen, onShor
     <section aria-labelledby="settings-title" className="settings-window" ref={section}>
       <header className="settings-window__bar stage">
         <div className="settings-window__head">
-          <h1 id="settings-title">Settings</h1>
-          <p>Every dictation follows this path. Pick a stop to change it.</p>
+          <h1 id="settings-title">{t('Settings')}</h1>
+          <p>{t('Every dictation follows this path. Pick a stop to change it.')}</p>
         </div>
         <VoicePath onSelect={setTab} tab={tab} />
       </header>
@@ -56,9 +59,9 @@ export function Settings({ onSetup, initialTab = 'shortcut', focusOnOpen, onShor
         tabIndex={0}
       >
         <div className="settings-pane__head" key={tab}>
-          <p className="settings-pane__where"><i aria-hidden="true" />{onPath ? `Stop ${index + 1} of ${PATH_LENGTH}` : 'Off the path'}</p>
+          <p className="settings-pane__where"><i aria-hidden="true" />{onPath ? t('Stop {p0} of {p1}', { p0: index + 1, p1: PATH_LENGTH }) : t('Off the path')}</p>
           <h2>{title}</h2>
-          <p className="settings-pane__intro">{intro}</p>
+          <p className="settings-pane__intro">{t(intro)}</p>
         </div>
         {tab === 'shortcut' && <ShortcutPane onSetup={onSetup} />}
         {tab === 'microphone' && <MicrophonePane />}

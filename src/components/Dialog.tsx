@@ -1,3 +1,4 @@
+import { t, useT } from '../i18n';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { focusableSelector as selector, trapTab } from './focusTrap';
@@ -18,6 +19,7 @@ interface DialogProps {
 }
 
 export function Dialog({ children, fallbackOpener, initialFocus, label, onClose, onEscape, opener }: DialogProps) {
+  useT();
   const panel = useRef<HTMLDivElement>(null);
 
   useEffect(() => beginModal(), []);
@@ -77,7 +79,7 @@ export function Dialog({ children, fallbackOpener, initialFocus, label, onClose,
         <div className="overlay__cloth">
           <div className="overlay__panel" ref={panel}>
             <button
-              aria-label={`Close ${label}`}
+              aria-label={t('Close {p0}', { p0: label })}
               className="xbtn modal-close"
               onClick={onClose}
               type="button"

@@ -1,3 +1,4 @@
+import { t, uiError, useT } from '../i18n';
 import { Knot } from './Knot';
 
 export type ToastTone = 'ok' | 'warn' | 'err';
@@ -27,11 +28,12 @@ export function toastTone(message: string): ToastTone {
  * timings live in useToastMessages.
  */
 export function Toast({ message, tone = toastTone(message) }: ToastProps) {
+  useT();
   return (
     <div aria-live="polite" className={`toast t-${tone}${message ? ' visible' : ''}`}>
       {message && <Knot className="toast__knot" tone={tone} />}
-      {message && tone === 'err' && <span className="sr-only">Error: </span>}
-      {message}
+      {message && tone === 'err' && <span className="sr-only">{t('Error: ')}</span>}
+      {message && (tone === 'err' ? uiError(message) : t(message))}
     </div>
   );
 }

@@ -6,6 +6,7 @@
     "main"
   ],
   "permissions": [
+    "allow-app-menu-set-locale",
     "allow-setup-query-permissions",
     "allow-setup-request-permission",
     "allow-setup-open-permission-settings",

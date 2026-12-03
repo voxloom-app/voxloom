@@ -1,4 +1,5 @@
 import { loneKeyKeys, spokenLoneKey } from '../services/shortcut/loneKey';
+import { t, useT } from '../i18n';
 
 const symbols: Record<string, string> = {
   ctrl: '⌃', control: '⌃',
@@ -45,6 +46,16 @@ export function comboLabel(combo: string, mac = isMacPlatform()): string {
   return comboKeys(combo, mac).join(mac ? '' : '+');
 }
 
+/** Presentation only: never use localized labels for parsing or key identity. */
+export function keyCapLabel(key: string): string {
+  const suffix = ' (right)';
+  return key.endsWith(suffix) ? `${t(key.slice(0, -suffix.length))} ${t('(right)')}` : t(key);
+}
+
+export function displayComboLabel(combo: string, mac = isMacPlatform()): string {
+  return comboKeys(combo, mac).map(keyCapLabel).join(mac ? '' : '+');
+}
+
 const spokenMac: Record<string, string> = {
   alt: 'Option', backspace: 'Delete', cmd: 'Command', command: 'Command', ctrl: 'Control',
   enter: 'Return', meta: 'Command', opt: 'Option', option: 'Option', super: 'Command',
@@ -56,11 +67,11 @@ const spokenOther: Record<string, string> = {
 /** "Ctrl + Meta + Space" → "Control Command Space": what VoiceOver should say. */
 export function spokenCombo(combo: string, mac = isMacPlatform()): string {
   const lone = spokenLoneKey(combo, mac);
-  if (lone) return lone;
+  if (lone) return t(lone);
   const names = mac ? spokenMac : spokenOther;
   return combo.split('+').map((part) => part.trim()).filter(Boolean)
     .map((part) => cmdOrCtrl.has(part.toLowerCase()) ? (mac ? 'Command' : 'Control')
-      : names[part.toLowerCase()] ?? (part.length === 1 ? part.toUpperCase() : part)).join(' ');
+      : names[part.toLowerCase()] ?? (part.length === 1 ? part.toUpperCase() : part)).map(name => t(name)).join(' ');
 }
 
 export function Kbd({ children }: { children: string }) {
@@ -69,10 +80,11 @@ export function Kbd({ children }: { children: string }) {
 
 /** Renders a shortcut as key caps; screen readers get the spoken names. */
 export function KeyCombo({ combo }: { combo: string }) {
+  useT();
   return (
     <span className="key-combo">
       <span aria-hidden="true" className="key-combo__caps">
-        {comboKeys(combo).map((key, index) => <Kbd key={`${key}-${index}`}>{key}</Kbd>)}
+        {comboKeys(combo).map((key, index) => <Kbd key={`${key}-${index}`}>{keyCapLabel(key)}</Kbd>)}
       </span>
       <span className="sr-only">{spokenCombo(combo)}</span>
     </span>

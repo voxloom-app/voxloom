@@ -1,6 +1,7 @@
+import { t, useT } from '../../i18n';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { isTauri } from '@tauri-apps/api/core';
-import { comboLabel, isMacPlatform, Kbd, KeyCombo, spokenCombo } from '../../components/KeyCombo';
+import { displayComboLabel, isMacPlatform, Kbd, KeyCombo, spokenCombo } from '../../components/KeyCombo';
 import { captureShortcut } from '../../services/shortcut/shortcutCapture';
 import { ShortcutKeyMap } from './ShortcutKeyMap';
 import { isLoneKey, isLoneModifier, loneKeyCap, spokenLoneKey } from '../../services/shortcut/loneKey';
@@ -47,14 +48,15 @@ export { CONFIRM_TIMEOUT_MS } from './recorderStore';
  */
 /** With a visible label (labelledby) the field names only its value; standalone it says what it is. */
 function recorderName(labelled: boolean, recording: boolean, value: string, active: boolean): string {
-  const state = recording ? 'recording' : `${spokenCombo(value)}${active ? '' : `, ${NOT_ACTIVE}`}`;
-  return labelled ? state : `Dictation shortcut, ${state}`;
+  const state = recording ? t('recording') : `${spokenCombo(value)}${active ? '' : `, ${t(NOT_ACTIVE)}`}`;
+  return labelled ? state : t('Dictation shortcut, {state}', { state });
 }
 
 export function ShortcutRecorder({
   defaultValue, errorId, helpId = 'settings-shortcut-help', id = 'settings-shortcut', invalid, labelId, onChange, value,
   variant = 'inline',
 }: ShortcutRecorderProps) {
+  useT();
   const [recording, setRecording] = useState(false);
   const [preview, setPreview] = useState('');
   const status = useRecorderStatus();
@@ -205,7 +207,7 @@ export function ShortcutRecorder({
         role="group"
       >
         <div className="shortcut-card__label" id={`${id}-label`}>
-          {recording ? CARD_RECORDING_LABEL : <>{CARD_LABEL}{isDefault && <> <span className="shortcut-card__pill">{CARD_DEFAULT_PILL}</span></>}</>}
+          {recording ? t(CARD_RECORDING_LABEL) : <>{t(CARD_LABEL)}{isDefault && <> <span className="shortcut-card__pill">{t(CARD_DEFAULT_PILL)}</span></>}</>}
         </div>
         <div className="shortcut-card__row">
           {recording ? <>
@@ -223,10 +225,10 @@ export function ShortcutRecorder({
               type="button"
             >
               <span aria-hidden="true" className="shortcut-card__dot" />
-              {preview ? `${comboLabel(preview)} …` : CARD_PROMPT}
+              {preview ? t('{p0} …', { p0: displayComboLabel(preview) }) : t(CARD_PROMPT)}
             </button>
             {/* Pointer affordance: pressing it blurs the recorder (the same cancel). WebKit may not move focus on click, so it cancels too. */}
-            <button className="btn shortcut-card__cancel" key="cancel" onClick={cancel} type="button">{CARD_CANCEL}</button>
+            <button className="btn shortcut-card__cancel" key="cancel" onClick={cancel} type="button">{t(CARD_CANCEL)}</button>
           </> : <>
             <CardKeys active={active} value={shown} />
             <button
@@ -238,21 +240,21 @@ export function ShortcutRecorder({
               ref={changeRef}
               type="button"
             >
-              <PencilIcon />{CARD_CHANGE}
+              <PencilIcon />{t(CARD_CHANGE)}
             </button>
           </>}
         </div>
         <div className="shortcut-card__foot">
           <div className="shortcut-card__slot">
             {/* A message takes the help's place on screen; hidden, it still describes the button. */}
-            <p className="shortcut-card__help" hidden={Boolean(message)} id={cardHelpId}>{recording ? CARD_RECORDING_HELP : holdHint(shown)}</p>
+            <p className="shortcut-card__help" hidden={Boolean(message)} id={cardHelpId}>{t(recording ? CARD_RECORDING_HELP : holdHint(shown))}</p>
             <p aria-live="polite" className="shortcut-card__message" data-tone={message?.tone} id={messageId} role="status">
               {message?.tone === 'ok' && <span aria-hidden="true">✓</span>}
               {message?.tone === 'error' && !recording && <span aria-hidden="true">!</span>}
-              {message?.text}
+              {t(message?.text ?? '')}
             </p>
           </div>
-          {!recording && !isDefault && <button className="shortcut-card__link" onClick={reset} type="button">{resetLinkText(defaultValue)}</button>}
+          {!recording && !isDefault && <button className="shortcut-card__link" onClick={reset} type="button">{t(resetLinkText(defaultValue))}</button>}
         </div>
       </div>
     );
@@ -266,7 +268,7 @@ export function ShortcutRecorder({
         aria-describedby={invalid && errorId ? `${helpId} ${errorId}` : helpId}
         aria-invalid={invalid || status?.tone === 'error' || undefined}
         aria-labelledby={labelId ? `${labelId} ${id}` : undefined}
-        aria-label={`${recorderName(Boolean(labelId), recording, value, active)}${recording ? '' : '. Change keys'}`}
+        aria-label={t('{p0}{p1}', { p0: recorderName(Boolean(labelId), recording, value, active), p1: recording ? '' : t('. Change keys') })}
         aria-pressed={recording}
         className="shortcut-recorder__field"
         data-inactive={!active || undefined}
@@ -279,9 +281,7 @@ export function ShortcutRecorder({
       >
         <ShortcutKeyMap active={active} combo={recording ? preview : value} recording={recording} />
       </button>
-      <button className="btn" disabled={value === defaultValue} onClick={reset} type="button">
-        Reset to default
-      </button>
+      <button className="btn" disabled={value === defaultValue} onClick={reset} type="button">{t('Reset to default')}</button>
       <span
         aria-live="polite"
         className="shortcut-recorder__status"
@@ -289,7 +289,7 @@ export function ShortcutRecorder({
         id={`${id}-status`}
         role="status"
       >
-        {status?.text}
+        {t(status?.text ?? '')}
       </span>
     </span>
   );
@@ -314,6 +314,7 @@ function cardMessage(status: Status, recording: boolean, defaultValue: string): 
 
 /** The shortcut once: caps, and for a lone key one cap plus its name ("⌥ Right Option"). */
 function CardKeys({ active, value }: { active: boolean; value: string }) {
+  useT();
   const cap = loneKeyCap(value, isMacPlatform());
   const name = spokenLoneKey(value, isMacPlatform());
   return (
@@ -321,18 +322,19 @@ function CardKeys({ active, value }: { active: boolean; value: string }) {
       {cap && name ? <>
         <span className="key-combo">
           <span aria-hidden="true" className="key-combo__caps"><Kbd>{cap}</Kbd></span>
-          <span className="sr-only">{name}{active ? '' : `, ${NOT_ACTIVE}`}</span>
+          <span className="sr-only">{t(name)}{active ? '' : t(', {p0}', { p0: t(NOT_ACTIVE) })}</span>
         </span>
-        {name !== cap && <span aria-hidden="true" className="shortcut-card__keyname">{name}</span>}
+        {name !== cap && <span aria-hidden="true" className="shortcut-card__keyname">{t(name)}</span>}
       </> : <>
         <KeyCombo combo={value} />
-        {!active && <span className="sr-only">, {NOT_ACTIVE}</span>}
+        {!active && <span className="sr-only">, {t(NOT_ACTIVE)}</span>}
       </>}
     </span>
   );
 }
 
 function PencilIcon() {
+  useT();
   return (
     <svg aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.6" viewBox="0 0 16 16">
       <path d="M11.5 2.5l2 2L6 12l-3 1 1-3z" /><path d="M10 4l2 2" />

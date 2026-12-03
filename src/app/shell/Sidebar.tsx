@@ -1,3 +1,4 @@
+import { t, useT } from '../../i18n';
 import type { ReactNode } from 'react';
 import { AppTile } from '../../components/AppTile';
 import { Icon } from '../../components/Icon';
@@ -40,6 +41,7 @@ type Props = {
  * brand and Settings… closes the rail, so no toolbar crosses the pages.
  */
 export function Sidebar({ capture, screen, shortcut, status, phase = 'idle', onNavigate, onReset, search, tools }: Props) {
+  useT();
   const active = useShortcutActive();
   const away = screen !== 'home';
   const running = away && capture !== undefined && runState(capture.dogfood) !== 'idle';
@@ -49,24 +51,24 @@ export function Sidebar({ capture, screen, shortcut, status, phase = 'idle', onN
         <AppTile />
         <div>
           <b className="brand__name">Voxloom</b>
-          <small className="brand__status"><i aria-hidden="true" className="brand__dot" />{status}</small>
+          <small className="brand__status"><i aria-hidden="true" className="brand__dot" />{t(status)}</small>
         </div>
       </div>
       {search}
-      <nav aria-label="Voxloom screens">
+      <nav aria-label={t('Voxloom screens')}>
         {navScreens.map(({ icon, label, value }, index) => (
           <button
             aria-current={screen === value ? 'page' : undefined}
             aria-keyshortcuts={`Alt+${index + 1}`}
-            aria-label={label}
+            aria-label={t(label)}
             className="nav-button"
             key={value}
             onClick={() => onNavigate(value)}
             type="button"
           >
             <Icon name={icon} />
-            <span>{label}</span>
-            <kbd aria-hidden="true">{isMacPlatform() ? '⌥' : 'Alt+'}{index + 1}</kbd>
+            <span>{t(label)}</span>
+            <kbd aria-hidden="true">{isMacPlatform() ? '⌥' : t('Alt+')}{index + 1}</kbd>
           </button>
         ))}
       </nav>
@@ -75,20 +77,20 @@ export function Sidebar({ capture, screen, shortcut, status, phase = 'idle', onN
         {!active && (
           <p className="run-tag" data-tone="warn">
             <Knot className="run-tag__knot" tone="warn" />
-            <span className="run-tag__words">{NO_SHORTCUT}</span>
+            <span className="run-tag__words">{t(NO_SHORTCUT)}</span>
           </p>
         )}
         {running && <RailRun dogfood={capture.dogfood} />}
         {active && away && !running && (
           <p className="rail-key">
-            <span className="rail-key__hold">Hold <KeyCombo combo={shortcut} /></span>
-            {' '}<span>in any app to dictate</span>
+            <span className="rail-key__hold">{t('Hold ')}<KeyCombo combo={shortcut} /></span>
+            {' '}<span>{t('in any app to dictate')}</span>
           </p>
         )}
       </div>
       {import.meta.env.DEV && (
         <details className="dev-panel">
-          <summary>Developer</summary>
+          <summary>{t('Developer')}</summary>
           <ScenarioPanel onReset={onReset} />
         </details>
       )}

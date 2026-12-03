@@ -1,4 +1,5 @@
 import { initialSettings } from '../../domain/fixtures';
+import { validLanguage } from '../../i18n/locale';
 import {
   audioRetentions,
   textSizes,
@@ -80,6 +81,7 @@ export function coerceSettings(raw: unknown): Settings {
     // with `cleanupEnabled: true`, load with cleanup off.
     cleanupOptIn: asBoolean(raw.cleanupOptIn, base.cleanupOptIn),
     language: asString(raw.language, base.language),
+    uiLanguage: validLanguage(raw.uiLanguage),
     languageModel: asString(raw.languageModel, base.languageModel),
     microphone: asString(raw.microphone, base.microphone),
     shortcut: asString(raw.shortcut, base.shortcut),

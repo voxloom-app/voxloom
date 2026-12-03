@@ -1,3 +1,4 @@
+import { t, useT } from '../../i18n';
 import { useApp } from '../../app/AppContext';
 import type { CleanupModelStore } from '../../services/cleanup/contracts';
 import { speechModel } from '../settings/pathStops';
@@ -15,14 +16,15 @@ export function HomeColophon({ cleanupModelStore, isNative }: {
   cleanupModelStore?: CleanupModelStore;
   isNative: boolean;
 }) {
+  useT();
   const { state } = useApp();
   const cleanupModel = useCleanupModel(isNative, cleanupModelStore);
   const output = 'Paste, fall back to Copy';
   return (
     <div className="home-colophon">
       <p className="home-colophon__setup">
-        <span><span className="sr-only">Model </span>{speechModel(state.settings.transcriptionModel).name}</span>
-        <span><span className="sr-only">Output </span>{output}</span>
+        <span><span className="sr-only">{t('Model ')}</span>{speechModel(state.settings.transcriptionModel).name}</span>
+        <span><span className="sr-only">{t('Output ')}</span>{t(output)}</span>
       </p>
       <HomeStyle isNative={isNative} model={cleanupModel} />
     </div>

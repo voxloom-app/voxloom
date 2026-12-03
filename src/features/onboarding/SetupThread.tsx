@@ -1,4 +1,5 @@
-import { comboLabel } from '../../components/KeyCombo';
+import { t, useT } from '../../i18n';
+import { displayComboLabel } from '../../components/KeyCombo';
 import { permissionClear, type GuidedState } from './guidedSetup';
 import { SETUP_STEP_TITLES } from './WelcomeSteps';
 
@@ -23,7 +24,7 @@ export function setupTies(guided: GuidedState, shortcut: string): SetupTie[][] {
       tie('Accessibility', permissionClear(guided.permissions.accessibility)),
       tie('Voice pack', guided.modelReady, Boolean(guided.downloading)),
     ],
-    [tie('Shortcut', guided.step > 2, false, comboLabel(shortcut))],
+    [tie('Shortcut', guided.step > 2, false, displayComboLabel(shortcut))],
     [tie('Hold', guided.holdDone), tie('Double-tap', guided.tapDone)],
   ];
 }
@@ -34,16 +35,17 @@ export function setupTies(guided: GuidedState, shortcut: string): SetupTie[][] {
  * Under each knot, small ties follow the real checks as they land.
  */
 export function SetupThread({ guided, shortcut }: { guided: GuidedState; shortcut: string }) {
+  useT();
   const ties = setupTies(guided, shortcut);
   return <ol className="setup-thread">{SETUP_STEP_TITLES.map((label, index) => {
     const state = guided.step > index + 1 ? 'done' : guided.step === index + 1 ? 'current' : 'todo';
     return <li aria-current={state === 'current' ? 'step' : undefined} className={state === 'done' ? 'done' : ''} data-state={state} key={label}>
       <b aria-hidden="true">{state === 'done' ? '✓' : index + 1}</b>
-      <span>{label}</span>
-      {state === 'done' && <span className="sr-only">, done</span>}
+      <span>{t(label)}</span>
+      {state === 'done' && <span className="sr-only">{t(', done')}</span>}
       <small className="setup-thread__ties">{ties[index].map((item) => <em data-state={item.state} key={item.label}>
-        {item.shows ? <><span aria-hidden="true">{item.shows}</span><span className="sr-only">{item.label}</span></> : item.label}
-        <span className="sr-only">: {said[item.state]}</span>
+        {item.shows ? <><span aria-hidden="true">{item.shows}</span><span className="sr-only">{t(item.label)}</span></> : t(item.label)}
+        <span className="sr-only">: {t(said[item.state])}</span>
       </em>)}</small>
     </li>;
   })}</ol>;

@@ -56,7 +56,7 @@ function clearPending() {
 
 /** The status still claims `combo` was set (a same-combo save shows it at once). */
 function sameComboSaved(combo: string): boolean {
-  return s.pending === null && s.status?.tone === 'ok' && s.status.text === successText(combo);
+  return s.pending === null && s.status?.kind === 'saved' && s.status.combo === combo;
 }
 
 function onBound({ active, ok, previous, replay, shortcut }: ShortcutBoundPayload) {

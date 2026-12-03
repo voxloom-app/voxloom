@@ -7,6 +7,14 @@
   <string>Voxloom</string>
   <key>CFBundleName</key>
   <string>Voxloom</string>
+  <key>CFBundleLocalizations</key>
+  <array>
+    <string>en</string>
+    <string>fr</string>
+    <string>es</string>
+  </array>
+  <key>CFBundleDevelopmentRegion</key>
+  <string>en</string>
   <key>NSMicrophoneUsageDescription</key>
   <string>Voxloom captures audio locally for transcription. No audio leaves your device.</string>
 </dict>

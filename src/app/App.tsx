@@ -1,3 +1,4 @@
+import { t, useT } from '../i18n';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Banner } from '../components/Banner';
 import { Toast } from '../components/Toast';
@@ -28,6 +29,7 @@ import { useTextSize, useTheme } from './useTheme';
 import { useToastMessages } from './useToastMessages';
 
 export function App() {
+  useT();
   const { bootReady, clipboard, dictation, dispatch, now, setup, state } = useApp();
   const [onboardingOpen, setOnboardingOpen] = useState(!state.onboarding.complete);
   const [setupRun, setSetupRun] = useState(0);
@@ -201,7 +203,7 @@ export function App() {
         )}
       />
       <main className="main" ref={main} tabIndex={-1}>
-        {bootReady && state.screen === 'home' && !onboardingOpen && !state.onboarding.complete && <div className="banner banner--info"><span className="banner__text">Setup is incomplete. Connect access and try both ways to dictate.</span><button className="btn ghost" onClick={(event) => { modalOpener.current = event.currentTarget; setOnboardingOpen(true); }} type="button">Resume setup</button></div>}
+        {bootReady && state.screen === 'home' && !onboardingOpen && !state.onboarding.complete && <div className="banner banner--info"><span className="banner__text">{t('Setup is incomplete. Connect access and try both ways to dictate.')}</span><button className="btn ghost" onClick={(event) => { modalOpener.current = event.currentTarget; setOnboardingOpen(true); }} type="button">{t('Resume setup')}</button></div>}
         {state.screen === 'home' && <Home dogfood={dogfood} onToast={announce} />}
         {state.screen === 'history' && gated('History', <History onDeleted={dogfood.clearTranscript} onRecalled={clearRecalled} onToast={announce} recalledId={recalledId} />)}
         {state.screen === 'dictionary' && gated('Dictionary', <Dictionary />)}

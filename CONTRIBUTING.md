@@ -12,7 +12,8 @@ npm run dev
 ```
 
 Open `http://localhost:1420`. The browser preview uses synthetic capture,
-transcription and focused-window shortcuts, and clears state on reload.
+transcription and focused-window shortcuts, and clears session state on reload
+(the interface-language preference is retained locally).
 It cannot complete real guided setup or verify native microphone, permissions,
 inference or insertion. Development scenario controls are excluded from
 production builds.
@@ -145,6 +146,59 @@ Automated checks do not establish live microphone, Accessibility, shortcut,
 insertion or permission behavior. Report those on-device checks separately.
 For documentation-only changes, check links, commands, Markdown rendering and
 `git diff --check`; a full app build is not needed.
+
+## Interface languages
+
+Settings → Appearance → **App language** changes the interface immediately:
+System, English, Français or Español. It does not change the speech model,
+dictation language, cleanup prompts, stored shortcut tokens or user content.
+System matches the ordered browser/WebView language list, including regional
+variants such as `fr-CA` and `es-MX`, and falls back to English. Date/number
+formatting uses the matching system region when available.
+
+The catalogs in `src/i18n/locales/` are local plain data with no network
+translation service or additional runtime dependency. English source messages
+are their stable keys; English renders those keys verbatim. French defines the
+message inventory and each Spanish surface is checked against the same keys.
+Keep interpolation names identical across all languages. `localeCatalogs.test.ts`
+checks key/placeholder parity, nonempty entries and extracted literal coverage.
+
+When adding or updating copy:
+
+1. Translate presentation only, with `useT()` in React and `t()` in display-only
+   helpers. Use complete messages with named placeholders for interpolations.
+   Never pass transcripts, dictionary spellings, device names, model ids or
+   licence text to the translator.
+2. Keep values and decisions separate from labels. Native/controller messages
+   remain canonical until rendered; existing compatibility frames in `i18n/index.ts`
+   translate their known messages without modifying diagnostic or user values.
+   Prefer structured status/reason fields for new behavior. Unknown native prose
+   remains verbatim inside a localized technical-detail frame.
+3. Use the `Intl` helpers in `i18n/format.ts` for dates, numbers, plural counts,
+   sizes, percentages and durations. Do not cache an English formatter at module
+   scope or build a plural by appending `s` to a translated noun.
+4. Extend both surface catalogs, the supported-locale list and language names
+   when adding a language. `uiLanguage` is an additive v2 setting: malformed
+   values fall back to System, but well-formed unsupported tags must round-trip
+   unchanged for compatibility with newer builds. The validated localStorage
+   preference is a first-paint hint; durable settings remain authoritative.
+5. Check main, standalone Settings, every guided step and the listen-only HUD.
+   The main/Settings roots call `app_menu_set_locale({ locale })` with `en`, `fr`
+   or `es`. HUD locale metadata travels on existing `overlay:waveform` events;
+   `ui:locale` updates an already mounted HUD without changing its capture state
+   or granting it any native command authority.
+6. Run the frontend gates above and both browser suites. The localization specs
+   check French/Spanish, regional System matching, live switching, persistence,
+   secondary roots, accessibility and minimum-size layout. Browser reports can
+   be redirected with `PW_OUTPUT_DIR` and `PW_REPORT_DIR`. Some existing screenshot
+   generators use the working directory: run them in an owned disposable
+   working directory to avoid overwriting tracked screenshot baselines.
+
+French/Spanish language review is separate from automated correctness checks;
+have fluent reviewers check the running screens, terminology and announcements.
+English speech-practice examples intentionally stay English: changing interface
+language does not make an English-only speech model multilingual. This feature
+does not claim RTL/CJK layout support or packaged WebView/VoiceOver acceptance.
 
 ## Store backwards-compatibility rule
 

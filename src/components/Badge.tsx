@@ -1,4 +1,5 @@
 import type { HistoryStatus } from '../domain/types';
+import { useT } from '../i18n';
 
 export type BadgeStatus = HistoryStatus | 'missing' | 'downloading' | 'available';
 
@@ -15,5 +16,6 @@ export const statusLabels: Record<BadgeStatus, string> = {
 
 /** Status pill. Text always states the status; color only reinforces it. */
 export function Badge({ status, children }: { status: BadgeStatus; children?: string }) {
-  return <span className={`badge badge--${status}`} data-status={status}>{children ?? statusLabels[status]}</span>;
+  const t = useT();
+  return <span className={`badge badge--${status}`} data-status={status}>{children ?? t(statusLabels[status])}</span>;
 }

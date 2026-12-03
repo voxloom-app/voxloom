@@ -204,7 +204,7 @@ export function createGuidedSetup(io: SetupBoundary, modelId: () => string, shor
     result: (owned: PracticeLease, result: DogfoodResult) => {
       if (!current(owned) || !state.ready || !inserted || inserted.lease !== owned
         || inserted.text !== result.transcript.text || inserted.value !== inserted.field.value
-        || result.delivery.status !== 'inserted' || result.delivery.detail !== 'Voxloom field'
+        || result.delivery.status !== 'inserted'
         || !result.transcript.text.trim()) return;
       patch(owned.mode === 'hold' ? { holdDone: true } : { tapDone: true });
       cancelPractice();

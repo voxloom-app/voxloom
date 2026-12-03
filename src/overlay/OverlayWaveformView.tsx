@@ -1,3 +1,4 @@
+import { t, useT } from '../i18n';
 import { HudSignal } from '../components/HudSignal';
 import { isMacPlatform } from '../components/KeyCombo';
 import { Waveform } from '../components/Waveform';
@@ -15,28 +16,29 @@ interface Props {
 export function resultText(result: OverlayResult | null, mac = isMacPlatform()): string {
   const paste = mac ? '⌘V' : 'Ctrl+V';
   switch (result) {
-    case 'copied': return `Copied · ${paste} to paste`;
-    case 'maybe-copied': return 'Maybe inserted · copied';
-    case 'insert-failed': return 'Couldn’t insert';
-    default: return 'Couldn’t transcribe';
+    case 'copied': return t('Copied · {paste} to paste', { paste });
+    case 'maybe-copied': return t('Maybe inserted · copied');
+    case 'insert-failed': return t('Couldn’t insert');
+    default: return t('Couldn’t transcribe');
   }
 }
 
 export function spokenResultText(result: OverlayResult | null, mac = isMacPlatform()): string {
-  const paste = mac ? 'Command V' : 'Control V';
-  if (result === 'copied') return `Copied. Press ${paste} to paste`;
-  if (result === 'maybe-copied') return `May have been inserted; also copied. If it's missing, press ${paste} to paste.`;
+  const paste = t(mac ? 'Command V' : 'Control V');
+  if (result === 'copied') return t('Copied. Press {paste} to paste', { paste });
+  if (result === 'maybe-copied') return t('May have been inserted; also copied. If it\'s missing, press {paste} to paste.', { paste });
   return resultText(result, mac);
 }
 
 /** Preserve the face, signal well and single live region across all three phases. */
 export function OverlayWaveformView({ levels, waveform, result = null, mac = isMacPlatform() }: Props) {
+  useT();
   const outcome = waveform.startsWith('result-');
   const processing = waveform === 'processing';
   const listening = !outcome && !processing;
   const kind = waveform === 'result-copied' ? 'copied' : waveform === 'result-unverified' ? 'unverified' : 'failed';
   const tone = kind === 'copied' ? 'ok' : kind === 'unverified' ? 'warn' : 'err';
-  const spoken = outcome ? spokenResultText(result, mac) : processing ? 'Transcribing' : '';
+  const spoken = outcome ? spokenResultText(result, mac) : processing ? t('Transcribing') : '';
   return <>
     <div aria-atomic="true" className="sr-only" role="status">{spoken}</div>
     <div className={`hud-capsule${outcome ? ` hud-result hud-result--${kind}` : ''}`} data-waveform={waveform}>
@@ -44,7 +46,7 @@ export function OverlayWaveformView({ levels, waveform, result = null, mac = isM
         level={listening ? levels.at(-1) ?? 0 : undefined} processingArc={processing} />
       <Waveform form={listening ? 'meter' : processing ? 'tide' : 'knot'} levels={levels} />
       {processing && <>
-        <span aria-hidden="true" className="hud-caption">Transcribing</span>
+        <span aria-hidden="true" className="hud-caption">{t('Transcribing')}</span>
         <WaitClock />
       </>}
       {outcome && <span aria-hidden="true" className="hud-label" key={waveform}>{resultText(result, mac)}</span>}
