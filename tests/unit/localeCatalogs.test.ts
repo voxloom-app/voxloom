@@ -4,6 +4,9 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { fr } from '../../src/i18n/locales/fr';
 import { es } from '../../src/i18n/locales/es';
+import { de } from '../../src/i18n/locales/de';
+import { it as italian } from '../../src/i18n/locales/it';
+import { ptBR } from '../../src/i18n/locales/pt-BR';
 
 const placeholders = (value: string) => [...value.matchAll(/\{(\w+)\}/g)].map(match => match[1]).sort();
 const walk = (directory: string): string[] => readdirSync(directory, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? walk(join(directory, entry.name)) : [join(directory, entry.name)]);
@@ -16,13 +19,11 @@ const literalAllowlist = new Set([
 ]);
 
 describe('UI catalogs', () => {
-  it('has a nonempty French and Spanish translation with identical placeholders for every message', () => {
-    expect(Object.keys(es).sort()).toEqual(Object.keys(fr).sort());
-    for (const [source, french] of Object.entries(fr)) {
-      expect(french.trim(), source).not.toBe('');
-      expect(es[source as keyof typeof fr].trim(), source).not.toBe('');
-      expect(placeholders(french), source).toEqual(placeholders(source));
-      expect(placeholders(es[source as keyof typeof fr]), source).toEqual(placeholders(source));
+  it.each(Object.entries({ fr, es, de, it: italian, 'pt-BR': ptBR }))('has a nonempty %s translation with identical placeholders for every message', (_locale, catalog) => {
+    expect(Object.keys(catalog).sort()).toEqual(Object.keys(fr).sort());
+    for (const source of Object.keys(fr) as (keyof typeof fr)[]) {
+      expect(catalog[source].trim(), source).not.toBe('');
+      expect(placeholders(catalog[source]), source).toEqual(placeholders(source));
     }
   });
   it('does not silently leave extracted production copy without translations', () => {

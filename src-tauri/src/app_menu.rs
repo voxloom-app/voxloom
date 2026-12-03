@@ -10,6 +10,9 @@ pub enum MenuLocale {
     En,
     Fr,
     Es,
+    De,
+    It,
+    PtBr,
 }
 
 impl<'de> Deserialize<'de> for MenuLocale {
@@ -21,9 +24,12 @@ impl<'de> Deserialize<'de> for MenuLocale {
             "en" => Ok(Self::En),
             "fr" => Ok(Self::Fr),
             "es" => Ok(Self::Es),
+            "de" => Ok(Self::De),
+            "it" => Ok(Self::It),
+            "pt-BR" => Ok(Self::PtBr),
             _ => Err(serde::de::Error::unknown_variant(
                 &value,
-                &["en", "fr", "es"],
+                &["en", "fr", "es", "de", "it", "pt-BR"],
             )),
         }
     }
@@ -68,58 +74,210 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
         MenuLocale::En => 0,
         MenuLocale::Fr => 1,
         MenuLocale::Es => 2,
+        MenuLocale::De => 3,
+        MenuLocale::It => 4,
+        MenuLocale::PtBr => 5,
     };
-    const LABELS: &[(&[usize], [&str; 3])] = &[
+    const LABELS: &[(&[usize], [&str; 6])] = &[
         (
             &[0, 0],
-            ["About Voxloom", "À propos de Voxloom", "Acerca de Voxloom"],
+            [
+                "About Voxloom",
+                "À propos de Voxloom",
+                "Acerca de Voxloom",
+                "Über Voxloom",
+                "Informazioni su Voxloom",
+                "Sobre o Voxloom",
+            ],
         ),
-        (&[0, 2], ["Settings…", "Réglages…", "Ajustes…"]),
-        (&[0, 4], ["Services", "Services", "Servicios"]),
+        (
+            &[0, 2],
+            [
+                "Settings…",
+                "Réglages…",
+                "Ajustes…",
+                "Einstellungen…",
+                "Impostazioni…",
+                "Configurações…",
+            ],
+        ),
+        (
+            &[0, 4],
+            [
+                "Services",
+                "Services",
+                "Servicios",
+                "Dienste",
+                "Servizi",
+                "Serviços",
+            ],
+        ),
         (
             &[0, 6],
-            ["Hide Voxloom", "Masquer Voxloom", "Ocultar Voxloom"],
+            [
+                "Hide Voxloom",
+                "Masquer Voxloom",
+                "Ocultar Voxloom",
+                "Voxloom ausblenden",
+                "Nascondi Voxloom",
+                "Ocultar Voxloom",
+            ],
         ),
         (
             &[0, 7],
-            ["Hide Others", "Masquer les autres", "Ocultar otros"],
+            [
+                "Hide Others",
+                "Masquer les autres",
+                "Ocultar otros",
+                "Andere ausblenden",
+                "Nascondi altre",
+                "Ocultar Outros",
+            ],
         ),
         (
             &[0, 9],
-            ["Quit Voxloom", "Quitter Voxloom", "Salir de Voxloom"],
+            [
+                "Quit Voxloom",
+                "Quitter Voxloom",
+                "Salir de Voxloom",
+                "Voxloom beenden",
+                "Esci da Voxloom",
+                "Encerrar Voxloom",
+            ],
         ),
-        (&[1], ["File", "Fichier", "Archivo"]),
+        (
+            &[1],
+            ["File", "Fichier", "Archivo", "Datei", "File", "Arquivo"],
+        ),
         (
             &[1, 0],
-            ["Close Window", "Fermer la fenêtre", "Cerrar ventana"],
+            [
+                "Close Window",
+                "Fermer la fenêtre",
+                "Cerrar ventana",
+                "Fenster schließen",
+                "Chiudi finestra",
+                "Fechar Janela",
+            ],
         ),
-        (&[2], ["Edit", "Édition", "Edición"]),
-        (&[2, 0], ["Undo", "Annuler", "Deshacer"]),
-        (&[2, 1], ["Redo", "Rétablir", "Rehacer"]),
-        (&[2, 3], ["Cut", "Couper", "Cortar"]),
-        (&[2, 4], ["Copy", "Copier", "Copiar"]),
-        (&[2, 5], ["Paste", "Coller", "Pegar"]),
+        (
+            &[2],
+            [
+                "Edit",
+                "Édition",
+                "Edición",
+                "Bearbeiten",
+                "Modifica",
+                "Editar",
+            ],
+        ),
+        (
+            &[2, 0],
+            [
+                "Undo",
+                "Annuler",
+                "Deshacer",
+                "Widerrufen",
+                "Annulla",
+                "Desfazer",
+            ],
+        ),
+        (
+            &[2, 1],
+            [
+                "Redo",
+                "Rétablir",
+                "Rehacer",
+                "Wiederholen",
+                "Ripristina",
+                "Refazer",
+            ],
+        ),
+        (
+            &[2, 3],
+            [
+                "Cut",
+                "Couper",
+                "Cortar",
+                "Ausschneiden",
+                "Taglia",
+                "Recortar",
+            ],
+        ),
+        (
+            &[2, 4],
+            ["Copy", "Copier", "Copiar", "Kopieren", "Copia", "Copiar"],
+        ),
+        (
+            &[2, 5],
+            ["Paste", "Coller", "Pegar", "Einfügen", "Incolla", "Colar"],
+        ),
         (
             &[2, 6],
-            ["Select All", "Tout sélectionner", "Seleccionar todo"],
+            [
+                "Select All",
+                "Tout sélectionner",
+                "Seleccionar todo",
+                "Alles auswählen",
+                "Seleziona tutto",
+                "Selecionar Tudo",
+            ],
         ),
-        (&[3], ["View", "Présentation", "Visualización"]),
+        (
+            &[3],
+            [
+                "View",
+                "Présentation",
+                "Visualización",
+                "Darstellung",
+                "Vista",
+                "Visualizar",
+            ],
+        ),
         (
             &[3, 0],
             [
                 "Toggle Full Screen",
                 "Activer/désactiver le plein écran",
                 "Alternar pantalla completa",
+                "Vollbildmodus ein/aus",
+                "Attiva/disattiva schermo intero",
+                "Alternar Tela Cheia",
             ],
         ),
-        (&[4], ["Window", "Fenêtre", "Ventana"]),
-        (&[4, 0], ["Minimize", "Réduire", "Minimizar"]),
-        (&[4, 1], ["Zoom", "Zoom", "Zoom"]),
+        (
+            &[4],
+            [
+                "Window", "Fenêtre", "Ventana", "Fenster", "Finestra", "Janela",
+            ],
+        ),
+        (
+            &[4, 0],
+            [
+                "Minimize",
+                "Réduire",
+                "Minimizar",
+                "Im Dock ablegen",
+                "Riduci a icona",
+                "Minimizar",
+            ],
+        ),
+        (
+            &[4, 1],
+            ["Zoom", "Zoom", "Zoom", "Zoomen", "Ridimensiona", "Zoom"],
+        ),
         (
             &[4, 3],
-            ["Close Window", "Fermer la fenêtre", "Cerrar ventana"],
+            [
+                "Close Window",
+                "Fermer la fenêtre",
+                "Cerrar ventana",
+                "Fenster schließen",
+                "Chiudi finestra",
+                "Fechar Janela",
+            ],
         ),
-        (&[5], ["Help", "Aide", "Ayuda"]),
+        (&[5], ["Help", "Aide", "Ayuda", "Hilfe", "Aiuto", "Ajuda"]),
     ];
     LABELS
         .iter()

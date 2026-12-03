@@ -1,0 +1,2 @@
+/* macOS selects this using the OS/app bundle language, not uiLanguage. */
+"NSMicrophoneUsageDescription" = "Voxloom acquisisce l’audio per trascriverlo localmente. Nessun audio lascia il tuo dispositivo.";

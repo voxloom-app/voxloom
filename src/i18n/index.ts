@@ -1,11 +1,15 @@
 import { useSyncExternalStore } from 'react';
-import { getLocale, subscribeLocale } from './locale';
+import { getLocale, subscribeLocale, type UiLocale } from './locale';
 import { fr } from './locales/fr';
 import { es } from './locales/es';
+import { de } from './locales/de';
+import { it } from './locales/it';
+import { ptBR } from './locales/pt-BR';
 import { shortcutsFr } from './locales/shortcuts';
 import { keyVocabulary } from './keyVocabulary';
 
 export type Message = keyof typeof fr;
+const catalogs: Record<UiLocale, Record<Message, string> | null> = { en: null, fr, es, de, it, 'pt-BR': ptBR };
 // These captures in shortcutCopy are produced by comboLabel/shortcutName,
 // displayKey and the fixed modifier/key lists. Do not apply by slot name in
 // other catalogs: e.g. path details and dictionary words are opaque data.
@@ -25,7 +29,7 @@ const frames = Object.keys(fr).filter(key => key.includes('{') && (Object.hasOwn
   });
 /** English source messages are stable keys, so English wording is unchanged. */
 export function t(source: string, values: Record<string, string | number> = {}): string {
-  const catalog = getLocale() === 'fr' ? fr : getLocale() === 'es' ? es : null;
+  const catalog = catalogs[getLocale()];
   const key = source.trim();
   let translated: string | undefined = catalog && Object.hasOwn(catalog, key) ? catalog[key as Message] : undefined;
   if (catalog && translated === undefined && Object.keys(values).length === 0) {

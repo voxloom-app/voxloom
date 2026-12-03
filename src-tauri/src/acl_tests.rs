@@ -80,11 +80,26 @@ fn localized_app_menu_production_handler_validates_before_native_work() {
             serde_json::json!("en"),
             serde_json::json!("fr"),
             serde_json::json!("es"),
+            serde_json::json!("de"),
+            serde_json::json!("it"),
+            serde_json::json!("pt-BR"),
             serde_json::json!("fr-CA"),
+            serde_json::json!("de-AT"),
+            serde_json::json!("it-CH"),
+            serde_json::json!("pt"),
+            serde_json::json!("pt-PT"),
+            serde_json::json!("PT-br"),
             serde_json::json!("<b>Quit</b>"),
             serde_json::json!("system"),
             serde_json::json!({ "en": null }),
+            serde_json::json!({ "de": null }),
+            serde_json::json!({ "it": null }),
+            serde_json::json!({ "pt-BR": null }),
+            serde_json::json!(["pt-BR"]),
             serde_json::json!(["fr"]),
+            serde_json::json!(null),
+            serde_json::json!(true),
+            serde_json::json!(17),
         ] {
             let response = get_ipc_response(
                 &window,
@@ -104,7 +119,10 @@ fn localized_app_menu_production_handler_validates_before_native_work() {
                     .as_str()
                     .unwrap()
                     .contains("not allowed"));
-            } else if matches!(locale.as_str(), Some("en" | "fr" | "es")) {
+            } else if matches!(
+                locale.as_str(),
+                Some("en" | "fr" | "es" | "de" | "it" | "pt-BR")
+            ) {
                 #[cfg(target_os = "macos")]
                 assert_eq!(response.unwrap_err(), "application menu is not initialized");
                 #[cfg(not(target_os = "macos"))]
