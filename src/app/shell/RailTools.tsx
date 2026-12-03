@@ -1,3 +1,4 @@
+import { t, useT } from '../../i18n';
 import { Icon } from '../../components/Icon';
 import { comboLabel } from '../../components/KeyCombo';
 
@@ -14,26 +15,27 @@ type Props = {
  * The standard macOS title bar still names the window; no overlay or traffic-light inset.
  */
 export function RailTools({ settingsOpen, onSettings, onHelp }: Props) {
+  useT();
   const combo = comboLabel('CommandOrControl+,');
   return (
     <div className="rail-tools">
       <button
         aria-current={settingsOpen ? 'page' : undefined}
-        aria-label="Settings"
+        aria-label={t('Settings')}
         className="rail-settings"
         onClick={onSettings}
-        title={`Settings… (${combo})`}
+        title={t('Settings… ({p0})', { p0: combo })}
         type="button"
       >
         <Icon name="gear" />
-        <span aria-hidden="true">Settings…</span>{' '}
+        <span aria-hidden="true">{t('Settings…')}</span>{' '}
         <kbd aria-hidden="true">{combo}</kbd>
       </button>
       <button
-        aria-label="Open keyboard shortcuts"
+        aria-label={t('Open keyboard shortcuts')}
         className="rail-help"
         onClick={(event) => onHelp(event.currentTarget)}
-        title="Keyboard shortcuts (?)"
+        title={t('Keyboard shortcuts (?)')}
         type="button"
       >
         ?

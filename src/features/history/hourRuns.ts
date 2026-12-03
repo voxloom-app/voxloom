@@ -1,6 +1,5 @@
 import type { DictationRecord } from '../../domain/types';
-
-const hour = new Intl.DateTimeFormat('en-US', { hour: 'numeric' });
+import { dateTime } from '../../i18n/format';
 
 export type HourRun = { key: string; label: string; records: DictationRecord[] };
 
@@ -17,7 +16,7 @@ export function hourRuns(records: DictationRecord[]): HourRun[] {
     const key = `${at.getFullYear()}-${at.getMonth()}-${at.getDate()}-${at.getHours()}/${at.getTimezoneOffset()}`;
     const last = runs[runs.length - 1];
     if (last?.key === key) last.records.push(record);
-    else runs.push({ key, label: hour.format(record.createdAt), records: [record] });
+    else runs.push({ key, label: dateTime(record.createdAt, { hour: 'numeric' }), records: [record] });
   }
   return runs;
 }

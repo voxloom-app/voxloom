@@ -1,3 +1,4 @@
+import { t, useT } from '../../i18n';
 import { comboKeys, isMacPlatform, spokenCombo } from '../../components/KeyCombo';
 import { Icon } from '../../components/Icon';
 import { canonicalLoneKey, isLoneFKey, loneKeyCap } from '../../services/shortcut/loneKey';
@@ -24,6 +25,7 @@ const symbols: Readonly<Record<string, string>> = {
 const keyWidth = (key: string) => widths[key] ?? 1;
 
 function Diagram({ combo, extended, mac }: { combo: string; extended: boolean; mac: boolean }) {
+  useT();
   const selected = comboKeys(combo, mac).map((key) => key.toLowerCase());
   const bottom = mac
     ? ['fn', 'Ctrl', 'Alt', 'Meta', 'Space', 'MetaRight', 'AltRight', 'ControlRight']
@@ -62,24 +64,25 @@ function Diagram({ combo, extended, mac }: { combo: string; extended: boolean; m
 export function ShortcutKeyMap({ active, combo, recording }: {
   active: boolean; combo: string; recording: boolean;
 }) {
+  useT();
   const mac = isMacPlatform();
   const extended = isLoneFKey(canonicalLoneKey(combo) ?? '');
   const names = combo.split('+').map((part) => part.trim()).filter(Boolean).map((part) => spokenCombo(part, mac));
   return (
     <span aria-hidden="true" className="key-map">
       <span className="key-map__plot">
-        <span className="key-map__caption">{extended ? 'Extended function keys' : 'US key map'}<i /></span>
+        <span className="key-map__caption">{extended ? t('Extended function keys') : t('US key map')}<i /></span>
         <Diagram combo={active || recording ? combo : ''} extended={extended} mac={mac} />
-        <span className="key-map__scale">{extended ? 'Single key' : 'Example fingering'}</span>
+        <span className="key-map__scale">{extended ? t('Single key') : t('Example fingering')}</span>
       </span>
       <span className="key-map__legend">
-        <span className="key-map__eyebrow">{recording ? 'New shortcut' : 'Shortcut'}{!active && !recording && ` (${NOT_ACTIVE})`}</span>
+        <span className="key-map__eyebrow">{recording ? t('New shortcut') : t('Shortcut')}{!active && !recording && t(' ({p0})', { p0: t(NOT_ACTIVE) })}</span>
         <span className="key-map__chord">
-          {names.length ? names.map((name, index) => <span key={`${name}-${index}`}>{index > 0 && <i>+</i>}{name}</span>)
-            : recording ? PROMPT : 'None'}
+          {names.length ? names.map((name, index) => <span key={`${name}-${index}`}>{index > 0 && <i>+</i>}{t(name)}</span>)
+            : recording ? t(PROMPT) : t('None')}
           {recording && names.length > 0 && ' …'}
         </span>
-        <span className="key-map__action">{recording ? 'Esc to cancel' : <><Icon name="edit" size={14} />Change keys</>}</span>
+        <span className="key-map__action">{recording ? t('Esc to cancel') : <><Icon name="edit" size={14} />{t('Change keys')}</>}</span>
       </span>
     </span>
   );

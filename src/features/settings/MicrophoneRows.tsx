@@ -1,3 +1,4 @@
+import { t, useT } from '../../i18n';
 import { useEffect, useRef } from 'react';
 import { useApp } from '../../app/AppContext';
 import { isTauriEnv } from '../../services/capture/captureService';
@@ -6,6 +7,7 @@ import { useCaptureState } from '../../services/capture/useCaptureState';
 
 /** Microphone select + Refresh (S3/S4) and Microphone test (S5). Logic unchanged from the old Settings. */
 export function MicrophoneRows() {
+  useT();
   const { settings, state } = useApp();
   const selectedLabelRef = useRef<{ id: string; label: string } | null>(null);
   const {
@@ -27,7 +29,7 @@ export function MicrophoneRows() {
   }, [selectedDescriptor]);
   const missingDeviceLabel = selectedLabelRef.current?.id === selectedDevice
     ? selectedLabelRef.current.label
-    : 'Previously selected microphone';
+    : t('Previously selected microphone');
   const selectionUnavailable = selectedDevice !== SYSTEM_DEFAULT_DEVICE_ID
     && (!selectedDescriptor || !selectedDescriptor.available);
   // Don't judge a saved mic until a list has loaded, and don't claim it's
@@ -60,11 +62,9 @@ export function MicrophoneRows() {
     <>
       <div className="frow" data-path-stop="microphone">
         <span className="frow__label">
-          <label htmlFor="settings-microphone">Microphone</label>
+          <label htmlFor="settings-microphone">{t('Microphone')}</label>
           {listReady && selectionUnavailable && (
-            <small className="frow__help" id="settings-microphone-help">
-              Not connected. Dictation uses System default until it’s back.
-            </small>
+            <small className="frow__help" id="settings-microphone-help">{t('Not connected. Dictation uses System default until it’s back.')}</small>
           )}
         </span>
         <span className="frow__control">
@@ -76,13 +76,13 @@ export function MicrophoneRows() {
             onFocus={() => { void refreshDevices(); }}
             value={state.settings.microphone}
           >
-            <option value={SYSTEM_DEFAULT_DEVICE_ID}>System default</option>
+            <option value={SYSTEM_DEFAULT_DEVICE_ID}>{t('System default')}</option>
             {selectionUnavailable && !selectedDescriptor && (
-              <option disabled value={selectedDevice}>{missingDeviceLabel} (unavailable)</option>
+              <option disabled value={selectedDevice}>{missingDeviceLabel}{t(' (unavailable)')}</option>
             )}
             {devices.map((device) => (
               <option disabled={!device.available} key={device.id} value={device.id}>
-                {device.label}{device.available ? '' : ' (unavailable)'}
+                {device.label}{device.available ? '' : t(' (unavailable)')}
               </option>
             ))}
           </select>
@@ -92,22 +92,22 @@ export function MicrophoneRows() {
             onClick={() => { void refreshDevices(); }}
             type="button"
           >
-            {devicesLoading ? 'Refreshing…' : 'Refresh microphones'}
+            {devicesLoading ? t('Refreshing…') : t('Refresh microphones')}
           </button>
         </span>
       </div>
-      {deviceListError && <div className="banner banner--error" role="alert">{deviceListError}</div>}
+      {deviceListError && <div className="banner banner--error" role="alert">{t(deviceListError)}</div>}
       <div className="frow">
         <span className="frow__label">
-          <span>Microphone test</span>
-          <small className="frow__help">Stops automatically after 10 seconds.</small>
+          <span>{t('Microphone test')}</span>
+          <small className="frow__help">{t('Stops automatically after 10 seconds.')}</small>
         </span>
         <span className="frow__control">
-          <span className="fine" role="status">{testStatus}</span>
+          <span className="fine" role="status">{t(testStatus)}</span>
           {!isNative ? (
-            <button className="btn" disabled type="button">Unavailable</button>
+            <button className="btn" disabled type="button">{t('Unavailable')}</button>
           ) : !micAuthorized ? (
-            <button className="btn" onClick={requestMicPermission} type="button">Enable Microphone</button>
+            <button className="btn" onClick={requestMicPermission} type="button">{t('Enable Microphone')}</button>
           ) : (
             <button
               className="btn"
@@ -115,12 +115,12 @@ export function MicrophoneRows() {
               onClick={handleTestMic}
               type="button"
             >
-              {micTesting ? 'Stop test' : 'Test Microphone'}
+              {micTesting ? t('Stop test') : t('Test Microphone')}
             </button>
           )}
         </span>
       </div>
-      {micError && <p className="form-error" role="alert">{micError}</p>}
+      {micError && <p className="form-error" role="alert">{t(micError)}</p>}
     </>
   );
 }

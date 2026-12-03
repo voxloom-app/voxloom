@@ -1,3 +1,4 @@
+import { t, useT } from '../i18n';
 import type { CSSProperties } from 'react';
 
 /** One bar per 50ms RMS sample: a short trail flowing away from the mic. */
@@ -20,8 +21,9 @@ type BarStyle = CSSProperties & { '--tide-hold'?: number; '--tide-step'?: string
 
 /** The same bars carry the live trail into an independent processing animation. */
 export function Waveform({ levels, form = 'meter' }: { levels: readonly number[]; form?: Form }) {
+  useT();
   const meter = form === 'meter';
-  return <span aria-label={meter ? 'Microphone level' : undefined} aria-hidden={meter ? undefined : true}
+  return <span aria-label={meter ? t('Microphone level') : undefined} aria-hidden={meter ? undefined : true}
     className="wave" data-form={form} role={meter ? 'img' : undefined}>
     {levels.map((level, i) => {
       // The row is reversed visually. Keep each live height in place at the

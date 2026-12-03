@@ -1,5 +1,7 @@
 /** BUS-16 PR 2c: Settings copy for local cleanup (pending UI/UX review). */
 import type { CleanupModelStatus } from '../../services/cleanup/types';
+import { t } from '../../i18n';
+import { percent as formatPercent } from '../../i18n/format';
 
 export const CLEANUP_LABEL = 'Local cleanup';
 export const CLEANUP_TAG = 'Experimental';
@@ -21,7 +23,7 @@ export const CLEANUP_DOWNLOAD_CHECKSUM =
 /** Button text while downloading; ratio 0..1, shown as a whole percent below 100. */
 export function cleanupDownloadingLabel(ratio: number): string {
   const percent = Math.min(99, Math.max(0, Math.floor(ratio * 100)));
-  return `Downloading… ${percent}%`;
+  return t('Downloading… {progress}', { progress: formatPercent(percent / 100) });
 }
 
 export function cleanupDownloadFailedNote(reason: string): string {

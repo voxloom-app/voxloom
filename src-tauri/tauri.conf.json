@@ -32,6 +32,9 @@
   "bundle": {
     "active": true,
     "resources": {
+      "locales/en.lproj/InfoPlist.strings": "en.lproj/InfoPlist.strings",
+      "locales/fr.lproj/InfoPlist.strings": "fr.lproj/InfoPlist.strings",
+      "locales/es.lproj/InfoPlist.strings": "es.lproj/InfoPlist.strings",
       "licenses/whisper/THIRD-PARTY-NOTICES.txt": "licenses/whisper/THIRD-PARTY-NOTICES.txt",
       "licenses/insertion/THIRD-PARTY-NOTICES.txt": "licenses/insertion/THIRD-PARTY-NOTICES.txt"
     },

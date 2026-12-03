@@ -1,3 +1,4 @@
+import { t, useT } from '../../i18n';
 import { useState, type RefObject } from 'react';
 import { useApp } from '../../app/AppContext';
 import { Switch } from '../../components/Switch';
@@ -25,6 +26,7 @@ export function CleanupQualityModel({ download, model, rowRef, status }: {
   rowRef: RefObject<HTMLDivElement | null>;
   status: CleanupModelStatus;
 }) {
+  useT();
   const { settings, state } = useApp();
   const [removing, setRemoving] = useState(false);
   const [removeNote, setRemoveNote] = useState<string | null>(null);
@@ -53,17 +55,17 @@ export function CleanupQualityModel({ download, model, rowRef, status }: {
   };
 
   const note = [
-    qualityModelNote(quality, chosen, isCleanupActive(state.settings)),
-    mine ? download.note : null,
-    removeNote,
+    t(qualityModelNote(quality, chosen, isCleanupActive(state.settings))),
+    mine && download.note ? t(download.note) : null,
+    removeNote ? t(removeNote) : null,
   ].filter(Boolean).join(' ');
   const noteId = 'settings-cleanup-quality-note';
   return (
     <div className="frow" ref={rowRef}>
       <span className="frow__label">
-        <span>{QUALITY_LABEL}</span>
+        <span>{t(QUALITY_LABEL)}</span>
         <span className="frow__help frow__help--stack">
-          <span id="settings-cleanup-quality-help">{QUALITY_HELP}</span>
+          <span id="settings-cleanup-quality-help">{t(QUALITY_HELP)}</span>
           <span id={noteId} role="status">{note}</span>
         </span>
       </span>
@@ -74,7 +76,7 @@ export function CleanupQualityModel({ download, model, rowRef, status }: {
             checked={chosen}
             disabled={!chosen && !quality.available}
             hideLabel
-            label={QUALITY_SWITCH}
+            label={t(QUALITY_SWITCH)}
             onChange={choose}
           />
         )}
@@ -86,15 +88,15 @@ export function CleanupQualityModel({ download, model, rowRef, status }: {
             onClick={() => { if (!busy) void download.start(quality.id); }}
             type="button"
           >
-            {downloading ? cleanupDownloadingLabel(download.ratio) : QUALITY_DOWNLOAD}
+            {downloading ? cleanupDownloadingLabel(download.ratio) : t(QUALITY_DOWNLOAD)}
           </button>
         )}
         {downloading && (
-          <button className="btn" onClick={download.cancel} type="button">{CLEANUP_DOWNLOAD_CANCEL}</button>
+          <button className="btn" onClick={download.cancel} type="button">{t(CLEANUP_DOWNLOAD_CANCEL)}</button>
         )}
         {quality.available && !chosen && store.delete && (
           <button aria-disabled={busy} className="btn" onClick={() => { void remove(); }} type="button">
-            {removing ? QUALITY_REMOVING : QUALITY_REMOVE}
+            {removing ? t(QUALITY_REMOVING) : t(QUALITY_REMOVE)}
           </button>
         )}
       </span>

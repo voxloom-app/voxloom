@@ -1,3 +1,4 @@
+import { t, useT } from '../i18n';
 import { useApp } from '../app/AppContext';
 import { isTauri } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -15,6 +16,7 @@ function setWindowTitle(label: string) {
 
 /** Root of the native Settings window (settings.html). Main owns capture, shortcuts and history. */
 export function SettingsWindowApp() {
+  useT();
   const { bootReady, state } = useApp();
   useTheme(state.settings.appearance);
   useTextSize(state.settings.textSize);
@@ -23,7 +25,7 @@ export function SettingsWindowApp() {
       {state.settingsError && <Banner tone="error">{state.settingsError}</Banner>}
       {bootReady
         ? <Settings onSetup={() => { void requestOnboarding(); }} onTabTitle={setWindowTitle} transcriptRetentionEditable={false} />
-        : <BootHydratePlaceholder title="Settings" />}
+        : <BootHydratePlaceholder title={t('Settings')} />}
     </main>
   );
 }

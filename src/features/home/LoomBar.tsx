@@ -1,3 +1,4 @@
+import { t, useT } from '../../i18n';
 import { Icon } from '../../components/Icon';
 import type { DictationRecord } from '../../domain/types';
 import { type CaptureProps, runState } from './captureRun';
@@ -12,24 +13,23 @@ const LEVEL = [0, 1, 2, 3, 4];
  * stage's weft. Press to start, press again to stop; while Voxloom writes it says so.
  */
 function DictateCapsule({ dogfood, isNative }: Pick<CaptureProps, 'dogfood' | 'isNative'>) {
+  useT();
   const state = runState(dogfood);
   return (
     <div className="dictate" data-state={state}>
       {state === 'idle' && (
         <button className="dictate__button" disabled={!isNative} onClick={() => { void dogfood.start(); }} type="button">
-          <Icon name="mic" size={15} /> Start dictating
-        </button>
+          <Icon name="mic" size={15} />{t(' Start dictating')}</button>
       )}
       {state === 'recording' && (
         <button className="dictate__button" onClick={() => { void dogfood.stop(); }} type="button">
-          <span aria-hidden="true" className="rec-dot" /> Stop
-          <span aria-hidden="true" className="dictate__level">{LEVEL.map((i) => <i key={i} />)}</span>
+          <span aria-hidden="true" className="rec-dot" />{t(' Stop')}<span aria-hidden="true" className="dictate__level">{LEVEL.map((i) => <i key={i} />)}</span>
         </button>
       )}
       {state === 'busy' && (
-        <span className="dictate__button">{dogfood.phase === 'cleaning' ? 'Cleaning up…' : 'Transcribing…'}</span>
+        <span className="dictate__button">{dogfood.phase === 'cleaning' ? t('Cleaning up…') : t('Transcribing…')}</span>
       )}
-      {state === 'starting' && <span className="dictate__button" role="status">Starting…</span>}
+      {state === 'starting' && <span className="dictate__button" role="status">{t('Starting…')}</span>}
     </div>
   );
 }
@@ -44,6 +44,7 @@ export type StagePick = { fresh: boolean; onCopy: (text: string) => void; record
  * ui-iter-25 the stage's loom gathers here too: its threads run into Start and out of Copy.
  */
 export function LoomBar({ capture, pick }: { capture?: CaptureProps; pick: StagePick | null }) {
+  useT();
   if (!capture && !pick) return null;
   const state = capture ? runState(capture.dogfood) : 'idle';
   const cancellable = state === 'recording' || state === 'starting';
@@ -58,18 +59,17 @@ export function LoomBar({ capture, pick }: { capture?: CaptureProps; pick: Stage
       </span>
       <div className="loom-bar__out">
         {pick && (
-          <button aria-label="Copy last dictation" className="btn pick__copy" onClick={() => pick.onCopy(pick.record.text)} type="button">
-            <Icon name="copy" size={14} /> Copy
-          </button>
+          <button aria-label={t('Copy last dictation')} className="btn pick__copy" onClick={() => pick.onCopy(pick.record.text)} type="button">
+            <Icon name="copy" size={14} />{t(' Copy')}</button>
         )}
       </div>
       {hang && (
         <div className="loom-bar__hang">
           {cancellable && (
-            <button className="quiet-button loom-bar__cancel" onClick={() => capture.dogfood.cancel()} type="button">Cancel</button>
+            <button className="quiet-button loom-bar__cancel" onClick={() => capture.dogfood.cancel()} type="button">{t('Cancel')}</button>
           )}
           <RunOutcome dogfood={capture.dogfood} onCopy={capture.onCopy} />
-          {!capture.isNative && <p className="loom-bar__note">Dictating here needs the Voxloom desktop app.</p>}
+          {!capture.isNative && <p className="loom-bar__note">{t('Dictating here needs the Voxloom desktop app.')}</p>}
         </div>
       )}
     </div>

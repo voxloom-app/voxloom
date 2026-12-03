@@ -1,5 +1,8 @@
 #[cfg(test)]
 mod acl_tests;
+mod app_menu;
+#[cfg(test)]
+mod bundle_locale_tests;
 mod cancel_scope;
 mod capture;
 mod cleanup;
@@ -175,6 +178,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            app_menu::app_menu_set_locale,
             setup_permissions::setup_query_permissions,
             setup_permissions::setup_request_permission,
             setup_permissions::setup_open_permission_settings,

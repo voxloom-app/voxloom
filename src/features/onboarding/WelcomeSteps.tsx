@@ -1,3 +1,4 @@
+import { t, useT } from '../../i18n';
 import type { ReactNode } from 'react';
 import { KeyCombo } from '../../components/KeyCombo';
 
@@ -6,16 +7,17 @@ export const SETUP_STEP_TITLES = ['Get connected', 'Your shortcut', 'First words
 
 /** BUS-220 · Option A: the welcome step previews the setup steps as numbered rows. */
 export function WelcomeSteps({ shortcut }: { shortcut: string }) {
+  useT();
   const descriptions: readonly ReactNode[] = [
-    'Allow Microphone and Accessibility.',
-    <>Keep <KeyCombo combo={shortcut} />, or pick your own keys.</>,
-    'Try a short dictation both ways.',
+    t('Allow Microphone and Accessibility.'),
+    <>{t('Keep ')}<KeyCombo combo={shortcut} />{t(', or pick your own keys.')}</>,
+    t('Try a short dictation both ways.'),
   ];
   // role="list" keeps list semantics in WebKit, which drops them with list-style: none.
-  return <ol aria-label="Setup steps" className="guided-steps" role="list">
+  return <ol aria-label={t('Setup steps')} className="guided-steps" role="list">
     {SETUP_STEP_TITLES.map((title, index) => <li key={title}>
       <span aria-hidden="true" className="guided-steps-badge">0{index + 1}</span>
-      <div><h3>{title}</h3><p>{descriptions[index]}</p></div>
+      <div><h3>{t(title)}</h3><p>{descriptions[index]}</p></div>
     </li>)}
   </ol>;
 }

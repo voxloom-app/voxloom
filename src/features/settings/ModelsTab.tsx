@@ -1,3 +1,4 @@
+import { t, uiError, useT } from '../../i18n';
 import { useApp } from '../../app/AppContext';
 import { Banner } from '../../components/Banner';
 import { EmptyState } from '../../components/EmptyState';
@@ -6,6 +7,7 @@ import { ModelCard } from './ModelCard';
 
 /** Settings → Speech pane, formerly the Models tab (M1–M7, UI PR 7): model cards, progress, Retry download, list-error Try again. */
 export function ModelsTab() {
+  useT();
   const { settings, state } = useApp();
   const stt = useSttModels({
     onSelect: (modelId) => settings.update({ key: 'transcriptionModel', value: modelId }),
@@ -18,20 +20,16 @@ export function ModelsTab() {
 
   return (
     <>
-      <p className="empty-note">
-        Local Whisper and Parakeet models. Nothing downloads until you click Download,
-        not when the app opens or Settings is shown.
-      </p>
-      {stt.loading && <p className="empty-note" role="status">Loading model list…</p>}
+      <p className="empty-note">{t('Local Whisper and Parakeet models. Nothing downloads until you click Download, not when the app opens or Settings is shown.')}</p>
+      {stt.loading && <p className="empty-note" role="status">{t('Loading model list…')}</p>}
       {stt.listError && (
         <Banner
-          action={<button className="btn" onClick={() => { void stt.reload(); }} type="button">Try again</button>}
+          action={<button className="btn" onClick={() => { void stt.reload(); }} type="button">{t('Try again')}</button>}
           tone="error"
-        >
-          Couldn’t load the model list. {stt.listError}
+        >{t('Couldn’t load the model list. ')}{uiError(stt.listError)}
         </Banner>
       )}
-      {stt.error && <p className="form-error" role="alert">{stt.error}</p>}
+      {stt.error && <p className="form-error" role="alert">{uiError(stt.error)}</p>}
       <ul className="stt-model-list">
         {stt.models.map((model) => (
           <ModelCard
@@ -48,7 +46,7 @@ export function ModelsTab() {
         ))}
       </ul>
       {!stt.loading && !stt.listError && stt.models.length === 0 && (
-        <EmptyState icon="down" title="No models in catalog." />
+        <EmptyState icon="down" title={t('No models in catalog.')} />
       )}
     </>
   );

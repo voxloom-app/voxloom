@@ -1,3 +1,4 @@
+import { t, useT } from '../../i18n';
 import { useState } from 'react';
 
 interface Props {
@@ -18,34 +19,33 @@ const besideList = () => typeof matchMedia !== 'function' || matchMedia('(min-wi
  * once per visit as the layout suits and then stays as the user leaves it.
  */
 export function DictionaryGuide({ empty, example = FALLBACK }: Props) {
+  useT();
   const [open] = useState(() => empty || besideList());
   return (
     <details className="dictionary-guide" open={open}>
-      <summary className="dictionary-guide__title">What adding a word does</summary>
+      <summary className="dictionary-guide__title">{t('What adding a word does')}</summary>
       <ol className="guide-steps">
         <li>
-          <strong>Writes it your way</strong>
-          <span>If it comes out in lowercase or split apart, Voxloom writes it the way you saved it.</span>
+          <strong>{t('Writes it your way')}</strong>
+          <span>{t('If it comes out in lowercase or split apart, Voxloom writes it the way you saved it.')}</span>
           <span className="guide-fix">
-            <span className="sr-only">For example, </span>
+            <span className="sr-only">{t('For example, ')}</span>
             <span className="guide-fix__heard" dir="auto">{example.heard}</span>
-            <span className="sr-only"> becomes </span>
+            <span className="sr-only">{t(' becomes ')}</span>
             <i aria-hidden="true" className="guide-fix__thread" />
             <span className="guide-fix__word" dir="auto">{example.word}</span>
           </span>
         </li>
         <li>
-          <strong>Helps Whisper hear it</strong>
-          <span>If you use Whisper, your newest words are passed to it as a hint.</span>
+          <strong>{t('Helps Whisper hear it')}</strong>
+          <span>{t('If you use Whisper, your newest words are passed to it as a hint.')}</span>
         </li>
         <li>
-          <strong>Guides cleanup</strong>
-          <span>When cleanup is on, it can fix a near miss, such as one wrong letter.</span>
+          <strong>{t('Guides cleanup')}</strong>
+          <span>{t('When cleanup is on, it can fix a near miss, such as one wrong letter.')}</span>
         </li>
       </ol>
-      <p className="dictionary-guide__foot">
-        Words that only sound alike aren’t swapped automatically. Your words stay on this Mac.
-      </p>
+      <p className="dictionary-guide__foot">{t('Words that only sound alike aren’t swapped automatically. Your words stay on this Mac.')}</p>
     </details>
   );
 }

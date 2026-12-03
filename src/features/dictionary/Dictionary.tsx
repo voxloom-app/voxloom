@@ -1,3 +1,4 @@
+import { t, useT } from '../../i18n';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../app/AppContext';
 import { Icon } from '../../components/Icon';
@@ -12,6 +13,7 @@ import { formsByWord } from './spellingForms';
  * words, what saving a word does.
  */
 export function Dictionary() {
+  useT();
   const { dictionary, state } = useApp();
   const [editing, setEditing] = useState<string>();
   const [open, setOpen] = useState(false);
@@ -52,12 +54,11 @@ export function Dictionary() {
       <header className="stage dictionary-stage">
         <div className="dictionary-stage__top">
           <div className="dictionary-stage__title">
-            <h1 id="dictionary-title">Dictionary</h1>
-            <p className="dictionary-stage__lede">Words and names you want Voxloom to spell your way.</p>
+            <h1 id="dictionary-title">{t('Dictionary')}</h1>
+            <p className="dictionary-stage__lede">{t('Words and names you want Voxloom to spell your way.')}</p>
           </div>
           <button className="btn primary" onClick={(event) => edit(undefined, event.currentTarget)} ref={addButton} type="button">
-            <Icon name="plus" /> Add a word
-          </button>
+            <Icon name="plus" />{t(' Add a word')}</button>
         </div>
       </header>
       <div className="page-body dictionary-book">

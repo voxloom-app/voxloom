@@ -1,4 +1,5 @@
 import { isTauri } from '@tauri-apps/api/core';
+import { useT } from '../../i18n';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { beginModal } from '../../app/modalState';
@@ -24,19 +25,21 @@ function setNativeTitle(title: string) {
  * keyboard handling stays paused exactly as it was under the modal.
  */
 export function SetupWindow({ children, onEscape, opener }: SetupWindowProps) {
+  const t = useT();
+  const title = t(SETUP_TITLE);
   const root = useRef<HTMLElement>(null);
 
   useEffect(() => beginModal(), []);
 
   useEffect(() => {
     const previous = document.title;
-    document.title = SETUP_TITLE;
-    setNativeTitle(SETUP_TITLE);
+    document.title = title;
+    setNativeTitle(title);
     return () => {
       document.title = previous;
       setNativeTitle(APP_TITLE);
     };
-  }, []);
+  }, [title]);
 
   // Focus lands inside setup (the step heading takes over once hydrated);
   // back in the app, focus returns to whatever opened setup.
@@ -57,7 +60,7 @@ export function SetupWindow({ children, onEscape, opener }: SetupWindowProps) {
 
   return (
     <main
-      aria-label={SETUP_TITLE}
+      aria-label={title}
       className="setup-window"
       onKeyDown={(event) => trapTab(event, root.current)}
       ref={root}

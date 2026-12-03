@@ -1,3 +1,4 @@
+import { t, useT } from '../../i18n';
 import { useRef, type CSSProperties, type KeyboardEvent } from 'react';
 import { useApp } from '../../app/AppContext';
 import { KeyCombo } from '../../components/KeyCombo';
@@ -16,6 +17,7 @@ const step: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
  * a thread dropped into the pane below. Left, Right, Home and End move along it.
  */
 export function VoicePath({ onSelect, tab }: { onSelect: (tab: SettingsTab) => void; tab: SettingsTab }) {
+  useT();
   const { state } = useApp();
   const active = useShortcutActive();
   const stops = [...voicePathStops(state.settings, active), appearanceStop(state.settings)];
@@ -34,7 +36,7 @@ export function VoicePath({ onSelect, tab }: { onSelect: (tab: SettingsTab) => v
 
   return (
     <div className="voice-path">
-      <ol aria-label="Settings sections" className="voice-path__stops" onKeyDown={onKeyDown} role="tablist">
+      <ol aria-label={t('Settings sections')} className="voice-path__stops" onKeyDown={onKeyDown} role="tablist">
         {stops.map((stop, index) => {
           const selected = stop.id === tab;
           return (

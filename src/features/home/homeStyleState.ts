@@ -1,4 +1,6 @@
 import type { CleanupModelView } from '../settings/cleanupCopy';
+import { t } from '../../i18n';
+import { percent } from '../../i18n/format';
 import { CLEANUP_DOWNLOAD_CANCELLED } from '../settings/cleanupCopy';
 import { chosenCleanupModel, chosenModelReady } from '../settings/cleanupModelChoice';
 
@@ -67,7 +69,7 @@ export function homeStyleNote(state: HomeStyleState, ratio: number): string | nu
     case 'off-unavailable':
       return 'Styles need local cleanup, which is off.';
     case 'downloading':
-      return `Downloading the cleanup model… ${downloadPercent(ratio)}%`;
+      return t('Downloading the cleanup model… {progress}', { progress: percent(downloadPercent(ratio) / 100) });
     case 'failed':
       return 'Couldn’t download the cleanup model.';
     case 'on-missing':

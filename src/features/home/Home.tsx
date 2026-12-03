@@ -1,3 +1,4 @@
+import { t, useT } from '../../i18n';
 import { useState } from 'react';
 import { useApp } from '../../app/AppContext';
 import { Icon } from '../../components/Icon';
@@ -20,6 +21,7 @@ interface HomeProps {
 }
 
 export function Home({ cleanupModelStore, dogfood, onToast }: HomeProps) {
+  useT();
   const { clipboard, state } = useApp();
   const isNative = isTauriEnv();
   const phase = stagePhase(dogfood.phase, dogfood.captureState.kind === 'active', state.dictation);
@@ -63,13 +65,12 @@ export function Home({ cleanupModelStore, dogfood, onToast }: HomeProps) {
         {recovery && (
           <section aria-labelledby="recovery-title" aria-live="polite" className="dogfood-transcript stage__recovery">
             <div>
-              <h2 className="dogfood-transcript__label" id="recovery-title">Last transcript</h2>
+              <h2 className="dogfood-transcript__label" id="recovery-title">{t('Last transcript')}</h2>
               <p>{recovery}</p>
-              <p className="fine">Available for manual recovery even when History retention is Off.</p>
+              <p className="fine">{t('Available for manual recovery even when History retention is Off.')}</p>
             </div>
             <button className="btn" onClick={() => { void copy(recovery); }} type="button">
-              <Icon name="copy" /> Copy last transcript
-            </button>
+              <Icon name="copy" />{t(' Copy last transcript')}</button>
           </section>
         )}
       </div>

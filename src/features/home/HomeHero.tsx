@@ -1,3 +1,4 @@
+import { t, useT } from '../../i18n';
 import { useApp } from '../../app/AppContext';
 import { KeyCombo } from '../../components/KeyCombo';
 import { useShortcutActive } from '../../services/shortcut/activeShortcut';
@@ -20,6 +21,7 @@ export function HomeHero({ capture, pick = null }: {
   /** The newest dictation with words (and whether it landed while Home was open), or null before the first one. */
   pick?: (StagePick & { onRead: (id: string, opener: HTMLButtonElement) => void }) | null;
 }) {
+  useT();
   const { state } = useApp();
   const active = useShortcutActive();
   return (
@@ -27,14 +29,14 @@ export function HomeHero({ capture, pick = null }: {
       <div className="home-hero__title">
         <h1 id="home-title">
           {active
-            ? <>Hold <KeyCombo combo={state.settings.shortcut} /> to dictate</>
-            : NO_SHORTCUT_HEADING}
+            ? <>{t('Hold ')}<KeyCombo combo={state.settings.shortcut} />{t(' to dictate')}</>
+            : t(NO_SHORTCUT_HEADING)}
         </h1>
       </div>
-      {!active && <p className="home-hero__none">{NO_SHORTCUT_HINT}</p>}
+      {!active && <p className="home-hero__none">{t(NO_SHORTCUT_HINT)}</p>}
       {pick
         ? <LastDictation fresh={pick.fresh} onRead={pick.onRead} record={pick.record} />
-        : <p className="home-hero__lede">Speak in any app. Release to type. Transcribed locally with Whisper.</p>}
+        : <p className="home-hero__lede">{t('Speak in any app. Release to type. Transcribed locally with Whisper.')}</p>}
       <LoomBar capture={capture} pick={pick} />
     </section>
   );

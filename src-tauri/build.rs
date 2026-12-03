@@ -3,6 +3,7 @@
 // main: everything; settings: settings + model management + the mic test;
 // overlay: none.
 const COMMANDS: &[&str] = &[
+    "app_menu_set_locale",
     "setup_query_permissions",
     "setup_request_permission",
     "setup_open_permission_settings",

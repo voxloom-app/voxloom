@@ -1,3 +1,4 @@
+import { t, useT } from '../../i18n';
 import { Fragment, useEffect, useLayoutEffect, useState } from 'react';
 import { useApp } from '../../app/AppContext';
 import { canStartDictation } from '../../app/state';
@@ -32,6 +33,7 @@ const retentionCopy: Record<Settings['transcriptRetention'], string> = {
  * an unverified row's caution appears beside its actions. Search is the only way to
  * narrow the list. */
 export function History({ onToast, recalledId, onRecalled, onDeleted }: HistoryProps) {
+  useT();
   const { clipboard, dictation, history, now, state } = useApp();
   const isNative = isTauriEnv();
   const [currentTime, setCurrentTime] = useState(now);
@@ -84,12 +86,12 @@ export function History({ onToast, recalledId, onRecalled, onDeleted }: HistoryP
     <section aria-labelledby="history-title" className="history">
       <header className="stage history-stage">
         <div className="history-stage__title">
-          <h1 id="history-title">History</h1>
+          <h1 id="history-title">{t('History')}</h1>
           <p className="history-stage__lede">
-            {retentionCopy[state.settings.transcriptRetention]} · Settings › <SettingsStopLink tab="transcripts">Transcripts</SettingsStopLink>
+            {t(retentionCopy[state.settings.transcriptRetention])}{t(' · Settings › ')}<SettingsStopLink tab="transcripts">{t('Transcripts')}</SettingsStopLink>
           </p>
         </div>
-        <SearchField label="Search history" onChange={setQuery} placeholder="Search transcripts" value={query} />
+        <SearchField label={t('Search history')} onChange={setQuery} placeholder={t('Search transcripts')} value={query} />
       </header>
       <div className="page-body">
         <div className="history-timeline">
@@ -119,14 +121,10 @@ export function History({ onToast, recalledId, onRecalled, onDeleted }: HistoryP
             </div>
           ))}
           {!state.records.length && (
-            <EmptyState icon="clock" title="No dictations yet">
-              Hold the shortcut in any app to dictate. Transcripts appear here.
-            </EmptyState>
+            <EmptyState icon="clock" title={t('No dictations yet')}>{t('Hold the shortcut in any app to dictate. Transcripts appear here.')}</EmptyState>
           )}
           {state.records.length > 0 && !records.length && (
-            <EmptyState icon="search" title="No history matches this search">
-              Clear the search to see every dictation.
-            </EmptyState>
+            <EmptyState icon="search" title={t('No history matches this search')}>{t('Clear the search to see every dictation.')}</EmptyState>
           )}
         </div>
       </div>

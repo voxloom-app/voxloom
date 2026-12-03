@@ -1,3 +1,4 @@
+import { t, uiError, useT } from '../../i18n';
 import { Icon } from '../../components/Icon';
 import { Knot } from '../../components/Knot';
 import type { UseDogfoodCaptureResult } from '../../services/stt/useDogfoodCapture';
@@ -10,18 +11,18 @@ import { hasDiagnostic, runTone } from './captureRun';
  * explicit Copy, never an automatic one.
  */
 export function RunOutcome({ dogfood, onCopy }: { dogfood: UseDogfoodCaptureResult; onCopy: (text: string) => void }) {
+  useT();
   if (!dogfood.message) return null;
   const tone = runTone(dogfood);
   return (
     <>
       <p className="run-tag" data-phase={dogfood.phase} data-tone={tone} role="status">
         <Knot className="run-tag__knot" tone={tone} />
-        <span className="run-tag__words">{dogfood.message}</span>
+        <span className="run-tag__words">{tone === 'err' ? uiError(dogfood.message) : t(dogfood.message)}</span>
       </p>
       {hasDiagnostic(dogfood) && (
         <button className="btn run-copy" onClick={() => onCopy(dogfood.message!)} type="button">
-          <Icon name="copy" size={13} /> Copy error details
-        </button>
+          <Icon name="copy" size={13} />{t(' Copy error details')}</button>
       )}
     </>
   );
