@@ -37,6 +37,9 @@ for (const locale of ['en', 'fr', 'es'] as const) {
   test(`${locale}: follow-up recovery and shortcut vocabulary fit the minimum window`, async ({ browser }, info) => {
     test.setTimeout(90_000);
     const context = await browser.newContext({ locale, baseURL: info.project.use.baseURL, viewport: { width: 640, height: 620 } });
+    // This scenario models macOS right-side single-key setup. Pin the platform
+    // before app modules load rather than inheriting the Linux CI runner's labels.
+    await context.addInitScript(() => Object.defineProperty(navigator, 'platform', { value: 'MacIntel', configurable: true }));
     const page = await context.newPage();
     for (const conflict of [false, true]) {
       await page.goto(`/tests/fixtures/localized-recovery-preview.html?conflict=${conflict ? 1 : 0}`);
