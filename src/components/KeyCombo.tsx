@@ -46,6 +46,16 @@ export function comboLabel(combo: string, mac = isMacPlatform()): string {
   return comboKeys(combo, mac).join(mac ? '' : '+');
 }
 
+/** Presentation only: never use localized labels for parsing or key identity. */
+export function keyCapLabel(key: string): string {
+  const suffix = ' (right)';
+  return key.endsWith(suffix) ? `${t(key.slice(0, -suffix.length))} ${t('(right)')}` : t(key);
+}
+
+export function displayComboLabel(combo: string, mac = isMacPlatform()): string {
+  return comboKeys(combo, mac).map(keyCapLabel).join(mac ? '' : '+');
+}
+
 const spokenMac: Record<string, string> = {
   alt: 'Option', backspace: 'Delete', cmd: 'Command', command: 'Command', ctrl: 'Control',
   enter: 'Return', meta: 'Command', opt: 'Option', option: 'Option', super: 'Command',
@@ -74,7 +84,7 @@ export function KeyCombo({ combo }: { combo: string }) {
   return (
     <span className="key-combo">
       <span aria-hidden="true" className="key-combo__caps">
-        {comboKeys(combo).map((key, index) => <Kbd key={`${key}-${index}`}>{t(key)}</Kbd>)}
+        {comboKeys(combo).map((key, index) => <Kbd key={`${key}-${index}`}>{keyCapLabel(key)}</Kbd>)}
       </span>
       <span className="sr-only">{spokenCombo(combo)}</span>
     </span>

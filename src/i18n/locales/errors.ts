@@ -58,6 +58,10 @@ export const errorsFr = {
   'Failed — Password field: not pasted or copied. Use Copy below.': 'Échec — champ de mot de passe : texte ni collé ni copié. Utilisez Copier ci-dessous.',
   'May have been inserted — input not verified. Inspect before retrying. {hint}': 'Le texte a peut-être été inséré — insertion non vérifiée. Vérifiez avant de réessayer. {hint}',
   'Text is available for manual Copy from the last transcript below (History Copy works when retention is on).': 'Le texte peut être copié manuellement depuis la dernière transcription ci-dessous (la copie depuis l’historique fonctionne si la conservation est activée).',
+  // Match the complete producer frame before "Failed — {reason}". The
+  // diagnostic is opaque, even when it resembles another UI message.
+  'Failed — {detail}. Text is available for manual Copy from the last transcript below (History Copy works when retention is on).': 'Échec — {detail}. Le texte peut être copié manuellement depuis la dernière transcription ci-dessous (la copie depuis l’historique fonctionne si la conservation est activée).',
+  'Failed — clipboard changed after write — Text is available for manual Copy from the last transcript below (History Copy works when retention is on).': 'Échec — presse-papiers modifié après l’écriture — Le texte peut être copié manuellement depuis la dernière transcription ci-dessous (la copie depuis l’historique fonctionne si la conservation est activée).',
   'secure field — insert skipped': 'champ sécurisé — insertion ignorée',
   'original app closed': 'application d’origine fermée',
   'target changed': 'destination modifiée',
@@ -135,6 +139,8 @@ export const errorsEs: Record<keyof typeof errorsFr, string> = {
   'Failed — Password field: not pasted or copied. Use Copy below.': 'Error — campo de contraseña: no se pegó ni se copió. Usa Copiar abajo.',
   'May have been inserted — input not verified. Inspect before retrying. {hint}': 'Puede que se haya insertado — entrada sin verificar. Comprueba antes de reintentar. {hint}',
   'Text is available for manual Copy from the last transcript below (History Copy works when retention is on).': 'El texto se puede copiar manualmente desde la última transcripción de abajo (Copiar en el historial funciona si la conservación está activada).',
+  'Failed — {detail}. Text is available for manual Copy from the last transcript below (History Copy works when retention is on).': 'Error — {detail}. El texto se puede copiar manualmente desde la última transcripción de abajo (Copiar en el historial funciona si la conservación está activada).',
+  'Failed — clipboard changed after write — Text is available for manual Copy from the last transcript below (History Copy works when retention is on).': 'Error — el portapapeles cambió después de escribir — El texto se puede copiar manualmente desde la última transcripción de abajo (Copiar en el historial funciona si la conservación está activada).',
   'secure field — insert skipped': 'campo seguro — inserción omitida',
   'original app closed': 'aplicación original cerrada',
   'target changed': 'destino modificado',

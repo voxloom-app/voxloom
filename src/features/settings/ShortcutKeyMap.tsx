@@ -67,7 +67,7 @@ export function ShortcutKeyMap({ active, combo, recording }: {
   useT();
   const mac = isMacPlatform();
   const extended = isLoneFKey(canonicalLoneKey(combo) ?? '');
-  const names = combo.split('+').map((part) => part.trim()).filter(Boolean).map((part) => spokenCombo(part, mac));
+  const parts = combo.split('+').map((part) => part.trim()).filter(Boolean);
   return (
     <span aria-hidden="true" className="key-map">
       <span className="key-map__plot">
@@ -78,9 +78,9 @@ export function ShortcutKeyMap({ active, combo, recording }: {
       <span className="key-map__legend">
         <span className="key-map__eyebrow">{recording ? t('New shortcut') : t('Shortcut')}{!active && !recording && t(' ({p0})', { p0: t(NOT_ACTIVE) })}</span>
         <span className="key-map__chord">
-          {names.length ? names.map((name, index) => <span key={`${name}-${index}`}>{index > 0 && <i>+</i>}{t(name)}</span>)
+          {parts.length ? parts.map((part, index) => <span key={`${part}-${index}`}>{index > 0 && <i>+</i>}{spokenCombo(part, mac)}</span>)
             : recording ? t(PROMPT) : t('None')}
-          {recording && names.length > 0 && ' …'}
+          {recording && parts.length > 0 && ' …'}
         </span>
         <span className="key-map__action">{recording ? t('Esc to cancel') : <><Icon name="edit" size={14} />{t('Change keys')}</>}</span>
       </span>

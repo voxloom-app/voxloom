@@ -1,7 +1,7 @@
 import { t, useT } from '../../i18n';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { isTauri } from '@tauri-apps/api/core';
-import { comboLabel, isMacPlatform, Kbd, KeyCombo, spokenCombo } from '../../components/KeyCombo';
+import { displayComboLabel, isMacPlatform, Kbd, KeyCombo, spokenCombo } from '../../components/KeyCombo';
 import { captureShortcut } from '../../services/shortcut/shortcutCapture';
 import { ShortcutKeyMap } from './ShortcutKeyMap';
 import { isLoneKey, isLoneModifier, loneKeyCap, spokenLoneKey } from '../../services/shortcut/loneKey';
@@ -225,7 +225,7 @@ export function ShortcutRecorder({
               type="button"
             >
               <span aria-hidden="true" className="shortcut-card__dot" />
-              {preview ? t('{p0} …', { p0: comboLabel(preview) }) : t(CARD_PROMPT)}
+              {preview ? t('{p0} …', { p0: displayComboLabel(preview) }) : t(CARD_PROMPT)}
             </button>
             {/* Pointer affordance: pressing it blurs the recorder (the same cancel). WebKit may not move focus on click, so it cancels too. */}
             <button className="btn shortcut-card__cancel" key="cancel" onClick={cancel} type="button">{t(CARD_CANCEL)}</button>

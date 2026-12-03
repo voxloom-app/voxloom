@@ -1,5 +1,5 @@
 import { t, useT } from '../../i18n';
-import { comboKeys, isMacPlatform } from '../../components/KeyCombo';
+import { displayComboLabel } from '../../components/KeyCombo';
 import { permissionClear, type GuidedState } from './guidedSetup';
 import { SETUP_STEP_TITLES } from './WelcomeSteps';
 
@@ -24,7 +24,7 @@ export function setupTies(guided: GuidedState, shortcut: string): SetupTie[][] {
       tie('Accessibility', permissionClear(guided.permissions.accessibility)),
       tie('Voice pack', guided.modelReady, Boolean(guided.downloading)),
     ],
-    [tie('Shortcut', guided.step > 2, false, comboKeys(shortcut).map(key => t(key)).join(isMacPlatform() ? '' : '+'))],
+    [tie('Shortcut', guided.step > 2, false, displayComboLabel(shortcut))],
     [tie('Hold', guided.holdDone), tie('Double-tap', guided.tapDone)],
   ];
 }

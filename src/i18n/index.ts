@@ -2,12 +2,18 @@ import { useSyncExternalStore } from 'react';
 import { getLocale, subscribeLocale } from './locale';
 import { fr } from './locales/fr';
 import { es } from './locales/es';
+import { shortcutsFr } from './locales/shortcuts';
+import { keyVocabulary } from './keyVocabulary';
 
 export type Message = keyof typeof fr;
+// These captures in shortcutCopy are produced by comboLabel/shortcutName,
+// displayKey and the fixed modifier/key lists. Do not apply by slot name in
+// other catalogs: e.g. path details and dictionary words are opaque data.
+const shortcutKeySlots = new Set(['keys', 'kept', 'previous', 'key', 'other', 'mods', 'named']);
 // Legacy controllers retain canonical English messages for compatibility. Only
 // this presentation boundary interprets their known interpolation frames. Opaque
 // values (user spellings, model ids, native diagnostics) are never translated.
-const frames = Object.keys(fr).filter(key => key.includes('{') && key.replace(/\{\w+\}/g, '').replace(/[^a-z]/gi, '').length >= 6)
+const frames = Object.keys(fr).filter(key => key.includes('{') && (Object.hasOwn(shortcutsFr, key) || key.replace(/\{\w+\}/g, '').replace(/[^a-z]/gi, '').length >= 6))
   .sort((a, b) => b.replace(/\{\w+\}/g, '').length - a.replace(/\{\w+\}/g, '').length)
   .map(key => {
     const names: string[] = [];
@@ -28,6 +34,9 @@ export function t(source: string, values: Record<string, string | number> = {}):
       if (!match) continue;
       const captures = Object.fromEntries(frame.names.map((name, index) => {
         const raw = match[index + 1];
+        if (Object.hasOwn(shortcutsFr, frame.key) && shortcutKeySlots.has(name)) {
+          return [name, keyVocabulary(raw, t)];
+        }
         // These slots contain canonical UI submessages, never user text.
         return [name, ['reason', 'default', 'mode', 'state', 'hint'].includes(name) && raw !== key ? t(raw) : raw];
       }));
