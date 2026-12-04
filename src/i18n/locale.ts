@@ -1,6 +1,8 @@
-export const supportedLocales = ['en', 'fr', 'es'] as const;
+export const supportedLocales = ['en', 'fr', 'es', 'de', 'it', 'pt-BR'] as const;
 export type UiLocale = typeof supportedLocales[number];
-export const languageNames: Record<UiLocale, string> = { en: 'English', fr: 'Français', es: 'Español' };
+export const languageNames: Record<UiLocale, string> = {
+  en: 'English', fr: 'Français', es: 'Español', de: 'Deutsch', it: 'Italiano', 'pt-BR': 'Português (Brasil)',
+};
 export const LOCALE_HINT_KEY = 'voxloom.ui-language.v1';
 
 export function validLanguage(value: unknown): string {
@@ -14,10 +16,24 @@ export function systemLanguages(): readonly string[] {
   return typeof navigator === 'undefined' ? ['en-US'] : navigator.languages?.length ? navigator.languages : [navigator.language];
 }
 
+function canonicalLocale(language: string): string | undefined {
+  try { return Intl.getCanonicalLocales(language)[0]; }
+  catch { return undefined; }
+}
+
 export function resolveLocale(choice: string, languages: readonly string[] = systemLanguages()): UiLocale {
   for (const language of choice === 'system' ? languages : [choice]) {
-    const base = language.toLowerCase().split('-')[0];
+    const canonical = canonicalLocale(language);
+    if (!canonical) continue;
+    // Match the whole tag before falling back so a future exact regional
+    // catalog is never silently collapsed to today's language fallback.
+    const exact = supportedLocales.find(locale => locale === canonical);
+    if (exact) return exact;
+    const base = canonical.split('-')[0];
     if (supportedLocales.includes(base as UiLocale)) return base as UiLocale;
+    // Brazilian Portuguese is the available fallback for pt and other pt
+    // variants. Resolution never rewrites the original saved preference.
+    if (base === 'pt') return 'pt-BR';
   }
   return 'en';
 }
@@ -43,7 +59,11 @@ export function setResolvedLocale(value: unknown) {
 export const subscribeLocale = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 
 export function formattingLocale(): string {
-  return systemLanguages().find(language => language.toLowerCase().split('-')[0] === locale) ?? (locale === 'en' ? 'en-US' : locale);
+  // A regional catalog must not borrow another region's formatting (pt-PT
+  // must not format pt-BR). Language-only catalogs retain the system region.
+  return systemLanguages().map(canonicalLocale).find(language => language && (
+    locale.includes('-') ? language === locale || language.startsWith(`${locale}-`) : language.split('-')[0] === locale
+  )) ?? (locale === 'en' ? 'en-US' : locale);
 }
 
 function updateDocument() {

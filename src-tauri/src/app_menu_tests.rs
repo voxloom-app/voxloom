@@ -3,13 +3,18 @@ use std::collections::{BTreeMap, BTreeSet};
 
 #[test]
 fn resolved_menu_locales_are_fixed_and_reject_label_or_command_injection() {
-    for value in ["en", "fr", "es"] {
+    for value in ["en", "fr", "es", "de", "it", "pt-BR"] {
         assert!(serde_json::from_value::<MenuLocale>(serde_json::json!(value)).is_ok());
     }
     for value in [
         serde_json::json!("system"),
         serde_json::json!("fr-CA"),
         serde_json::json!("FR"),
+        serde_json::json!("de-DE"),
+        serde_json::json!("it-CH"),
+        serde_json::json!("pt"),
+        serde_json::json!("pt-PT"),
+        serde_json::json!("PT-br"),
         serde_json::json!("<b>Quit</b>"),
         serde_json::json!("quit"),
         serde_json::json!("en\u{0}fr"),
@@ -17,9 +22,14 @@ fn resolved_menu_locales_are_fixed_and_reject_label_or_command_injection() {
         serde_json::json!({ "en": null }),
         serde_json::json!({ "fr": null }),
         serde_json::json!({ "es": null }),
+        serde_json::json!({ "de": null }),
+        serde_json::json!({ "it": null }),
+        serde_json::json!({ "pt-BR": null }),
+        serde_json::json!(["pt-BR"]),
         serde_json::json!(["fr"]),
         serde_json::json!(null),
         serde_json::json!(17),
+        serde_json::json!(true),
     ] {
         assert!(
             serde_json::from_value::<MenuLocale>(value.clone()).is_err(),
@@ -95,6 +105,58 @@ fn switching_all_labels_in_place_restores_english_without_changing_paths() {
             assert!(!text.chars().any(char::is_control));
             assert!(!text.contains(['<', '>', '&']));
         }
+    }
+}
+
+#[test]
+fn expanded_menu_locales_keep_the_same_paths_and_restore_english() {
+    let english = localized_labels(MenuLocale::En).collect::<BTreeMap<_, _>>();
+    for (wire, settings, edit, close, quit) in [
+        (
+            "de",
+            "Einstellungen…",
+            "Bearbeiten",
+            "Fenster schließen",
+            "Voxloom beenden",
+        ),
+        (
+            "it",
+            "Impostazioni…",
+            "Modifica",
+            "Chiudi finestra",
+            "Esci da Voxloom",
+        ),
+        (
+            "pt-BR",
+            "Configurações…",
+            "Editar",
+            "Fechar Janela",
+            "Encerrar Voxloom",
+        ),
+    ] {
+        let locale = serde_json::from_value::<MenuLocale>(serde_json::json!(wire)).unwrap();
+        let labels = localized_labels(locale).collect::<Vec<_>>();
+        let translated = labels.iter().copied().collect::<BTreeMap<_, _>>();
+        assert_eq!(translated.len(), english.len());
+        assert_eq!(translated.len(), labels.len(), "no duplicate paths: {wire}");
+        assert_eq!(
+            translated.keys().collect::<Vec<_>>(),
+            english.keys().collect::<Vec<_>>()
+        );
+        assert_eq!(translated[&[0, 2][..]], settings);
+        assert_eq!(translated[&[2][..]], edit);
+        assert_eq!(translated[&[1, 0][..]], close);
+        assert_eq!(translated[&[4, 3][..]], close);
+        assert_eq!(translated[&[0, 9][..]], quit);
+        for (_, text) in labels {
+            assert!(!text.is_empty());
+            assert!(!text.chars().any(char::is_control));
+            assert!(!text.contains(['<', '>', '&']));
+        }
+        assert_eq!(
+            localized_labels(MenuLocale::En).collect::<BTreeMap<_, _>>(),
+            english
+        );
     }
 }
 

@@ -150,16 +150,23 @@ For documentation-only changes, check links, commands, Markdown rendering and
 ## Interface languages
 
 Settings → Appearance → **App language** changes the interface immediately:
-System, English, Français or Español. It does not change the speech model,
-dictation language, cleanup prompts, stored shortcut tokens or user content.
-System matches the ordered browser/WebView language list, including regional
-variants such as `fr-CA` and `es-MX`, and falls back to English. Date/number
-formatting uses the matching system region when available.
+System, English, Français, Español, Deutsch, Italiano or Português (Brasil).
+It does not change the speech model, dictation language, cleanup prompts,
+stored shortcut tokens or user content.
+System matches the ordered browser/WebView language list, canonicalizing tags
+case-insensitively. Each candidate tries an exact supported tag before a
+language fallback, including regional German/Italian (`de-AT`, `it-CH`).
+Portuguese (`pt` and currently unsupported variants such as `pt-PT`) falls back
+to the available Brazilian catalog, `pt-BR`; the original preference is never
+rewritten. A future exact regional catalog must take precedence over that
+fallback. Unmatched languages fall back to English. Language-only catalogs use
+the matching system region for date/number formatting when available; a regional
+catalog uses its own region, so `pt-BR` never borrows `pt-PT` formatting.
 
 The catalogs in `src/i18n/locales/` are local plain data with no network
 translation service or additional runtime dependency. English source messages
 are their stable keys; English renders those keys verbatim. French defines the
-message inventory and each Spanish surface is checked against the same keys.
+message inventory and the other catalogs must use the same keys.
 Keep interpolation names identical across all languages. `localeCatalogs.test.ts`
 checks key/placeholder parity, nonempty entries and extracted literal coverage.
 
@@ -177,14 +184,18 @@ When adding or updating copy:
 3. Use the `Intl` helpers in `i18n/format.ts` for dates, numbers, plural counts,
    sizes, percentages and durations. Do not cache an English formatter at module
    scope or build a plural by appending `s` to a translated noun.
-4. Extend both surface catalogs, the supported-locale list and language names
-   when adding a language. `uiLanguage` is an additive v2 setting: malformed
+4. Extend the surface catalogs, catalog dispatch, supported-locale list and
+   language names when adding a language. `uiLanguage` is an additive v2 setting: malformed
    values fall back to System, but well-formed unsupported tags must round-trip
    unchanged for compatibility with newer builds. The validated localStorage
    preference is a first-paint hint; durable settings remain authoritative.
 5. Check main, standalone Settings, every guided step and the listen-only HUD.
-   The main/Settings roots call `app_menu_set_locale({ locale })` with `en`, `fr`
-   or `es`. HUD locale metadata travels on existing `overlay:waveform` events;
+   The main/Settings roots call `app_menu_set_locale({ locale })` with exactly
+   `en`, `fr`, `es`, `de`, `it` or `pt-BR` as a string. Keep its fixed native
+   labels, `CFBundleLocalizations` and explicit `.lproj/InfoPlist.strings`
+   resource destinations in sync. OS permission prompts follow the bundle/OS
+   language, not this command. HUD locale metadata travels on existing
+   `overlay:waveform` events;
    `ui:locale` updates an already mounted HUD without changing its capture state
    or granting it any native command authority.
 6. Run the frontend gates above and both browser suites. The localization specs
@@ -194,8 +205,9 @@ When adding or updating copy:
    generators use the working directory: run them in an owned disposable
    working directory to avoid overwriting tracked screenshot baselines.
 
-French/Spanish language review is separate from automated correctness checks;
-have fluent reviewers check the running screens, terminology and announcements.
+Fluent-language review is separate from automated correctness checks. Machine-
+drafted translations are allowed; check running-screen text fit and regressions,
+and incorporate fluent-speaker terminology feedback when available.
 English speech-practice examples intentionally stay English: changing interface
 language does not make an English-only speech model multilingual. This feature
 does not claim RTL/CJK layout support or packaged WebView/VoiceOver acceptance.
