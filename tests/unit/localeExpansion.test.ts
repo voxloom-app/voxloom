@@ -7,9 +7,9 @@ import {
 afterEach(() => { vi.restoreAllMocks(); setLanguage('en'); });
 
 describe('expanded interface locale boundary', () => {
-  it('exposes the fixed six choices with native names', () => {
-    expect(supportedLocales).toEqual(['en', 'fr', 'es', 'de', 'it', 'pt-BR']);
-    expect(languageNames).toEqual({ en: 'English', fr: 'Français', es: 'Español', de: 'Deutsch', it: 'Italiano', 'pt-BR': 'Português (Brasil)' });
+  it('exposes the fixed ten choices with native names', () => {
+    expect(supportedLocales).toEqual(['en', 'fr', 'es', 'de', 'it', 'pt-BR', 'ja', 'ko', 'zh-Hans', 'zh-Hant']);
+    expect(languageNames).toEqual({ en: 'English', fr: 'Français', es: 'Español', de: 'Deutsch', it: 'Italiano', 'pt-BR': 'Português (Brasil)', ja: '日本語', ko: '한국어', 'zh-Hans': '简体中文', 'zh-Hant': '繁體中文' });
   });
 
   it.each([
@@ -22,15 +22,15 @@ describe('expanded interface locale boundary', () => {
   });
 
   it('respects ordered System candidates and explicit preferences', () => {
-    expect(resolveLocale('system', ['ja-JP', 'PT-br', 'de-AT'])).toBe('pt-BR');
+    expect(resolveLocale('system', ['nl-NL', 'PT-br', 'de-AT'])).toBe('pt-BR');
     expect(resolveLocale('system', ['de-AT', 'it-CH'])).toBe('de');
     expect(resolveLocale('system', ['it-CH', 'fr-CA'])).toBe('it');
     expect(resolveLocale('it', ['de-DE'])).toBe('it');
-    expect(resolveLocale('ja-JP', ['it-IT'])).toBe('en');
+    expect(resolveLocale('nl-NL', ['it-IT'])).toBe('en');
     expect(resolveLocale('system', ['not a tag', 'es-MX'])).toBe('es');
   });
 
-  it.each(['pt', 'pt-PT', 'PT-br', 'de-AT', 'ja-JP'])('retains the original %s preference instead of persisting the fallback', (preference) => {
+  it.each(['pt', 'pt-PT', 'PT-br', 'de-AT', 'nl-NL', 'ja-JP', 'ko-KR', 'zh-TW', 'zh-Latn'])('retains the original %s preference instead of persisting the fallback', (preference) => {
     setLanguage(preference);
     expect(validLanguage(preference)).toBe(preference);
     expect(getLanguageChoice()).toBe(preference);
@@ -61,6 +61,8 @@ describe('formatting regions', () => {
     ['es', ['es-MX', 'es-ES'], 'es-MX'],
     ['de', ['de-CH', 'de-DE'], 'de-CH'],
     ['it', ['it-CH', 'it-IT'], 'it-CH'],
+    ['ja', ['ja-JP'], 'ja-JP'],
+    ['ko', ['ko-KR'], 'ko-KR'],
     ['pt-BR', ['pt-PT', 'en-US'], 'pt-BR'],
     ['pt-BR', ['pt-PT', 'PT-br'], 'pt-BR'],
     ['pt-PT', ['pt-PT'], 'pt-BR'],

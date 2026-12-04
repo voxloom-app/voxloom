@@ -4,6 +4,7 @@ import { de } from '../../src/i18n/locales/de';
 import { it } from '../../src/i18n/locales/it';
 import { ptBR } from '../../src/i18n/locales/pt-BR';
 import { emit, openOverlay } from '../fixtures/hudDriver';
+import { OVERLAY_LISTEN_PLACEMENT, OVERLAY_RESULT_PLACEMENT } from '../../src/services/shortcut/constants';
 
 // Catalogs dispatch to the real controls; these independent labels also catch a
 // wrong catalog/root. Geometry and dispatch do not establish translation quality.
@@ -269,7 +270,7 @@ for (const locale of locales) {
       }
       const picker = page.locator('#settings-ui-language');
       await expect(picker).toHaveValue('system');
-      await expect(picker.locator('option')).toHaveCount(7);
+      await expect(picker.locator('option')).toHaveCount(11);
       await expect(picker.locator('option[value="pt-BR"]')).toHaveText('Português (Brasil)');
       await expect(picker.locator('option[value="de"]')).toHaveText('Deutsch');
       await expect(picker.locator('option[value="it"]')).toHaveText('Italiano');
@@ -428,12 +429,12 @@ test('de → it → pt-BR: live roots preserve picker focus, dictionary draft, p
 });
 
 for (const theme of themes) {
-  test(`${theme}: providerless production HUD accepts de/it/pt-BR metadata at 296×76 without gaining native authority`, async ({ browser }, info) => {
+  test(`${theme}: providerless production HUD accepts de/it/pt-BR metadata at native placements without gaining native authority`, async ({ browser }, info) => {
     test.setTimeout(90_000);
     const context = await macContext(browser, info, 'en-US', theme);
     const page = await context.newPage();
     await openOverlay(page);
-    await page.setViewportSize({ width: 296, height: 76 });
+    await page.setViewportSize(OVERLAY_RESULT_PLACEMENT);
     // Instrument only the fixture's existing invoke boundary; no native API runs.
     await page.evaluate(() => {
       const target = window as unknown as { __TAURI_INTERNALS__: { invoke: (...args: unknown[]) => Promise<unknown> }; __expansionInvokes: string[] };
@@ -443,6 +444,7 @@ for (const theme of themes) {
     });
     for (const locale of locales) {
       const c = languages[locale].catalog;
+      await page.setViewportSize(OVERLAY_RESULT_PLACEMENT);
       for (const [waveform, result, source] of [
         ['result-copied', 'copied', 'Copied · {paste} to paste'],
         ['result-unverified', 'maybe-copied', 'Maybe inserted · copied'],
@@ -465,17 +467,19 @@ for (const theme of themes) {
         expect(insets.left).toBeGreaterThanOrEqual(20);
         expect(insets.right).toBeGreaterThanOrEqual(20);
         expect(insets.leftEdge).toBeGreaterThanOrEqual(4);
-        expect(insets.rightEdge).toBeLessThanOrEqual(292);
+        expect(insets.rightEdge).toBeLessThanOrEqual(OVERLAY_RESULT_PLACEMENT.width - 4);
       }
       await emit(page, 'overlay:waveform', { locale, waveform: 'result-copied', result: 'copied' });
       await emit(page, 'ui:locale', { locale });
       await expect(page.locator('.hud-capsule')).toHaveAttribute('data-waveform', 'result-copied');
       await emit(page, 'ui:locale', { locale: '<invalid>' });
       await expect(page.locator('html')).toHaveAttribute('lang', locale);
+      await page.setViewportSize(OVERLAY_LISTEN_PLACEMENT);
       await emit(page, 'overlay:waveform', { locale, waveform: 'processing' });
       await expect(page.getByRole('status')).toHaveText(c.Transcribing);
       await layout(page, info, `hud-${locale}-processing`, '.hud-caption, .hud-clock');
     }
+    await page.setViewportSize(OVERLAY_RESULT_PLACEMENT);
     await emit(page, 'overlay:waveform', { locale: 'de', waveform: 'result-copied', result: 'copied' });
     for (const locale of locales) {
       await emit(page, 'ui:locale', { locale });

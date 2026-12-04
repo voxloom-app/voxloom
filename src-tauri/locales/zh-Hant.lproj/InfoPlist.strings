@@ -1,0 +1,2 @@
+/* macOS selects this using the OS/app bundle language, not uiLanguage. */
+"NSMicrophoneUsageDescription" = "Voxloom會在本機錄製音訊以轉錄為文字。音訊不會離開您的裝置。";
