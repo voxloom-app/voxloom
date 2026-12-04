@@ -55,6 +55,7 @@
 .voice-path__value { font-size: var(--fs-secondary); font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
 .voice-path__value[data-inactive] { color: var(--mut); }
 .voice-path__detail { color: var(--mut); font-size: var(--fs-label); line-height: 1.3; }
+html:lang(ja) .voice-path__detail { overflow-wrap: anywhere; word-break: keep-all; }
 
 /* Each stop owns one slice of a single lime → cyan gradient, so the thread reads as one. */
 .voice-path__thread {
