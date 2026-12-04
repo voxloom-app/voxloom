@@ -63,7 +63,12 @@ fn bundle_declares_supported_localizations_and_keeps_english_fallback() {
         declared,
         ["en", "fr", "es", "de", "it", "pt-BR", "ja", "ko", "zh-Hans", "zh-Hant"]
     );
-    assert!(plist.contains("<key>CFBundleDevelopmentRegion</key>\n  <string>en</string>"));
+    // `lines()` accepts both LF and the CRLF a Windows checkout produces.
+    let development_region = plist
+        .split("<key>CFBundleDevelopmentRegion</key>")
+        .nth(1)
+        .and_then(|rest| rest.lines().map(str::trim).find(|line| !line.is_empty()));
+    assert_eq!(development_region, Some("<string>en</string>"));
     assert!(plist.contains(
         "Voxloom captures audio locally for transcription. No audio leaves your device."
     ));

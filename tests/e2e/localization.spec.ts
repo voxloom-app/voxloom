@@ -1,6 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { OVERLAY_RESULT_PLACEMENT } from '../../src/services/shortcut/constants';
 import { emit, openOverlay } from '../fixtures/hudDriver';
 
 const copy = {
@@ -106,7 +105,7 @@ test('explicit overrides switch live across roots, persist on relaunch and retai
 
 test('the production HUD follows supported locale metadata with no new native authority or clipped result', async ({ page }, info) => {
   await openOverlay(page);
-  await page.setViewportSize(OVERLAY_RESULT_PLACEMENT);
+  await page.setViewportSize({ width: 296, height: 76 });
   for (const locale of ['fr', 'es'] as const) {
     for (const [waveform, outcome, expected] of [
       ['result-copied', 'copied', locale === 'fr' ? 'Copié' : 'Copiado'],
