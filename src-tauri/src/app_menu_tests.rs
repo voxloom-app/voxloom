@@ -3,7 +3,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 #[test]
 fn resolved_menu_locales_are_fixed_and_reject_label_or_command_injection() {
-    for value in ["en", "fr", "es", "de", "it", "pt-BR"] {
+    for value in [
+        "en", "fr", "es", "de", "it", "pt-BR", "ja", "ko", "zh-Hans", "zh-Hant",
+    ] {
         assert!(serde_json::from_value::<MenuLocale>(serde_json::json!(value)).is_ok());
     }
     for value in [
@@ -15,6 +17,15 @@ fn resolved_menu_locales_are_fixed_and_reject_label_or_command_injection() {
         serde_json::json!("pt"),
         serde_json::json!("pt-PT"),
         serde_json::json!("PT-br"),
+        serde_json::json!("ja-JP"),
+        serde_json::json!("ko-KR"),
+        serde_json::json!("zh"),
+        serde_json::json!("zh-TW"),
+        serde_json::json!("zh-Hans-CN"),
+        serde_json::json!("zh-Hant-HK"),
+        serde_json::json!("ZH-hant"),
+        serde_json::json!("zh-Latn"),
+        serde_json::json!("zh-Hant-u-nu-latn"),
         serde_json::json!("<b>Quit</b>"),
         serde_json::json!("quit"),
         serde_json::json!("en\u{0}fr"),
@@ -25,6 +36,11 @@ fn resolved_menu_locales_are_fixed_and_reject_label_or_command_injection() {
         serde_json::json!({ "de": null }),
         serde_json::json!({ "it": null }),
         serde_json::json!({ "pt-BR": null }),
+        serde_json::json!({ "ja": null }),
+        serde_json::json!({ "ko": null }),
+        serde_json::json!({ "zh-Hans": null }),
+        serde_json::json!({ "zh-Hant": null }),
+        serde_json::json!(["zh-Hant"]),
         serde_json::json!(["pt-BR"]),
         serde_json::json!(["fr"]),
         serde_json::json!(null),
@@ -133,6 +149,10 @@ fn expanded_menu_locales_keep_the_same_paths_and_restore_english() {
             "Fechar Janela",
             "Encerrar Voxloom",
         ),
+        ("ja", "設定…", "編集", "ウインドウを閉じる", "Voxloomを終了"),
+        ("ko", "설정…", "편집", "윈도우 닫기", "Voxloom 종료"),
+        ("zh-Hans", "设置…", "编辑", "关闭窗口", "退出Voxloom"),
+        ("zh-Hant", "設定…", "編輯", "關閉視窗", "結束Voxloom"),
     ] {
         let locale = serde_json::from_value::<MenuLocale>(serde_json::json!(wire)).unwrap();
         let labels = localized_labels(locale).collect::<Vec<_>>();

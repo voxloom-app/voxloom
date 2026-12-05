@@ -83,18 +83,36 @@ fn localized_app_menu_production_handler_validates_before_native_work() {
             serde_json::json!("de"),
             serde_json::json!("it"),
             serde_json::json!("pt-BR"),
+            serde_json::json!("ja"),
+            serde_json::json!("ko"),
+            serde_json::json!("zh-Hans"),
+            serde_json::json!("zh-Hant"),
             serde_json::json!("fr-CA"),
             serde_json::json!("de-AT"),
             serde_json::json!("it-CH"),
             serde_json::json!("pt"),
             serde_json::json!("pt-PT"),
             serde_json::json!("PT-br"),
+            serde_json::json!("ja-JP"),
+            serde_json::json!("ko-KR"),
+            serde_json::json!("zh"),
+            serde_json::json!("zh-TW"),
+            serde_json::json!("zh-Hans-CN"),
+            serde_json::json!("zh-Hant-HK"),
+            serde_json::json!("ZH-hant"),
+            serde_json::json!("zh-Latn"),
+            serde_json::json!("zh-Hant-u-nu-latn"),
             serde_json::json!("<b>Quit</b>"),
             serde_json::json!("system"),
             serde_json::json!({ "en": null }),
             serde_json::json!({ "de": null }),
             serde_json::json!({ "it": null }),
             serde_json::json!({ "pt-BR": null }),
+            serde_json::json!({ "ja": null }),
+            serde_json::json!({ "ko": null }),
+            serde_json::json!({ "zh-Hans": null }),
+            serde_json::json!({ "zh-Hant": null }),
+            serde_json::json!(["zh-Hant"]),
             serde_json::json!(["pt-BR"]),
             serde_json::json!(["fr"]),
             serde_json::json!(null),
@@ -121,7 +139,17 @@ fn localized_app_menu_production_handler_validates_before_native_work() {
                     .contains("not allowed"));
             } else if matches!(
                 locale.as_str(),
-                Some("en" | "fr" | "es" | "de" | "it" | "pt-BR")
+                Some(
+                    "en" | "fr"
+                        | "es"
+                        | "de"
+                        | "it"
+                        | "pt-BR"
+                        | "ja"
+                        | "ko"
+                        | "zh-Hans"
+                        | "zh-Hant"
+                )
             ) {
                 #[cfg(target_os = "macos")]
                 assert_eq!(response.unwrap_err(), "application menu is not initialized");

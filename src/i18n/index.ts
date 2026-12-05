@@ -5,11 +5,15 @@ import { es } from './locales/es';
 import { de } from './locales/de';
 import { it } from './locales/it';
 import { ptBR } from './locales/pt-BR';
+import { ja } from './locales/ja';
+import { ko } from './locales/ko';
+import { zhHans } from './locales/zh-Hans';
+import { zhHant } from './locales/zh-Hant';
 import { shortcutsFr } from './locales/shortcuts';
 import { keyVocabulary } from './keyVocabulary';
 
 export type Message = keyof typeof fr;
-const catalogs: Record<UiLocale, Record<Message, string> | null> = { en: null, fr, es, de, it, 'pt-BR': ptBR };
+const catalogs: Record<UiLocale, Record<Message, string> | null> = { en: null, fr, es, de, it, 'pt-BR': ptBR, ja, ko, 'zh-Hans': zhHans, 'zh-Hant': zhHant };
 // These captures in shortcutCopy are produced by comboLabel/shortcutName,
 // displayKey and the fixed modifier/key lists. Do not apply by slot name in
 // other catalogs: e.g. path details and dictionary words are opaque data.

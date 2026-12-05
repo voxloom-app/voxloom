@@ -7,6 +7,10 @@ import { es } from '../../src/i18n/locales/es';
 import { de } from '../../src/i18n/locales/de';
 import { it as italian } from '../../src/i18n/locales/it';
 import { ptBR } from '../../src/i18n/locales/pt-BR';
+import { ja } from '../../src/i18n/locales/ja';
+import { ko } from '../../src/i18n/locales/ko';
+import { zhHans } from '../../src/i18n/locales/zh-Hans';
+import { zhHant } from '../../src/i18n/locales/zh-Hant';
 
 const placeholders = (value: string) => [...value.matchAll(/\{(\w+)\}/g)].map(match => match[1]).sort();
 const walk = (directory: string): string[] => readdirSync(directory, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? walk(join(directory, entry.name)) : [join(directory, entry.name)]);
@@ -19,7 +23,8 @@ const literalAllowlist = new Set([
 ]);
 
 describe('UI catalogs', () => {
-  it.each(Object.entries({ fr, es, de, it: italian, 'pt-BR': ptBR }))('has a nonempty %s translation with identical placeholders for every message', (_locale, catalog) => {
+  it.each(Object.entries({ fr, es, de, it: italian, 'pt-BR': ptBR, ja, ko, 'zh-Hans': zhHans, 'zh-Hant': zhHant }))('has a nonempty %s translation with identical placeholders for every message', (_locale, catalog) => {
+    expect(Object.keys(catalog)).toHaveLength(725);
     expect(Object.keys(catalog).sort()).toEqual(Object.keys(fr).sort());
     for (const source of Object.keys(fr) as (keyof typeof fr)[]) {
       expect(catalog[source].trim(), source).not.toBe('');

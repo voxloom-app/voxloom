@@ -5,7 +5,7 @@ import { setLanguage } from '../../src/i18n/locale';
 afterEach(() => setLanguage('en'));
 
 describe('expanded catalog dispatch without changing opaque values', () => {
-  it.each(['de', 'it', 'pt-BR'])('dispatches %s through the real translator', (locale) => {
+  it.each(['de', 'it', 'pt-BR', 'ja', 'ko', 'zh-Hans', 'zh-Hant'])('dispatches %s through the real translator', (locale) => {
     setLanguage(locale);
     expect(t('App language')).not.toBe('App language');
     expect(t('Copy')).not.toBe('Copy');
@@ -20,9 +20,16 @@ describe('expanded catalog dispatch without changing opaque values', () => {
   });
 
   it('switches all new catalogs and restores byte-identical English source', () => {
-    const labels = ['de', 'it', 'pt-BR'].map(locale => { setLanguage(locale); return t('App language'); });
-    expect(new Set(labels).size).toBe(3);
+    const labels = ['de', 'it', 'pt-BR', 'ja', 'ko', 'zh-Hans', 'zh-Hant'].map(locale => { setLanguage(locale); return t('Copy'); });
+    expect(new Set(labels).size).toBe(7);
     setLanguage('en');
     expect(t('Already in your dictionary: {word}', { word: 'Copy {word} $&' })).toBe('Already in your dictionary: Copy {word} $&');
+  });
+
+  it.each([
+    ['ja', '設定…'], ['ko', '설정…'], ['zh-Hans', '设置…'], ['zh-Hant', '設定…'],
+  ])('keeps the %s Settings menu label consistent with native relabeling', (locale, settings) => {
+    setLanguage(locale);
+    expect(t('Settings…')).toBe(settings);
   });
 });

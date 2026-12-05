@@ -1,7 +1,8 @@
-export const supportedLocales = ['en', 'fr', 'es', 'de', 'it', 'pt-BR'] as const;
+export const supportedLocales = ['en', 'fr', 'es', 'de', 'it', 'pt-BR', 'ja', 'ko', 'zh-Hans', 'zh-Hant'] as const;
 export type UiLocale = typeof supportedLocales[number];
 export const languageNames: Record<UiLocale, string> = {
   en: 'English', fr: 'Français', es: 'Español', de: 'Deutsch', it: 'Italiano', 'pt-BR': 'Português (Brasil)',
+  ja: '日本語', ko: '한국어', 'zh-Hans': '简体中文', 'zh-Hant': '繁體中文',
 };
 export const LOCALE_HINT_KEY = 'voxloom.ui-language.v1';
 
@@ -29,7 +30,16 @@ export function resolveLocale(choice: string, languages: readonly string[] = sys
     // catalog is never silently collapsed to today's language fallback.
     const exact = supportedLocales.find(locale => locale === canonical);
     if (exact) return exact;
-    const base = canonical.split('-')[0];
+    const candidate = new Intl.Locale(canonical);
+    const base = candidate.language;
+    if (base === 'zh') {
+      // maximize preserves an explicit script, including unsupported scripts.
+      // Bare zh follows CLDR likely subtags (Hans); regional tags infer script.
+      const script = candidate.maximize().script;
+      if (script === 'Hans') return 'zh-Hans';
+      if (script === 'Hant') return 'zh-Hant';
+      continue;
+    }
     if (supportedLocales.includes(base as UiLocale)) return base as UiLocale;
     // Brazilian Portuguese is the available fallback for pt and other pt
     // variants. Resolution never rewrites the original saved preference.
@@ -59,11 +69,17 @@ export function setResolvedLocale(value: unknown) {
 export const subscribeLocale = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 
 export function formattingLocale(): string {
-  // A regional catalog must not borrow another region's formatting (pt-PT
-  // must not format pt-BR). Language-only catalogs retain the system region.
-  return systemLanguages().map(canonicalLocale).find(language => language && (
-    locale.includes('-') ? language === locale || language.startsWith(`${locale}-`) : language.split('-')[0] === locale
-  )) ?? (locale === 'en' ? 'en-US' : locale);
+  const catalog = new Intl.Locale(locale);
+  return systemLanguages().map(canonicalLocale).find(language => {
+    if (!language) return false;
+    const candidate = new Intl.Locale(language);
+    if (candidate.language !== catalog.language) return false;
+    if (catalog.script) {
+      if (candidate.maximize().script !== catalog.script) return false;
+    }
+    // Regional catalogs retain their own region: pt-BR never borrows pt-PT.
+    return !catalog.region || candidate.region === catalog.region;
+  }) ?? (locale === 'en' ? 'en-US' : locale);
 }
 
 function updateDocument() {

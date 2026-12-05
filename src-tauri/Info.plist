@@ -15,6 +15,10 @@
     <string>de</string>
     <string>it</string>
     <string>pt-BR</string>
+    <string>ja</string>
+    <string>ko</string>
+    <string>zh-Hans</string>
+    <string>zh-Hant</string>
   </array>
   <key>CFBundleDevelopmentRegion</key>
   <string>en</string>

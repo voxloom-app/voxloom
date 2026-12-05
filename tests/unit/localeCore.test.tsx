@@ -16,15 +16,15 @@ function Ready() { return <output data-testid="boot-ready">{String(useApp().boot
 afterEach(() => setLanguage('en'));
 describe('locale matching and backwards compatibility', () => {
   it('matches ordered system language bases and respects explicit overrides', () => {
-    expect(resolveLocale('system', ['ja-JP', 'fr-CA', 'es-MX'])).toBe('fr');
-    expect(resolveLocale('system', ['ja-JP', 'es-MX'])).toBe('es');
+    expect(resolveLocale('system', ['nl-NL', 'fr-CA', 'es-MX'])).toBe('fr');
+    expect(resolveLocale('system', ['nl-NL', 'es-MX'])).toBe('es');
     expect(resolveLocale('es', ['fr-CA'])).toBe('es');
-    expect(resolveLocale('ja-JP', ['fr'])).toBe('en');
+    expect(resolveLocale('nl-NL', ['fr'])).toBe('en');
     expect(validLanguage('de-DE')).toBe('de-DE');
     expect(validLanguage('not a tag')).toBe('system');
     expect(validLanguage(42)).toBe('system');
   });
-  it.each(['de-DE', 'ja-JP'])('loads the old fixture as System and preserves %s and old unknown keys on save', async (uiLanguage) => {
+  it.each(['de-DE', 'nl-NL', 'ja-JP', 'ko-KR', 'zh-TW', 'ZH-hant-cn-u-nu-hanidec', 'zh-Latn-TW'])('loads the old fixture as System and preserves %s and old unknown keys on save', async (uiLanguage) => {
     const raw = readFileSync('tests/fixtures/settings-v2-pr24.json', 'utf8');
     const io = createMemorySettingsIo(raw);
     const store = createSettingsStore(io);

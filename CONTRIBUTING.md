@@ -150,7 +150,8 @@ For documentation-only changes, check links, commands, Markdown rendering and
 ## Interface languages
 
 Settings → Appearance → **App language** changes the interface immediately:
-System, English, Français, Español, Deutsch, Italiano or Português (Brasil).
+System, English, Français, Español, Deutsch, Italiano, Português (Brasil), 日本語,
+한국어, 简体中文 or 繁體中文.
 It does not change the speech model, dictation language, cleanup prompts,
 stored shortcut tokens or user content.
 System matches the ordered browser/WebView language list, canonicalizing tags
@@ -159,9 +160,19 @@ language fallback, including regional German/Italian (`de-AT`, `it-CH`).
 Portuguese (`pt` and currently unsupported variants such as `pt-PT`) falls back
 to the available Brazilian catalog, `pt-BR`; the original preference is never
 rewritten. A future exact regional catalog must take precedence over that
-fallback. Unmatched languages fall back to English. Language-only catalogs use
-the matching system region for date/number formatting when available; a regional
-catalog uses its own region, so `pt-BR` never borrows `pt-PT` formatting.
+fallback. Japanese and Korean regional tags resolve to `ja` and `ko`.
+Chinese uses `Intl.Locale` likely subtags: bare `zh` and `zh-CN`, `zh-SG`,
+`zh-MY` resolve to `zh-Hans`; `zh-TW`, `zh-HK`, `zh-MO` resolve to `zh-Hant`.
+An explicit script takes precedence over the region (`zh-Hans-TW` stays Hans,
+`zh-Hant-CN` stays Hant), including case-insensitive tags with extensions.
+An unsupported Chinese script such as `zh-Latn` is preserved as a preference,
+but an explicit unsupported tag falls back to English, independently of System
+languages. In System mode, unsupported candidates are skipped in order.
+Unmatched languages fall back to English. Language-only catalogs use
+the matching system region for date/number formatting when available. Chinese
+script-only catalogs use system tags with a matching explicit or inferred script,
+retaining their region and extensions (including `zh-Hans-TW` and `zh-Hant-CN`).
+A regional catalog uses its own region, so `pt-BR` never borrows `pt-PT` formatting.
 
 The catalogs in `src/i18n/locales/` are local plain data with no network
 translation service or additional runtime dependency. English source messages
@@ -191,7 +202,10 @@ When adding or updating copy:
    preference is a first-paint hint; durable settings remain authoritative.
 5. Check main, standalone Settings, every guided step and the listen-only HUD.
    The main/Settings roots call `app_menu_set_locale({ locale })` with exactly
-   `en`, `fr`, `es`, `de`, `it` or `pt-BR` as a string. Keep its fixed native
+   `en`, `fr`, `es`, `de`, `it`, `pt-BR`, `ja`, `ko`, `zh-Hans` or `zh-Hant` as a
+   string. Regional, differently cased or extended tags may resolve in the
+   frontend but do not grant additional native command or HUD metadata authority.
+   Keep its fixed native
    labels, `CFBundleLocalizations` and explicit `.lproj/InfoPlist.strings`
    resource destinations in sync. OS permission prompts follow the bundle/OS
    language, not this command. HUD locale metadata travels on existing
@@ -209,8 +223,10 @@ Fluent-language review is separate from automated correctness checks. Machine-
 drafted translations are allowed; check running-screen text fit and regressions,
 and incorporate fluent-speaker terminology feedback when available.
 English speech-practice examples intentionally stay English: changing interface
-language does not make an English-only speech model multilingual. This feature
-does not claim RTL/CJK layout support or packaged WebView/VoiceOver acceptance.
+language does not make an English-only speech model multilingual. These interface
+locales do not add RTL support or establish packaged WebView, native permission-
+prompt language or VoiceOver acceptance; automated checks and fluent-speaker
+review remain separate.
 
 ## Store backwards-compatibility rule
 
