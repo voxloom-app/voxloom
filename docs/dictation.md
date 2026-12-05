@@ -74,12 +74,17 @@ password field, Voxloom doesn't paste but may still Copy.
 
 In recognized standalone terminal apps (Apple Terminal, iTerm2, Ghostty,
 WezTerm, kitty, Alacritty and Warp), automatic delivery replaces each CRLF,
-CR, LF or tab with one space. History, Home and manual Copy keep the original
-text. Other control characters, Unicode line and paragraph separators, and
-payloads over 4096 UTF-16 units after flattening are refused. Apple Terminal
-usually receives a paste; if paste cannot start, it can use guarded Unicode
-events instead. Once events are posted the result is Unverified, with no retry
-or automatic Copy.
+CR, LF or tab with one space. Other control characters, Unicode line and
+paragraph separators, and payloads over 4096 UTF-16 units after flattening
+are refused. History, Home and Copy (including automatic Copy fallback) keep
+the original. If the result says **Copied**, pasting it yourself sends the
+original line breaks and tabs to the terminal. Inspect it first.
+
+Apple Terminal usually receives a paste. A validated Terminal text area can
+use guarded Unicode typing if it has no shared-paste token, or if the clipboard
+could not be saved or changed while being saved, before anything was written.
+Other paste refusals do not retry by typing. Once Unicode events are posted,
+the result is Unverified, with no retry or automatic Copy.
 
 **Embedded terminals are different.** A terminal pane inside an editor or
 browser (for example, xterm.js in VS Code or Cursor) may look like an ordinary

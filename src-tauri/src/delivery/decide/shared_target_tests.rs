@@ -266,7 +266,7 @@ fn marked_password_during_warmup_returns_secure_without_authority() {
     for (first, last) in [(&secure, &plain), (&plain, &secure)] {
         let reads = AtomicUsize::new(0);
         let result = targets.snapshot(
-            "test".into(),
+            uuid::Uuid::new_v4().to_string(),
             || {
                 if reads.fetch_add(1, Ordering::SeqCst) == 0 {
                     first.clone()

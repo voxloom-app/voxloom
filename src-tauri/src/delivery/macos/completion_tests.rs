@@ -75,6 +75,53 @@ fn reserved_publication_protects_real_legacy_cf_slot_and_retains() {
 }
 
 #[test]
+fn password_after_claim_reaches_the_ipc_boundary_without_copy_or_paste() {
+    use crate::delivery::decide::test_support::target;
+    let targets = Targets::new();
+    let pid = i32::MAX; // never a real destination, even if preflight regresses
+    let terminal = Observation {
+        pid: Some(pid),
+        process: Some("synthetic-terminal".into()),
+        window: Some(1),
+        element: Some(2),
+        trusted: true,
+        coherent: true,
+        secure_input: false,
+        snapshot: target("insertable", Some(pid), None),
+        terminal: true,
+    };
+    let token = targets
+        .snapshot(
+            nonce(),
+            || terminal.clone(),
+            |o| (o.snapshot.clone(), o.element),
+            || {},
+            |_| Some(1),
+        )
+        .unwrap()
+        .shared_paste_token
+        .unwrap();
+    let validated = std::cell::Cell::new(false);
+    let result = targets.deliver(
+        &Mutex::new(()),
+        &token,
+        "two\nlines",
+        || {
+            let mut now = terminal.clone();
+            if validated.replace(true) {
+                now.snapshot = target("secure", Some(pid), None);
+                now.secure_input = true;
+            }
+            now
+        },
+        super::super::paste::paste_guarded,
+    );
+    // Real guard, macOS preflight and paste transaction; no OS calls after the refusal.
+    assert_eq!(result.unwrap_err(), "delivery-safe-refusal:secure-field");
+    assert!(targets.claim_legacy(1).is_err());
+}
+
+#[test]
 fn cf_identity_is_not_pointer_equality() {
     let a = Owned::string("heap CF equal identity fixture");
     let b = Owned::string("heap CF equal identity fixture");

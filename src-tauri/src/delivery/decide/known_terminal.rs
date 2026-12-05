@@ -7,7 +7,8 @@
 //! `host` matches browsers. A bundle name is not an identity: a lookalike app
 //! costs a wrong hint, or a ⌘V into an app that shares a terminal's name.
 //! Apple Terminal takes the shared paste route like any terminal; its Unicode
-//! route (`terminal`) is the fallback when the clipboard cannot be saved.
+//! route (`terminal`) can run for a validated text area without a paste token,
+//! or after a pre-publication clipboard snapshot refusal.
 
 use super::host::app_bundle_root;
 use super::messages_app::apple_messages_host;
@@ -18,9 +19,9 @@ use crate::delivery::types::TargetSnapshotDto;
 /// iTerm2 ships as `iTerm.app`.
 const PASTE_BUNDLES: &[&str] = &["iterm", "wezterm", "alacritty", "kitty", "ghostty"];
 
-/// Recognised for the hint only. Warp has its own input editor and the paste
-/// route has not been tried there.
-const HINT_ONLY_BUNDLES: &[&str] = &["warp"];
+/// Recognized terminals without the legacy app-only paste flag. Eligible
+/// windows still get generic shared paste with the terminal text policy.
+const NON_LEGACY_TERMINALS: &[&str] = &["warp"];
 
 fn bundle_name(exe_path: &str) -> Option<String> {
     let bundle = app_bundle_root(exe_path)?;
@@ -39,7 +40,7 @@ pub fn is_paste_terminal(exe_path: &str) -> bool {
 pub fn is_known_terminal(exe_path: &str) -> bool {
     apple_terminal_host(exe_path)
         || is_paste_terminal(exe_path)
-        || bundle_name(exe_path).is_some_and(|name| HINT_ONLY_BUNDLES.contains(&name.as_str()))
+        || bundle_name(exe_path).is_some_and(|name| NON_LEGACY_TERMINALS.contains(&name.as_str()))
 }
 
 /// Unlike the legacy hint flag, terminal payload rules never apply to Messages.
@@ -217,7 +218,7 @@ mod tests {
     }
 
     #[test]
-    fn only_the_supported_terminals_take_the_paste_route() {
+    fn only_legacy_paste_terminals_have_the_app_only_flag() {
         for exe in [
             "/Applications/iTerm.app/Contents/MacOS/iTerm2",
             "/Applications/WezTerm.app/Contents/MacOS/wezterm-gui",
@@ -231,7 +232,7 @@ mod tests {
             let app = flags.paste_app.expect("paste terminals record their app");
             assert!(app.ends_with(".app") && exe.starts_with(&app), "{exe}");
         }
-        // Known for the hint, but never pasted into.
+        // Shared paste does not require a legacy app-only paste flag.
         for exe in [
             "/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal",
             "/Applications/Warp.app/Contents/MacOS/stable",

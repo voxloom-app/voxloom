@@ -17,10 +17,26 @@ pub struct MacPaste {
 
 /// Exact retained app/window/element/session guard supplied by coordinator.
 /// Cleanup never invokes the guard, so retirement cannot strand cleanup.
-pub struct GuardedMacPaste<F> {
-    pub pid: i32,
-    pub guard: F,
-    pub terminal: bool,
+struct GuardedMacPaste<F> {
+    pid: i32,
+    guard: F,
+    terminal: bool,
+}
+
+pub(super) fn paste_guarded(
+    pid: i32,
+    terminal: bool,
+    text: &str,
+    guard: &dyn Fn() -> Result<(), String>,
+) -> Result<crate::delivery::decide::report::PasteReport, String> {
+    crate::delivery::decide::paste::paste_text(
+        &GuardedMacPaste {
+            pid,
+            guard,
+            terminal,
+        },
+        text,
+    )
 }
 
 fn post_owned(

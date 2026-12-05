@@ -65,16 +65,7 @@ pub fn paste_target(text: &str, intended: &TargetSnapshotDto) -> Result<PasteRep
         token,
         text,
         completion::observe,
-        |pid, terminal, text, guard| {
-            super::decide::paste::paste_text(
-                &paste::GuardedMacPaste {
-                    pid,
-                    guard,
-                    terminal,
-                },
-                text,
-            )
-        },
+        paste::paste_guarded,
     )
 }
 
@@ -100,6 +91,18 @@ fn focus_still_matches(intended: &TargetSnapshotDto) -> Result<(), String> {
     ))
 }
 
+fn require_terminal_focus(
+    terminal_in_front: bool,
+    check_focus: impl FnOnce() -> Result<(), String>,
+) -> Result<(), String> {
+    // A marked password field forbids Copy even if the foreground app changed.
+    check_focus()?;
+    if !terminal_in_front {
+        return Err("Terminal host or foreground changed".into());
+    }
+    Ok(())
+}
+
 /// Fail closed on any change: native CFEqual identity, trust, system host,
 /// independent foreground PID and the observed text-area/window shape.
 fn terminal_still_matches(
@@ -107,17 +110,19 @@ fn terminal_still_matches(
     element: ax::AXUIElementRef,
 ) -> Result<(), String> {
     let pid = intended.app_pid.ok_or("Terminal PID unavailable")?;
-    if unsafe { AXIsProcessTrusted() } == 0
-        || !host::apple_terminal(pid)
-        || host::frontmost_pid() != Some(pid)
-    {
-        return Err("Terminal trust, host or foreground changed".into());
+    if unsafe { AXIsProcessTrusted() } == 0 {
+        return Err("Terminal Accessibility trust lost".into());
     }
-    focus_still_matches(intended)?;
+    require_terminal_focus(
+        host::apple_terminal(pid) && host::frontmost_pid() == Some(pid),
+        || focus_still_matches(intended),
+    )?;
+    if copy_string_attr(element, "AXSubrole").as_deref() == Some("AXSecureTextField") {
+        return Err(super::decide::shared_target::SECURE_FIELD.into());
+    }
     let window =
         ax::copy_attr(element, "AXWindow").map_err(|_| "Terminal text-area window unavailable")?;
     let shape_ok = copy_string_attr(element, "AXRole").as_deref() == Some("AXTextArea")
-        && copy_string_attr(element, "AXSubrole").as_deref() != Some("AXSecureTextField")
         && copy_string_attr(window as ax::AXUIElementRef, "AXRole").as_deref() == Some("AXWindow")
         && ax::element_pid(window as ax::AXUIElementRef) == Some(pid);
     release(window);
@@ -127,7 +132,7 @@ fn terminal_still_matches(
     // Recheck foreground after AX reads, immediately before posting. There is
     // still an unavoidable check/post race; this does not atomically bind CGEvents.
     if host::frontmost_pid() != Some(pid) {
-        return Err("Terminal foreground changed".into());
+        return require_terminal_focus(false, || focus_still_matches(intended));
     }
     Ok(())
 }
@@ -215,6 +220,19 @@ pub fn paste_text(_text: &str, _bound: &PasteBindingDto) -> Result<PasteReport, 
 mod tests {
     use super::focus::focus_unavailable_reason;
     use super::*;
+
+    #[test]
+    fn unicode_fallback_preserves_password_refusal_when_terminal_loses_foreground() {
+        use crate::delivery::decide::{shared_target::SECURE_FIELD, terminal::dispatch};
+        let result = dispatch(
+            "first chunk",
+            || require_terminal_focus(false, || Err(SECURE_FIELD.into())),
+            |_| panic!("must not post"),
+        );
+        assert_eq!(result.unwrap_err(), SECURE_FIELD);
+        // A stale foreground observation cannot be overridden by focus returning.
+        assert!(require_terminal_focus(false, || Ok(())).is_err());
+    }
 
     #[test]
     fn forged_dto_flags_cannot_authorize_production_paste_or_validation() {
