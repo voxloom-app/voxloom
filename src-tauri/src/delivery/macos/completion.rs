@@ -58,7 +58,7 @@ fn nonce() -> String {
 
 /// Process lifetime plus executable identity. A reused PID cannot authorize an
 /// earlier app lifetime. NSRunningApplication is read-only and never activated.
-fn process_identity(pid: i32) -> Option<String> {
+fn process_identity(pid: i32) -> Option<(String, bool)> {
     use objc2::{class, msg_send, runtime::AnyObject};
     let exe = host::executable_path(pid)?;
     objc2::rc::autoreleasepool(|_| unsafe {
@@ -72,9 +72,14 @@ fn process_identity(pid: i32) -> Option<String> {
             return None;
         }
         let started: f64 = msg_send![date, timeIntervalSince1970];
-        started
-            .is_finite()
-            .then(|| format!("{exe}:{}", started.to_bits()))
+        // Classify the same executable that authorizes paste. A separate failed
+        // path lookup must not silently turn a terminal into a multiline editor.
+        started.is_finite().then(|| {
+            (
+                format!("{exe}:{}", started.to_bits()),
+                crate::delivery::decide::known_terminal::uses_terminal_text_policy(&exe),
+            )
+        })
     })
 }
 
@@ -134,6 +139,7 @@ pub(super) fn observe() -> Observation<Identity> {
         && pid.and_then(process_identity) == process;
     let trusted = trusted && unsafe { AXIsProcessTrusted() } != 0;
     let secure_input = secure_input || unsafe { IsSecureEventInputEnabled() } != 0;
+    let (process, terminal) = process.unzip();
     Observation {
         pid,
         process,
@@ -143,10 +149,7 @@ pub(super) fn observe() -> Observation<Identity> {
         coherent,
         secure_input,
         snapshot,
-        terminal: pid.and_then(host::executable_path).is_some_and(|exe| {
-            crate::delivery::decide::known_terminal::is_known_terminal(&exe)
-                && !crate::delivery::decide::messages_app::apple_messages_host(&exe)
-        }),
+        terminal: terminal.unwrap_or(false),
     }
 }
 

@@ -25,7 +25,7 @@ use focus::{build_snapshot, focused_ui_element, snapshot_at};
 
 use super::decide::paste_target::binding_for;
 use super::decide::report::PasteReport;
-use super::decide::{check_insert_text, validate_snapshots, InsertPath, InsertReport};
+use super::decide::{check_insert_text, validate_snapshots, InsertReport};
 use super::types::{PasteBindingDto, TargetSnapshotDto};
 
 /// Serializes inserts (commands run off the main thread and may overlap).
@@ -80,13 +80,17 @@ pub fn paste_target(text: &str, intended: &TargetSnapshotDto) -> Result<PasteRep
 
 /// Re-read focus and require it to still be the validated, insertable field.
 fn focus_still_matches(intended: &TargetSnapshotDto) -> Result<(), String> {
-    if completion::secure_input_enabled() {
-        return Err("Secure Keyboard Entry is on — insert skipped".into());
-    }
+    let secure_input = completion::secure_input_enabled();
     let (element, app_name) =
         focused_ui_element("typing").map_err(|e| format!("typing aborted — {e}"))?;
     let checked = validate_snapshots(intended, build_snapshot(element, app_name, false));
     release(element as CFTypeRef);
+    if checked.kind == "secure" {
+        return Err(super::decide::shared_target::SECURE_FIELD.into());
+    }
+    if secure_input || completion::secure_input_enabled() {
+        return Err("Secure Keyboard Entry is on — insert skipped".into());
+    }
     if checked.insertable && checked.kind == "insertable" {
         return Ok(());
     }
@@ -163,7 +167,11 @@ pub fn insert_text(text: &str, intended: &TargetSnapshotDto) -> Result<InsertRep
             })
     } else {
         Err(super::decide::shared_target::refused(
-            "completion target changed or unavailable",
+            if validated.kind == "secure" {
+                super::decide::shared_target::SECURE_FIELD
+            } else {
+                "completion target changed or unavailable"
+            },
         ))
     };
     if let Err(error) = claim {
@@ -171,18 +179,20 @@ pub fn insert_text(text: &str, intended: &TargetSnapshotDto) -> Result<InsertRep
         return Err(error);
     }
     let before = copy_string_attr(element, "AXValue");
-    let terminal = validated.app_pid.and_then(host::apple_terminal_identity);
-    let result = match super::decide::terminal::choose_path(&validated, before.is_some(), terminal)
-    {
-        InsertPath::Refuse(reason) => Err(super::decide::shared_target::refused(&reason)),
-        InsertPath::TerminalUnicode => {
-            typing::type_terminal(text, || terminal_still_matches(&validated, element))
+    let exe = validated.app_pid.and_then(host::executable_path);
+    let result = super::decide::terminal::insert_for_host(
+        &validated,
+        before.is_some(),
+        exe.as_deref(),
+        text,
+        |payload| {
+            ax_insert::insert_selected(element, &validated, before.unwrap_or_default(), payload)
+        },
+        |payload| {
+            typing::type_terminal(payload, || terminal_still_matches(&validated, element))
                 .map_err(|e| super::decide::shared_target::refused(&e))
-        }
-        InsertPath::AxSelectedText => {
-            ax_insert::insert_selected(element, &validated, before.unwrap_or_default(), text)
-        }
-    };
+        },
+    );
     release(element as CFTypeRef);
     result
 }

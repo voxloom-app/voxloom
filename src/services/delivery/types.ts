@@ -97,6 +97,11 @@ export class InsertError extends Error {
   }
 }
 
+/** Native proved no dispatch and observed a password field. Never retry or Copy. */
+export class SecureFieldError extends InsertError {
+  constructor() { super('secure-field', false); }
+}
+
 /** Structured native insert result (macOS). */
 export interface InsertReport {
   /** Events posted to Terminal, never proof of input-buffer contents. */

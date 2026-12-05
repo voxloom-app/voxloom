@@ -48,6 +48,42 @@ describe('terminal delivery keeps the original text; native flattens it', () => 
     expect(clipboard.copy).not.toHaveBeenCalled();
   });
 
+  it.each(['delivery_validate_target', 'delivery_paste_target', 'delivery_insert_text'])(
+    'never copies when %s observes focus move to a password field', async (stage) => {
+      invoke.mockImplementation(async (command) => {
+        if (command === stage) throw 'delivery-safe-refusal:secure-field';
+        if (command === 'delivery_paste_target') throw 'delivery-safe-refusal:clipboard-unsaved:not saved';
+        return appleTerminal;
+      });
+      const outcome = await deliverTranscript({
+        platform: createTauriDeliveryAdapter(clipboard), intended: appleTerminal, text: MULTI,
+      });
+      expect(outcome).toMatchObject({ status: 'failed', detail: 'Password field: not pasted or copied' });
+      expect(commands().at(-1)).toBe(stage);
+      expect(clipboard.copy).not.toHaveBeenCalled();
+    },
+  );
+
+  it('a password field seen during completion still forbids Copy when validation is unavailable', async () => {
+    const intended = { ...appleTerminal, insertable: false, kind: 'secure' as const, sharedPasteToken: null };
+    invoke.mockRejectedValue(new Error('no current focus'));
+    const outcome = await deliverTranscript({ platform: createTauriDeliveryAdapter(clipboard), intended, text: MULTI });
+    expect(outcome.status).toBe('failed');
+    expect(clipboard.copy).not.toHaveBeenCalled();
+  });
+
+  it('a password refusal with uncertain clipboard cleanup is not a safe failure', async () => {
+    invoke.mockImplementation(async (command) => {
+      if (command === 'delivery_paste_target') throw 'paste refused: secure-field; clipboard cleanup incomplete';
+      return appleTerminal;
+    });
+    const outcome = await deliverTranscript({
+      platform: createTauriDeliveryAdapter(clipboard), intended: appleTerminal, text: MULTI,
+    });
+    expect(outcome).toMatchObject({ status: 'unverified', mayHaveInserted: true });
+    expect(clipboard.copy).not.toHaveBeenCalled();
+  });
+
   it('a terminal refusal still copies the original multi-line text, not a flattened one', async () => {
     invoke.mockImplementation(async (command) => {
       if (command === 'delivery_paste_target') throw 'delivery-safe-refusal:Transcript contains control or line separator — nothing sent';

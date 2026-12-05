@@ -118,8 +118,8 @@ impl<F: Fn() -> Result<(), String>> PasteHost for GuardedMacPaste<F> {
     }
 
     fn preflight(&self) -> Result<(), String> {
-        MacPaste { pid: self.pid }.preflight()?;
-        (self.guard)()
+        (self.guard)()?;
+        MacPaste { pid: self.pid }.preflight()
     }
 
     fn snapshot(&self) -> Option<Self::Saved> {

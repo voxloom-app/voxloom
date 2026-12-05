@@ -8,7 +8,7 @@ import {
   reasonForKind,
   restoreSkippedSuffix,
 } from './messages';
-import { copyFallback, failOutcome, mayHaveInserted } from './fallback';
+import { copyFallback, failOutcome, mayHaveInserted, secureFieldOutcome } from './fallback';
 import { pasteInTerminal, pasteInTarget } from './paste';
 import { isInsertReport } from './reports';
 import { deliveryErrorDetail } from './errors';
@@ -24,7 +24,7 @@ import type {
   InsertReport,
   TargetSnapshot,
 } from './types';
-import { InsertError } from './types';
+import { InsertError, SecureFieldError } from './types';
 
 
 async function readClipboardText(
@@ -62,6 +62,7 @@ async function insertInto(
       return mayHaveInserted(text, report);
     }
     if (!current()) return stale();
+    if (error instanceof SecureFieldError) return secureFieldOutcome(text);
     // Insert API failed after a valid-looking target → Copy + toast, unless
     // the caller must not overwrite the clipboard (a newer copy landed).
     if (!copyAllowed) {
@@ -168,9 +169,7 @@ export async function deliverTranscript(
   }
 
   if (plan.action === 'fail') {
-    return failOutcome(text, plan.reason, {
-      message: 'Failed — Password field: not pasted or copied. Use Copy below.',
-    });
+    return secureFieldOutcome(text);
   }
 
   return copyFallback(platform, text, plan.reason, plan.terminal, options.isCurrent);

@@ -69,6 +69,9 @@ export function planDelivery(
   intended?: TargetSnapshot,
   bound?: PasteBinding | null,
 ): DeliveryPlan {
+  if (intended?.kind === 'secure' || validated.kind === 'secure') {
+    return { action: 'fail', reason: SECURE_FIELD_DETAIL, kind: 'secure' };
+  }
   if (intended
     && typeof intended.sharedPasteToken === 'string' && intended.sharedPasteToken.length > 0
     && intended.sharedPasteToken === validated.sharedPasteToken
@@ -86,16 +89,12 @@ export function planDelivery(
 
   const kind = validated.kind === 'insertable' ? 'unsupported' : validated.kind;
   const reason = validated.reason
-    ?? (kind === 'secure'
-      ? 'secure field — insert skipped'
-      : kind === 'closed'
+    ?? (kind === 'closed'
       ? 'original app closed'
       : kind === 'changed'
       ? 'target changed'
       : 'insert not available');
 
-  // A password field never gets the transcript on the clipboard, even inside a terminal.
-  if (kind === 'secure') return { action: 'fail', reason: SECURE_FIELD_DETAIL, kind };
   const terminal = validated.knownTerminal === true;
   return { action: 'copy', reason, kind, terminal };
 }

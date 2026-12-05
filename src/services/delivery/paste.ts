@@ -7,9 +7,9 @@
  * not restored says so and stays `unverified`.
  */
 
-import { copyFallback, failOutcome, mayHaveInserted } from './fallback';
+import { copyFallback, failOutcome, mayHaveInserted, secureFieldOutcome } from './fallback';
 import { restoreSkippedSuffix, TERMINAL_PASTE_MESSAGE } from './messages';
-import { InsertError } from './types';
+import { InsertError, SecureFieldError } from './types';
 import { isPasteReport } from './reports';
 import { deliveryErrorDetail } from './errors';
 import type { DeliverOptions, DeliveryOutcome, PasteBinding, PasteReport, TargetSnapshot } from './types';
@@ -91,6 +91,7 @@ async function pasteWith(
       return mayHaveInserted(text, report);
     }
     if (!current()) return stale();
+    if (error instanceof SecureFieldError) return secureFieldOutcome(text);
     // Never Copy over a newer clipboard (`changed`).
     if (error.clipboard && insertFallback) return insertFallback(error.clipboard === 'unsaved');
     if (error.clipboard === 'changed') return failOutcome(text, `paste skipped: ${detail}`);

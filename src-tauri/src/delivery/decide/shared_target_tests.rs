@@ -244,6 +244,73 @@ fn retirement_clears_legacy_guards_even_if_target_registry_was_poisoned() {
 }
 
 #[test]
+fn password_field_seen_after_terminal_snapshot_revokes_both_routes_without_copy() {
+    let targets = Targets::new();
+    let mut terminal = observation(Some(1));
+    terminal.terminal = true;
+    let token = snapshot(&targets, &terminal).shared_paste_token.unwrap();
+    let mut password = observation(Some(2));
+    password.snapshot = super::super::test_support::target("secure", Some(7), None);
+    let err = targets.validate(&token, || password).err().unwrap();
+    assert_eq!(err, "delivery-safe-refusal:secure-field");
+    assert!(targets.validate(&token, || terminal).is_err());
+    assert!(targets.claim_legacy(1).is_err());
+}
+
+#[test]
+fn marked_password_during_warmup_returns_secure_without_authority() {
+    let targets = Targets::new();
+    let mut secure = observation(Some(2));
+    secure.snapshot = super::super::test_support::target("secure", Some(7), None);
+    let plain = observation(Some(1));
+    for (first, last) in [(&secure, &plain), (&plain, &secure)] {
+        let reads = AtomicUsize::new(0);
+        let result = targets.snapshot(
+            "test".into(),
+            || {
+                if reads.fetch_add(1, Ordering::SeqCst) == 0 {
+                    first.clone()
+                } else {
+                    last.clone()
+                }
+            },
+            |o| (o.snapshot.clone(), o.element),
+            || {},
+            |_| panic!("no legacy authorization"),
+        );
+        let snap = result.unwrap();
+        assert_eq!(snap.kind, "secure");
+        assert!(!snap.insertable && snap.shared_paste_token.is_none());
+    }
+}
+
+#[test]
+fn password_after_claim_stops_the_transaction_with_the_no_copy_reason() {
+    let targets = Targets::new();
+    let obs = observation(Some(1));
+    let token = snapshot(&targets, &obs).shared_paste_token.unwrap();
+    let reads = AtomicUsize::new(0);
+    let result = targets.deliver(
+        &Mutex::new(()),
+        &token,
+        "text",
+        || {
+            let mut now = obs.clone();
+            if reads.fetch_add(1, Ordering::SeqCst) > 0 {
+                now.snapshot = super::super::test_support::target("secure", Some(7), None);
+            }
+            now
+        },
+        |_, _, _, guard| {
+            assert_eq!(guard().unwrap_err(), SECURE_FIELD);
+            Err(refused(SECURE_FIELD)) // before pasteboard access, or after confirmed cleanup
+        },
+    );
+    assert_eq!(result.unwrap_err(), refused(SECURE_FIELD));
+    assert!(targets.claim_legacy(1).is_err());
+}
+
+#[test]
 fn destination_and_security_matrix_never_dispatches_drift() {
     let base = observation(Some(1));
     let mut variants = Vec::new();

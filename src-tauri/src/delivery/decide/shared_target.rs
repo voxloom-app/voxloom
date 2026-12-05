@@ -6,6 +6,8 @@ use super::report::PasteReport;
 use crate::delivery::types::TargetSnapshotDto;
 
 pub const SAFE_REFUSAL: &str = "delivery-safe-refusal:";
+/// Wire reason: a marked password field forbids automatic Copy as well as insertion.
+pub const SECURE_FIELD: &str = "secure-field";
 pub fn refused(reason: &str) -> String {
     format!("{SAFE_REFUSAL}{reason}")
 }
@@ -149,12 +151,20 @@ impl<I: Clone + PartialEq> Targets<I> {
         if s.generation != generation {
             return Err(refused("completion initialization superseded"));
         }
+        for seen in [&first.snapshot, &snapshot, &now.snapshot] {
+            if seen.kind == "secure" {
+                let mut secure = seen.clone();
+                secure.shared_paste_token = None;
+                secure.paste_terminal = false;
+                secure.paste_app = None;
+                return Ok(secure);
+            }
+        }
         let same_scope =
             first.pid == now.pid && first.process == now.process && first.window == now.window;
         if !same_scope
             || !now.trusted
             || now.secure_input
-            || now.snapshot.kind == "secure"
             || (first.snapshot.insertable && first.element != now.element)
         {
             let mut refused = TargetSnapshotDto::unavailable(
@@ -218,7 +228,11 @@ impl<I: Clone + PartialEq> Targets<I> {
                 s.legacy_generation = None;
                 s.legacy_claimed = false;
             }
-            return Err(refused("completion destination changed or unavailable"));
+            return Err(refused(if observed.snapshot.kind == "secure" {
+                SECURE_FIELD
+            } else {
+                "completion destination changed or unavailable"
+            }));
         }
         let s = self
             .state
@@ -294,6 +308,10 @@ impl<I: Clone + PartialEq> Targets<I> {
         };
         let guard = || {
             let now = observe();
+            if now.snapshot.kind == "secure" {
+                // The paste transaction adds the safe-refusal prefix only after cleanup.
+                return Err(SECURE_FIELD.into());
+            }
             let s = self
                 .state
                 .lock()

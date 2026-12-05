@@ -42,6 +42,11 @@ pub fn is_known_terminal(exe_path: &str) -> bool {
         || bundle_name(exe_path).is_some_and(|name| HINT_ONLY_BUNDLES.contains(&name.as_str()))
 }
 
+/// Unlike the legacy hint flag, terminal payload rules never apply to Messages.
+pub fn uses_terminal_text_policy(exe_path: &str) -> bool {
+    is_known_terminal(exe_path) && !apple_messages_host(exe_path)
+}
+
 /// App bundle path of a paste-route app (`/Applications/WezTerm.app`), else
 /// None. With the pid it identifies the app a paste is bound to.
 pub fn paste_app(exe_path: &str) -> Option<String> {

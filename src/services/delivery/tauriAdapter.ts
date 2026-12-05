@@ -13,7 +13,7 @@ import type {
   PasteReport,
   TargetSnapshot,
 } from './types';
-import { InsertError } from './types';
+import { InsertError, SecureFieldError } from './types';
 
 interface NativeTargetDto {
   appName: string | null;
@@ -76,6 +76,7 @@ async function tauriClipboardRead(): Promise<ClipboardSnapshot> {
 }
 
 const SAFE_REFUSAL = 'delivery-safe-refusal:';
+const SECURE_FIELD_REFUSAL = `${SAFE_REFUSAL}secure-field`;
 const CLIPBOARD_REFUSALS = [
   ['unsaved', `${SAFE_REFUSAL}clipboard-unsaved:`],
   ['changed', `${SAFE_REFUSAL}clipboard-changed:`],
@@ -94,6 +95,7 @@ function nativeError(error: unknown): InsertError {
   if (typeof error !== 'string' || !error.startsWith(SAFE_REFUSAL)) {
     return new InsertError(deliveryErrorDetail(error), true);
   }
+  if (error === SECURE_FIELD_REFUSAL) return new SecureFieldError();
   for (const [clipboard, tag] of CLIPBOARD_REFUSALS) {
     if (error.startsWith(tag)) return new InsertError(error.slice(tag.length), false, clipboard);
   }
@@ -172,7 +174,7 @@ export function createTauriDeliveryAdapter(
           sharedPasteToken: null,
           pasteTerminal: false,
           pasteApp: null,
-          kind: 'unavailable',
+          kind: error === SECURE_FIELD_REFUSAL ? 'secure' : 'unavailable',
           reason: `native validate failed: ${detail}`,
         };
       }

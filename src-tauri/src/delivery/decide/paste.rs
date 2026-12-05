@@ -7,7 +7,7 @@
 //! automatically retry/Copy. `Ok` means paste dispatched, NOT insertion proven.
 
 use super::report::PasteReport;
-use super::terminal::check_terminal_text;
+use super::terminal::prepare_terminal_text;
 
 #[path = "pasteboard_policy.rs"]
 pub mod pasteboard_policy;
@@ -91,13 +91,13 @@ pub fn require_marker(attached: bool) -> Result<(), String> {
 pub fn paste_text<H: PasteHost>(host: &H, text: &str) -> Result<PasteReport, String> {
     // Terminals get one line: the history entry keeps the original text.
     let flat;
-    let (text, checked) = if host.terminal_policy() {
-        flat = super::flatten_terminal_text(text);
-        (flat.as_str(), check_terminal_text(&flat))
+    let text = if host.terminal_policy() {
+        flat = prepare_terminal_text(text).map_err(|e| super::shared_target::refused(&e))?;
+        flat.as_str()
     } else {
-        (text, super::check_insert_text(text))
+        super::check_insert_text(text).map_err(|e| super::shared_target::refused(&e))?;
+        text
     };
-    checked.map_err(|e| format!("delivery-safe-refusal:{e}"))?;
     host.preflight()
         .map_err(|e| format!("delivery-safe-refusal:{e}"))?;
     let before = host.change_count();

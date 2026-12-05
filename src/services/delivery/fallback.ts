@@ -10,6 +10,7 @@ import {
 } from './messages';
 import type { DeliverOptions, DeliveryOutcome, InsertReport } from './types';
 import { ClipboardWriteSkippedError } from '../clipboard';
+import { SECURE_FIELD_DETAIL } from './policy';
 
 export function failOutcome(
   text: string,
@@ -25,6 +26,12 @@ export function failOutcome(
     text,
     ...extras,
   };
+}
+
+export function secureFieldOutcome(text: string): DeliveryOutcome {
+  return failOutcome(text, SECURE_FIELD_DETAIL, {
+    message: `Failed — ${SECURE_FIELD_DETAIL}. Use Copy below.`,
+  });
 }
 
 /**

@@ -29,10 +29,37 @@ pub fn choose_path(
     }
 }
 
-/// Whole-payload guard shared by every terminal route (Unicode typing and
-/// paste, which Messages also takes). Callers first flatten line breaks and
-/// tabs to spaces (`flatten_terminal_text`); any other control character is
-/// refused here, never sanitized.
+/// Select the native insert fallback from the validated element's executable,
+/// not the display flags on the caller's snapshot.
+pub fn insert_for_host(
+    target: &TargetSnapshotDto,
+    value_readable: bool,
+    exe: Option<&str>,
+    text: &str,
+    ax: impl FnOnce(&str) -> Result<super::InsertReport, String>,
+    unicode: impl FnOnce(&str) -> Result<super::InsertReport, String>,
+) -> Result<super::InsertReport, String> {
+    match choose_path(target, value_readable, exe.map(apple_terminal_host)) {
+        InsertPath::Refuse(reason) => Err(super::shared_target::refused(&reason)),
+        InsertPath::TerminalUnicode => unicode(text),
+        InsertPath::AxSelectedText
+            if exe.is_some_and(super::known_terminal::uses_terminal_text_policy) =>
+        {
+            let payload =
+                prepare_terminal_text(text).map_err(|e| super::shared_target::refused(&e))?;
+            ax(&payload)
+        }
+        InsertPath::AxSelectedText => ax(text),
+    }
+}
+
+/// Prepare the dispatched payload only; Copy and History keep the original.
+pub fn prepare_terminal_text(text: &str) -> Result<String, String> {
+    let flat = super::flatten_terminal_text(text);
+    check_terminal_text(&flat)?;
+    Ok(flat)
+}
+
 pub fn check_terminal_text(text: &str) -> Result<(), String> {
     super::check_typing_text(text)?;
     if text.encode_utf16().count() > 4096 {
@@ -46,12 +73,11 @@ pub fn dispatch(
     mut still_target: impl FnMut() -> Result<(), String>,
     mut post: impl FnMut(&[u16]) -> Result<(), String>,
 ) -> Result<super::InsertReport, String> {
-    let text = &super::flatten_terminal_text(text);
-    check_terminal_text(text)?;
+    let text = prepare_terminal_text(text)?;
     use super::report::TerminalDispatch;
     let start = std::time::Instant::now();
     let mut posted = 0;
-    for chunk in super::utf16_chunks(text, super::KEY_EVENT_UTF16_MAX) {
+    for chunk in super::utf16_chunks(&text, super::KEY_EVENT_UTF16_MAX) {
         let check = if start.elapsed() >= std::time::Duration::from_secs(5) {
             Err("Terminal dispatch deadline exceeded".into())
         } else {
@@ -107,6 +133,49 @@ mod tests {
             assert!(
                 dispatch(&text, || panic!("preflight first"), |_| panic!("no events")).is_err()
             );
+        }
+    }
+
+    #[test]
+    fn native_ax_fallback_prepares_text_for_terminal_hosts_only() {
+        let field = target("insertable", Some(7), Some("7:AXTextArea:#1"));
+        let original = "one\r\ntwo\tthree";
+        let warp = "/Applications/Warp.app/Contents/MacOS/stable";
+        for (exe, expected) in [
+            (warp, "one two three"),
+            (
+                "/Applications/iTerm.app/Contents/MacOS/iTerm2",
+                "one two three",
+            ),
+            (
+                "/System/Applications/Messages.app/Contents/MacOS/Messages",
+                original,
+            ),
+            ("/Applications/Editor.app/Contents/MacOS/editor", original),
+        ] {
+            insert_for_host(
+                &field,
+                true,
+                Some(exe),
+                original,
+                |payload| {
+                    assert_eq!(payload, expected);
+                    Ok(Default::default())
+                },
+                |_| panic!("not Apple Terminal"),
+            )
+            .unwrap();
+        }
+        for unsafe_text in ["one\n\u{1b}".into(), "x".repeat(4097)] {
+            assert!(insert_for_host(
+                &field,
+                true,
+                Some(warp),
+                &unsafe_text,
+                |_| panic!("no AX write"),
+                |_| panic!("no Unicode events")
+            )
+            .is_err());
         }
     }
 
