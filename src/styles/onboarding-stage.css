@@ -54,7 +54,8 @@
   gap: 16px 28px;
   margin: 0 calc(var(--gut-e) * -1) 16px calc(var(--gut-s) * -1);
   overflow: hidden;
-  padding: 0 var(--loom-tail) 0 var(--gut-s);
+  /* Tight serif line boxes need ink room below descenders inside this clip. */
+  padding: 0 var(--loom-tail) 2px var(--gut-s);
   position: relative;
 }
 .guided-hero:has(> .loom-line) h2 { flex: 0 1 auto; margin: 0; min-width: 0; text-shadow: 0 0 8px rgba(17, 17, 24, .85); z-index: 1; }

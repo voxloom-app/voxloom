@@ -1,5 +1,5 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppProvider, useApp } from '../../src/app/AppContext';
 import { initialSettings } from '../../src/domain/fixtures';
 import { getLanguageChoice, getLocale, LOCALE_HINT_KEY, setLanguage, supportedLocales } from '../../src/i18n/locale';
@@ -21,7 +21,19 @@ function Probe() {
   return <output data-testid="preference">{state.settings.uiLanguage}</output>;
 }
 
-afterEach(() => { vi.restoreAllMocks(); setLanguage('en'); });
+beforeEach(() => {
+  // A rapid hydration transition can resolve Vitest's second dynamic import to
+  // the actual event module instead of its mock (also reproduced on pinned base
+  // with fr → en). Own the underlying synthetic transport too, so the unchanged
+  // production emit is observed rather than swallowed for missing native IPC.
+  vi.stubGlobal('__TAURI_INTERNALS__', {
+    invoke: async (command: string, args: { event: string; payload: unknown }) => {
+      if (command === 'plugin:event|emit') return bridge.emit(args.event, args.payload);
+      throw new Error(`Unexpected synthetic transport command: ${command}`);
+    },
+  });
+});
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); setLanguage('en'); });
 
 describe('native menu locale presentation boundary', () => {
   it.each([
@@ -29,6 +41,8 @@ describe('native menu locale presentation boundary', () => {
     ['it-CH', 'it'], ['pt-PT', 'pt-BR'], ['JA-jp', 'ja'], ['KO-kr', 'ko'],
     ['zh-Hans-TW-u-nu-latn', 'zh-Hans'], ['zh-Hant-CN', 'zh-Hant'],
     ['zh-TW', 'zh-Hant'], ['zh-Latn-TW', 'en'], ['ZH-latn-tw-u-nu-latn', 'en'], ['system', 'ko'],
+    ['PL-latn-pl-u-nu-latn', 'pl'], ['NL-be', 'nl'], ['UK-cyrl-ua', 'uk'], ['RU-kz', 'ru'],
+    ['pl-Cyrl', 'en'], ['nl-Arab', 'en'], ['uk-Latn', 'en'], ['ru-Latn', 'en'],
   ])('sends only the resolved canonical locale for saved %s', async (choice, locale) => {
     vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['ko-KR', 'ja-JP']);
     setLanguage(choice);
@@ -54,8 +68,7 @@ describe('native menu locale presentation boundary', () => {
     await act(async () => {});
   });
 
-  it('keeps a durable unknown explicit script exact while native presentation stays English', async () => {
-    const choice = 'ZH-latn-tw-u-nu-latn';
+  it.each(['ZH-latn-tw-u-nu-latn', 'PL-cyrl-pl', 'NL-arab-be', 'UK-latn-ua', 'RU-latn-kz'])('keeps durable unsupported script %s exact while native presentation stays English', async (choice) => {
     const languages = vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['ko-KR']);
     const file: SettingsFile = { version: 2, onboardingComplete: true, settings: { ...initialSettings, uiLanguage: choice } };
     const io = createMemorySettingsIo(serializeSettingsFile(file.settings, file.onboardingComplete, { futureFlag: { keep: true } }));

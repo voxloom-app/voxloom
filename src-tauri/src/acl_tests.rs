@@ -87,6 +87,26 @@ fn localized_app_menu_production_handler_validates_before_native_work() {
             serde_json::json!("ko"),
             serde_json::json!("zh-Hans"),
             serde_json::json!("zh-Hant"),
+            serde_json::json!("pl"),
+            serde_json::json!("nl"),
+            serde_json::json!("uk"),
+            serde_json::json!("ru"),
+            serde_json::json!("sv"),
+            serde_json::json!("pl-PL"),
+            serde_json::json!("NL"),
+            serde_json::json!("uk-Cyrl"),
+            serde_json::json!("ru-RU-u-nu-latn"),
+            serde_json::json!("pl_Latn"),
+            serde_json::json!("pl-u-nu-latn"),
+            serde_json::json!("nl-Latn-BE"),
+            serde_json::json!("uk-Cyrl-UA"),
+            serde_json::json!("ru-Cyrl"),
+            serde_json::json!("pl\u{0}"),
+            serde_json::json!({ "pl": null }),
+            serde_json::json!({ "nl": null }),
+            serde_json::json!({ "uk": null }),
+            serde_json::json!({ "ru": null }),
+            serde_json::json!(["ru"]),
             serde_json::json!("fr-CA"),
             serde_json::json!("de-AT"),
             serde_json::json!("it-CH"),
@@ -149,6 +169,10 @@ fn localized_app_menu_production_handler_validates_before_native_work() {
                         | "ko"
                         | "zh-Hans"
                         | "zh-Hant"
+                        | "pl"
+                        | "nl"
+                        | "uk"
+                        | "ru"
                 )
             ) {
                 #[cfg(target_os = "macos")]

@@ -7,7 +7,7 @@ export const ptBR: Record<keyof typeof fr, string> = {
   'Dictionary': 'Dicionário',
   'Ready': 'Pronto',
   'Listening': 'Ouvindo',
-  'Transcribing': 'Transcrevendo',
+  'Transcribing': 'Transcrição',
   'Cleaning up': 'Revisando',
   'Starting…': 'Iniciando…',
   'Setup incomplete': 'Configuração incompleta',

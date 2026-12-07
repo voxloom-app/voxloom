@@ -11,11 +11,30 @@ async function accessible(page: Page) {
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations.filter(item => item.impact === 'serious' || item.impact === 'critical')).toEqual([]);
 }
-async function fits(page: Page) {
+async function fits(page: Page, measureTabText = false) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-  const clipped = await page.locator('button, select, .voice-path__label').evaluateAll(elements => elements.filter(element => {
+  const clipped = await page.locator('button, select, .voice-path__label').evaluateAll((elements, measureTabText) => elements.filter(element => {
     const style = getComputedStyle(element);
     if (style.visibility === 'hidden' || !element.getClientRects().length || element.closest('[hidden]')) return false;
+    if (measureTabText && element.matches('.voice-path__stop')) {
+      // The tab's knot paints beyond the button; scrollWidth includes that
+      // ornament. Only actual text cut by a clipping ancestor is a text defect.
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        if (!node.textContent?.trim() || node.parentElement?.closest('.sr-only, [hidden]')) continue;
+        const range = document.createRange(); range.selectNodeContents(node);
+        for (const rect of range.getClientRects()) {
+          if (rect.left < -1 || rect.right > innerWidth + 1) return true;
+          for (let parent: Element | null = node.parentElement; parent; parent = parent.parentElement) {
+            if (!/(hidden|clip|auto|scroll)/.test(getComputedStyle(parent).overflowX)) continue;
+            const clip = parent.getBoundingClientRect();
+            if (rect.left < clip.left - 1 || rect.right > clip.right + 1) return true;
+          }
+        }
+      }
+      return false;
+    }
     // Rail halos and the ledger's negative-margin knot deliberately paint
     // beyond their boxes. Measure their actual labels, not the decoration.
     if (element.matches('.nav-button, .ledger-stamp')) {
@@ -27,7 +46,7 @@ async function fits(page: Page) {
       return bounds.left < button.left || bounds.right > button.right;
     }
     return element.scrollWidth > element.clientWidth + 2;
-  }).map(element => ({ text: element.textContent?.trim(), width: element.clientWidth, scroll: element.scrollWidth })));
+  }).map(element => ({ text: element.textContent?.trim(), width: element.clientWidth, scroll: element.scrollWidth })), measureTabText);
   expect(clipped).toEqual([]);
 }
 
@@ -102,6 +121,41 @@ test('explicit overrides switch live across roots, persist on relaunch and retai
   await page.screenshot({ path: info.outputPath('spanish-relaunch.png') });
   await secondary.close();
 });
+
+test('tab text-fit oracle ignores a decorative knot but rejects actual clipped text', async ({ page }) => {
+  await page.setContent('<style>.voice-path__stop{position:relative;width:120px;font:16px sans-serif}.voice-path__stop::after{position:absolute;left:125px;width:20px;content:"◆"}</style><button class="voice-path__stop">Systeem</button>');
+  await expect(fits(page)).rejects.toThrow();
+  await fits(page, true);
+  await page.addStyleTag({ content: '.voice-path__stop{width:20px;overflow:hidden}' });
+  await expect(fits(page, true)).rejects.toThrow();
+});
+
+for (const colorScheme of ['dark', 'light'] as const) {
+  test(`batch four/${colorScheme}: public Settings choices persist in development and production`, async ({ browser }, info) => {
+    const context = await browser.newContext({ locale: 'en-US', colorScheme, viewport: { width: 640, height: 620 } });
+    const page = await context.newPage();
+    await page.goto(info.project.use.baseURL + '/settings.html');
+    for (const [locale, heading, title] of [
+      ['pl', 'Ustawienia', 'Wygląd'], ['nl', 'Instellingen', 'Weergave'],
+      ['uk', 'Налаштування', 'Вигляд'], ['ru', 'Настройки', 'Оформление'],
+    ]) {
+      await page.locator('#settings-tab-appearance').click();
+      const picker = page.locator('#settings-ui-language');
+      await picker.selectOption(locale);
+      await expect(page.locator('html')).toHaveAttribute('lang', locale);
+      await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+      await expect(page).toHaveTitle(title);
+      await fits(page, true);
+      await accessible(page);
+      await page.screenshot({ path: info.outputPath(`${locale}-${colorScheme}-public-settings.png`) });
+      await page.reload();
+      await expect(page.locator('html')).toHaveAttribute('lang', locale);
+      await page.locator('#settings-tab-appearance').click();
+      await expect(picker).toHaveValue(locale);
+    }
+    await context.close();
+  });
+}
 
 test('the production HUD follows supported locale metadata with no new native authority or clipped result', async ({ page }, info) => {
   await openOverlay(page);

@@ -7,9 +7,9 @@ import {
 afterEach(() => { vi.restoreAllMocks(); setLanguage('en'); });
 
 describe('expanded interface locale boundary', () => {
-  it('exposes the fixed ten choices with native names', () => {
-    expect(supportedLocales).toEqual(['en', 'fr', 'es', 'de', 'it', 'pt-BR', 'ja', 'ko', 'zh-Hans', 'zh-Hant']);
-    expect(languageNames).toEqual({ en: 'English', fr: 'Français', es: 'Español', de: 'Deutsch', it: 'Italiano', 'pt-BR': 'Português (Brasil)', ja: '日本語', ko: '한국어', 'zh-Hans': '简体中文', 'zh-Hant': '繁體中文' });
+  it('exposes the fixed fourteen choices with native names', () => {
+    expect(supportedLocales).toEqual(['en', 'fr', 'es', 'de', 'it', 'pt-BR', 'ja', 'ko', 'zh-Hans', 'zh-Hant', 'pl', 'nl', 'uk', 'ru']);
+    expect(languageNames).toEqual({ en: 'English', fr: 'Français', es: 'Español', de: 'Deutsch', it: 'Italiano', 'pt-BR': 'Português (Brasil)', ja: '日本語', ko: '한국어', 'zh-Hans': '简体中文', 'zh-Hant': '繁體中文', pl: 'Polski', nl: 'Nederlands', uk: 'Українська', ru: 'Русский' });
   });
 
   it.each([
@@ -22,11 +22,11 @@ describe('expanded interface locale boundary', () => {
   });
 
   it('respects ordered System candidates and explicit preferences', () => {
-    expect(resolveLocale('system', ['nl-NL', 'PT-br', 'de-AT'])).toBe('pt-BR');
+    expect(resolveLocale('system', ['sv-SE', 'PT-br', 'de-AT'])).toBe('pt-BR');
     expect(resolveLocale('system', ['de-AT', 'it-CH'])).toBe('de');
     expect(resolveLocale('system', ['it-CH', 'fr-CA'])).toBe('it');
     expect(resolveLocale('it', ['de-DE'])).toBe('it');
-    expect(resolveLocale('nl-NL', ['it-IT'])).toBe('en');
+    expect(resolveLocale('sv-SE', ['it-IT'])).toBe('en');
     expect(resolveLocale('system', ['not a tag', 'es-MX'])).toBe('es');
   });
 

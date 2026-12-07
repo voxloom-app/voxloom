@@ -40,16 +40,16 @@ export async function openOverlay(page: Page) {
     });
   });
   await page.goto('/overlay.html');
-  await page.waitForFunction(() => (window as HudWindow).__hudTest.ready());
+  await page.waitForFunction(() => (window as unknown as HudWindow).__hudTest.ready());
 }
 
 export async function emit(page: Page, name: string, payload: Record<string, unknown>) {
-  await page.evaluate(({ name, payload }) => (window as HudWindow).__hudTest.emit(name, payload), { name, payload });
+  await page.evaluate(({ name, payload }) => (window as unknown as HudWindow).__hudTest.emit(name, payload), { name, payload });
 }
 
 export async function levels(page: Page, values: number[], generation = 1) {
   await page.evaluate(({ values, generation }) => {
-    for (const level of values) (window as HudWindow).__hudTest.emit('capture:event', {
+    for (const level of values) (window as unknown as HudWindow).__hudTest.emit('capture:event', {
       generation, kind: 'capture-level', level, request_id: `synthetic-${generation}`,
     });
   }, { values, generation });
