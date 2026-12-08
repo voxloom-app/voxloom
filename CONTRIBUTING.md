@@ -151,7 +151,8 @@ For documentation-only changes, check links, commands, Markdown rendering and
 
 Settings → Appearance → **App language** changes the interface immediately:
 System, English, Français, Español, Deutsch, Italiano, Português (Brasil), 日本語,
-한국어, 简体中文, 繁體中文, Polski, Nederlands, Українська or Русский.
+한국어, 简体中文, 繁體中文, Polski, Nederlands, Українська, Русский,
+Bahasa Indonesia, हिन्दी, বাংলা or ਪੰਜਾਬੀ (ਗੁਰਮੁਖੀ).
 It does not change the speech model, dictation language, cleanup prompts,
 stored shortcut tokens or user content.
 System matches the ordered browser/WebView language list, canonicalizing tags
@@ -170,6 +171,17 @@ the exact saved preference but displays English, without trying System languages
 System skips unsupported-script candidates in its original order. Formatting
 uses a matching system region/extensions only when its script also matches
 the available catalog; it never borrows an unsupported explicit script.
+Indonesian, Hindi and Bengali regional tags resolve to `id`, `hi` and `bn`.
+Their explicit supported scripts are `Latn`, `Deva` and `Beng`; unsupported
+explicit scripts preserve the saved preference but display English.
+Punjabi uses explicit or inferred script: `pa` and `pa-IN` resolve to `pa-Guru`,
+while `pa-PK` infers Arabic script and is unsupported. Explicit script wins over
+region (`pa-Guru-PK` resolves to Gurmukhi; `pa-Arab-IN` never does). Unsupported
+scripts such as `pa-Arab`, `pa-Latn` and `pa-Zzzz` display English for an explicit
+saved choice, without trying System; System skips them in original order.
+The Gurmukhi catalog is script-only, not India-only: formatting retains matching
+Gurmukhi system regions and Unicode extensions, including `pa-Guru-PK`, but
+never borrows Arabic-script formatting. This does not add Shahmukhi/RTL support.
 Chinese uses `Intl.Locale` likely subtags: bare `zh` and `zh-CN`, `zh-SG`,
 `zh-MY` resolve to `zh-Hans`; `zh-TW`, `zh-HK`, `zh-MO` resolve to `zh-Hant`.
 An explicit script takes precedence over the region (`zh-Hans-TW` stays Hans,
@@ -212,7 +224,7 @@ When adding or updating copy:
 5. Check main, standalone Settings, every guided step and the listen-only HUD.
    The main/Settings roots call `app_menu_set_locale({ locale })` with exactly
    `en`, `fr`, `es`, `de`, `it`, `pt-BR`, `ja`, `ko`, `zh-Hans`, `zh-Hant`, `pl`,
-   `nl`, `uk` or `ru` as a
+   `nl`, `uk`, `ru`, `id`, `hi`, `bn` or `pa-Guru` as a
    string. Regional, differently cased or extended tags may resolve in the
    frontend but do not grant additional native command or HUD metadata authority.
    Keep its fixed native
@@ -229,11 +241,15 @@ When adding or updating copy:
    generators use the working directory: run them in an owned disposable
    working directory to avoid overwriting tracked screenshot baselines.
    `localization-expansion.spec.ts` reuses its text-ink and pairwise-overlap
-   oracles for Polish/Dutch/Ukrainian/Russian at 640×620, dark/light, all main
+   oracles for Polish/Dutch/Ukrainian/Russian and Indonesian/Hindi/Bengali/
+   Punjabi Gurmukhi at 640×620, dark/light, all main
    and standalone Settings panes, guided steps, live switching and drafts.
    Its providerless HUD checks use the production listening/result placements,
    Mac and non-Mac shortcut labels, delayed clocks and uncertain results, with
-   actual rendered-font receipts. These browser platform branches do not prove
+   actual rendered-font receipts. The new batch also covers both platform inputs
+   for main/standalone Settings, setup and public Large text; component-only
+   guided Large-text stress is explicitly distinguished from provider persistence.
+   These browser platform branches do not prove
    native macOS or Windows behavior.
 
 Fluent-language review is separate from automated correctness checks. Machine-

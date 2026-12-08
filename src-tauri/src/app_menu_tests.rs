@@ -5,12 +5,28 @@ use std::collections::{BTreeMap, BTreeSet};
 fn resolved_menu_locales_are_fixed_and_reject_label_or_command_injection() {
     for value in [
         "en", "fr", "es", "de", "it", "pt-BR", "ja", "ko", "zh-Hans", "zh-Hant", "pl", "nl", "uk",
-        "ru",
+        "ru", "id", "hi", "bn", "pa-Guru",
     ] {
         assert!(serde_json::from_value::<MenuLocale>(serde_json::json!(value)).is_ok());
     }
     for value in [
         serde_json::json!("system"),
+        serde_json::json!("ID"),
+        serde_json::json!("id-ID"),
+        serde_json::json!("hi-Deva-IN"),
+        serde_json::json!("bn-BD-u-nu-beng"),
+        serde_json::json!("pa"),
+        serde_json::json!("pa-IN"),
+        serde_json::json!("pa-PK"),
+        serde_json::json!("pa-Guru-PK"),
+        serde_json::json!("pa-Arab-IN"),
+        serde_json::json!("PA-guru"),
+        serde_json::json!("pa-Guru-u-nu-guru"),
+        serde_json::json!({ "id": null }),
+        serde_json::json!({ "hi": null }),
+        serde_json::json!({ "bn": null }),
+        serde_json::json!({ "pa-Guru": null }),
+        serde_json::json!(["pa-Guru"]),
         serde_json::json!("sv"),
         serde_json::json!("pl-PL"),
         serde_json::json!("NL"),
@@ -223,6 +239,176 @@ fn expanded_menu_locales_keep_the_same_paths_and_restore_english() {
             english
         );
     }
+}
+
+#[test]
+fn batch5_menu_labels_preserve_paths_and_english_restoration() {
+    let english = localized_labels(MenuLocale::En).collect::<BTreeMap<_, _>>();
+    for (wire, settings, edit, close, quit) in [
+        (
+            "id",
+            "Pengaturan…",
+            "Edit",
+            "Tutup Jendela",
+            "Keluar dari Voxloom",
+        ),
+        ("hi", "सेटिंग्स…", "संपादन", "विंडो बंद करें", "Voxloom बंद करें"),
+        ("bn", "সেটিংস…", "সম্পাদনা", "উইন্ডো বন্ধ করুন", "Voxloom বন্ধ করুন"),
+        ("pa-Guru", "ਸੈਟਿੰਗਾਂ…", "ਸੋਧ", "ਵਿੰਡੋ ਬੰਦ ਕਰੋ", "Voxloom ਬੰਦ ਕਰੋ"),
+    ] {
+        let locale = serde_json::from_value::<MenuLocale>(serde_json::json!(wire))
+            .expect("new exact locale must pass the native boundary");
+        let labels = localized_labels(locale).collect::<Vec<_>>();
+        let translated = labels.iter().copied().collect::<BTreeMap<_, _>>();
+        assert_eq!(translated.len(), 22, "{wire}");
+        assert_eq!(labels.len(), translated.len(), "no duplicate paths: {wire}");
+        assert_eq!(
+            translated.keys().collect::<Vec<_>>(),
+            english.keys().collect::<Vec<_>>()
+        );
+        assert_eq!(translated[&[0, 2][..]], settings);
+        assert_eq!(translated[&[2][..]], edit);
+        assert_eq!(translated[&[1, 0][..]], close);
+        assert_eq!(translated[&[4, 3][..]], close);
+        assert_eq!(translated[&[0, 9][..]], quit);
+        for (_, text) in labels {
+            assert!(!text.is_empty());
+            assert!(!text.chars().any(char::is_control));
+            assert!(!text.contains(['<', '>', '&']));
+        }
+        assert_eq!(
+            localized_labels(MenuLocale::En).collect::<BTreeMap<_, _>>(),
+            english
+        );
+    }
+}
+
+#[test]
+fn batch5_author_menu_suggestions_keep_native_terminology() {
+    let id = localized_labels(serde_json::from_value(serde_json::json!("id")).unwrap())
+        .map(|(_, text)| text)
+        .collect::<Vec<_>>();
+    assert_eq!(
+        id,
+        [
+            "Mengenai Voxloom",
+            "Pengaturan…",
+            "Layanan",
+            "Sembunyikan Voxloom",
+            "Sembunyikan Lainnya",
+            "Keluar dari Voxloom",
+            "Berkas",
+            "Tutup Jendela",
+            "Edit",
+            "Urungkan",
+            "Ulangi",
+            "Potong",
+            "Salin",
+            "Tempel",
+            "Pilih Semua",
+            "Tampilan",
+            "Alihkan Layar Penuh",
+            "Jendela",
+            "Minimalkan",
+            "Perbesar/Perkecil",
+            "Tutup Jendela",
+            "Bantuan",
+        ]
+    );
+    let hi = localized_labels(serde_json::from_value(serde_json::json!("hi")).unwrap())
+        .map(|(_, text)| text)
+        .collect::<Vec<_>>();
+    assert_eq!(
+        hi,
+        [
+            "Voxloom के बारे में",
+            "सेटिंग्स…",
+            "सेवाएँ",
+            "Voxloom छिपाएँ",
+            "अन्य ऐप छिपाएँ",
+            "Voxloom बंद करें",
+            "फ़ाइल",
+            "विंडो बंद करें",
+            "संपादन",
+            "पूर्ववत करें",
+            "दोहराएँ",
+            "काटें",
+            "कॉपी करें",
+            "चिपकाएँ",
+            "सभी चुनें",
+            "दृश्य",
+            "पूरी स्क्रीन चालू/बंद करें",
+            "विंडो",
+            "छोटा करें",
+            "ज़ूम",
+            "विंडो बंद करें",
+            "मदद",
+        ]
+    );
+    let pa = localized_labels(serde_json::from_value(serde_json::json!("pa-Guru")).unwrap())
+        .map(|(_, text)| text)
+        .collect::<Vec<_>>();
+    assert_eq!(
+        pa,
+        [
+            "Voxloom ਬਾਰੇ",
+            "ਸੈਟਿੰਗਾਂ…",
+            "ਸੇਵਾਵਾਂ",
+            "Voxloom ਲੁਕਾਓ",
+            "ਹੋਰ ਐਪਾਂ ਲੁਕਾਓ",
+            "Voxloom ਬੰਦ ਕਰੋ",
+            "ਫ਼ਾਈਲ",
+            "ਵਿੰਡੋ ਬੰਦ ਕਰੋ",
+            "ਸੋਧ",
+            "ਪਿਛਲਾ ਬਦਲਾਅ ਵਾਪਸ ਲਓ",
+            "ਬਦਲਾਅ ਮੁੜ ਕਰੋ",
+            "ਕੱਟੋ",
+            "ਨਕਲ ਕਰੋ",
+            "ਚਿਪਕਾਓ",
+            "ਸਭ ਚੁਣੋ",
+            "ਵੇਖੋ",
+            "ਪੂਰੀ ਸਕ੍ਰੀਨ ਚਾਲੂ ਜਾਂ ਬੰਦ ਕਰੋ",
+            "ਵਿੰਡੋ",
+            "ਛੋਟਾ ਕਰੋ",
+            "ਆਕਾਰ ਬਦਲੋ",
+            "ਵਿੰਡੋ ਬੰਦ ਕਰੋ",
+            "ਮਦਦ",
+        ]
+    );
+}
+
+#[test]
+fn batch5_bengali_author_menu_suggestions_keep_native_terminology() {
+    let bn = localized_labels(serde_json::from_value(serde_json::json!("bn")).unwrap())
+        .map(|(_, text)| text)
+        .collect::<Vec<_>>();
+    assert_eq!(
+        bn,
+        [
+            "Voxloom সম্পর্কে",
+            "সেটিংস…",
+            "পরিষেবা",
+            "Voxloom লুকান",
+            "অন্যগুলো লুকান",
+            "Voxloom বন্ধ করুন",
+            "ফাইল",
+            "উইন্ডো বন্ধ করুন",
+            "সম্পাদনা",
+            "পূর্বাবস্থায় ফেরান",
+            "আবার করুন",
+            "কেটে নিন",
+            "কপি করুন",
+            "পেস্ট করুন",
+            "সব বেছে নিন",
+            "দেখুন",
+            "পূর্ণ পর্দা চালু/বন্ধ করুন",
+            "উইন্ডো",
+            "ছোট করে রাখুন",
+            "জুম করুন",
+            "উইন্ডো বন্ধ করুন",
+            "সাহায্য",
+        ]
+    );
 }
 
 #[test]

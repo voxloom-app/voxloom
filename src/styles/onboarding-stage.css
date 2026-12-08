@@ -58,6 +58,9 @@
   padding: 0 var(--loom-tail) 2px var(--gut-s);
   position: relative;
 }
+/* Kohinoor Bangla's upper vowel marks extend above the tight serif line box.
+   Keep them inside the finish hero's real overflow clip at both text sizes. */
+:where(:lang(bn)) .guided-hero:has(> .loom-line) { padding-top: 3px; }
 .guided-hero:has(> .loom-line) h2 { flex: 0 1 auto; margin: 0; min-width: 0; text-shadow: 0 0 8px rgba(17, 17, 24, .85); z-index: 1; }
 /* Voice comes in from the rail's selvedge (lime) and leaves the shuttle as text (cyan). */
 .guided-hero:has(> .loom-line)::before,

@@ -228,7 +228,7 @@ for (const locale of locales) {
       }
       const picker = page.locator('#settings-ui-language');
       await expect(picker).toHaveValue('system');
-      await expect(picker.locator('option')).toHaveCount(15);
+      await expect(picker.locator('option')).toHaveCount(19);
       await expect(picker.locator('option[value="pt-BR"]')).toHaveText('Português (Brasil)');
       await expect(picker.locator('option[value="de"]')).toHaveText('Deutsch');
       await expect(picker.locator('option[value="it"]')).toHaveText('Italiano');

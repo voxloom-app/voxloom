@@ -1,5 +1,6 @@
 import { modelLabel as localizedModelLabel } from '../settings/pathStops';
 import { t, uiError, useT } from '../../i18n';
+import { number } from '../../i18n/format';
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { Icon } from '../../components/Icon';
 import { STT_MODEL_CATALOG } from '../../services/stt/types';
@@ -77,7 +78,7 @@ export function ConnectionStep({ guided, native, connected, heading, modelLabel,
         {(!first || !issue) && alert}
       </div>
       <div className="connection__receipt">
-        <div className="connection__caption"><h3 id="connection-checks">{t('Connection checks')}</h3><span>{t('{count} of 3', { count: completed })}</span></div>
+        <div className="connection__caption"><h3 id="connection-checks">{t('Connection checks')}</h3><span>{t('{count} of 3', { count: number(completed) })}</span></div>
         <ul aria-labelledby="connection-checks" role="list">
           {kinds.map(kind => <li key={kind} data-verified={permissions[kind] === 'authorized' || undefined}>
             <Icon name={kind === 'microphone' ? 'mic' : 'keyboard'} />

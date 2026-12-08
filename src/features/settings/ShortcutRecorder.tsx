@@ -1,4 +1,4 @@
-import { t, useT } from '../../i18n';
+import { shortcutLabel, t, useT } from '../../i18n';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { isTauri } from '@tauri-apps/api/core';
 import { displayComboLabel, isMacPlatform, Kbd, KeyCombo, spokenCombo } from '../../components/KeyCombo';
@@ -322,9 +322,9 @@ function CardKeys({ active, value }: { active: boolean; value: string }) {
       {cap && name ? <>
         <span className="key-combo">
           <span aria-hidden="true" className="key-combo__caps"><Kbd>{cap}</Kbd></span>
-          <span className="sr-only">{t(name)}{active ? '' : t(', {p0}', { p0: t(NOT_ACTIVE) })}</span>
+          <span className="sr-only">{shortcutLabel(name)}{active ? '' : t(', {p0}', { p0: t(NOT_ACTIVE) })}</span>
         </span>
-        {name !== cap && <span aria-hidden="true" className="shortcut-card__keyname">{t(name)}</span>}
+        {name !== cap && <span aria-hidden="true" className="shortcut-card__keyname">{shortcutLabel(name)}</span>}
       </> : <>
         <KeyCombo combo={value} />
         {!active && <span className="sr-only">, {t(NOT_ACTIVE)}</span>}

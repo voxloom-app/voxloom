@@ -7,9 +7,9 @@ import {
 afterEach(() => { vi.restoreAllMocks(); setLanguage('en'); });
 
 describe('expanded interface locale boundary', () => {
-  it('exposes the fixed fourteen choices with native names', () => {
-    expect(supportedLocales).toEqual(['en', 'fr', 'es', 'de', 'it', 'pt-BR', 'ja', 'ko', 'zh-Hans', 'zh-Hant', 'pl', 'nl', 'uk', 'ru']);
-    expect(languageNames).toEqual({ en: 'English', fr: 'Français', es: 'Español', de: 'Deutsch', it: 'Italiano', 'pt-BR': 'Português (Brasil)', ja: '日本語', ko: '한국어', 'zh-Hans': '简体中文', 'zh-Hant': '繁體中文', pl: 'Polski', nl: 'Nederlands', uk: 'Українська', ru: 'Русский' });
+  it('exposes the fixed eighteen choices with native names', () => {
+    expect(supportedLocales).toEqual(['en', 'fr', 'es', 'de', 'it', 'pt-BR', 'ja', 'ko', 'zh-Hans', 'zh-Hant', 'pl', 'nl', 'uk', 'ru', 'id', 'hi', 'bn', 'pa-Guru']);
+    expect(languageNames).toEqual({ en: 'English', fr: 'Français', es: 'Español', de: 'Deutsch', it: 'Italiano', 'pt-BR': 'Português (Brasil)', ja: '日本語', ko: '한국어', 'zh-Hans': '简体中文', 'zh-Hant': '繁體中文', pl: 'Polski', nl: 'Nederlands', uk: 'Українська', ru: 'Русский', id: 'Bahasa Indonesia', hi: 'हिन्दी', bn: 'বাংলা', 'pa-Guru': 'ਪੰਜਾਬੀ (ਗੁਰਮੁਖੀ)' });
   });
 
   it.each([

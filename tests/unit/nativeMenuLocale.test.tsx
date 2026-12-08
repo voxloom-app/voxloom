@@ -43,6 +43,10 @@ describe('native menu locale presentation boundary', () => {
     ['zh-TW', 'zh-Hant'], ['zh-Latn-TW', 'en'], ['ZH-latn-tw-u-nu-latn', 'en'], ['system', 'ko'],
     ['PL-latn-pl-u-nu-latn', 'pl'], ['NL-be', 'nl'], ['UK-cyrl-ua', 'uk'], ['RU-kz', 'ru'],
     ['pl-Cyrl', 'en'], ['nl-Arab', 'en'], ['uk-Latn', 'en'], ['ru-Latn', 'en'],
+    ['ID-id-u-nu-latn', 'id'], ['HI-deva-in', 'hi'], ['BN-beng-bd', 'bn'],
+    ['pa', 'pa-Guru'], ['pa-IN', 'pa-Guru'], ['pa-PK', 'en'],
+    ['PA-guru-pk-u-nu-guru', 'pa-Guru'], ['pa-Arab-IN', 'en'],
+    ['id-Arab', 'en'], ['hi-Latn', 'en'], ['bn-Latn', 'en'], ['pa-Latn', 'en'],
   ])('sends only the resolved canonical locale for saved %s', async (choice, locale) => {
     vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['ko-KR', 'ja-JP']);
     setLanguage(choice);
@@ -68,7 +72,7 @@ describe('native menu locale presentation boundary', () => {
     await act(async () => {});
   });
 
-  it.each(['ZH-latn-tw-u-nu-latn', 'PL-cyrl-pl', 'NL-arab-be', 'UK-latn-ua', 'RU-latn-kz'])('keeps durable unsupported script %s exact while native presentation stays English', async (choice) => {
+  it.each(['ZH-latn-tw-u-nu-latn', 'PL-cyrl-pl', 'NL-arab-be', 'UK-latn-ua', 'RU-latn-kz', 'ID-arab-id', 'HI-latn-in', 'BN-latn-bd', 'PA-arab-in', 'pa-PK', 'PA-zzzz-in-u-nu-latn'])('keeps durable unsupported script %s exact while native presentation stays English', async (choice) => {
     const languages = vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['ko-KR']);
     const file: SettingsFile = { version: 2, onboardingComplete: true, settings: { ...initialSettings, uiLanguage: choice } };
     const io = createMemorySettingsIo(serializeSettingsFile(file.settings, file.onboardingComplete, { futureFlag: { keep: true } }));

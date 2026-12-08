@@ -1,5 +1,5 @@
 import { t, useT } from '../../i18n';
-import { count as formatCount } from '../../i18n/format';
+import { count as formatCount, number } from '../../i18n/format';
 import { EmptyState } from '../../components/EmptyState';
 import { IconButton } from '../../components/IconButton';
 import { SearchField } from '../../components/SearchField';
@@ -28,7 +28,7 @@ export function WordIndex({ words, forms, total, saved, query, editButtonRef, on
     <section aria-labelledby="word-index-title" className="word-index">
       <div className="word-index__head">
         <h2 id="word-index-title">{t('Your words')}</h2>
-        <span aria-live="polite" className="fine">{query ? t('{p0} of {p1}', { p0: words.length, p1: count }) : count}</span>
+        <span aria-live="polite" className="fine">{query ? t('{p0} of {p1}', { p0: number(words.length), p1: count }) : count}</span>
         <SearchField label={t('Search dictionary')} onChange={onQuery} placeholder={t('Search your words')} value={query} />
       </div>
       <div aria-label={words.length ? t('Dictionary words, alphabetical') : undefined} className="term-grid" role={words.length ? 'list' : undefined}>

@@ -1,4 +1,5 @@
 import { t, useT } from '../../i18n';
+import { number } from '../../i18n/format';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { AppearanceTab } from './AppearanceTab';
 import { CleanupPane, MicrophonePane, ShortcutPane, SpeechPane } from './CapturePanes';
@@ -59,7 +60,7 @@ export function Settings({ onSetup, initialTab = 'shortcut', focusOnOpen, onShor
         tabIndex={0}
       >
         <div className="settings-pane__head" key={tab}>
-          <p className="settings-pane__where"><i aria-hidden="true" />{onPath ? t('Stop {p0} of {p1}', { p0: index + 1, p1: PATH_LENGTH }) : t('Off the path')}</p>
+          <p className="settings-pane__where"><i aria-hidden="true" />{onPath ? t('Stop {p0} of {p1}', { p0: number(index + 1), p1: number(PATH_LENGTH) }) : t('Off the path')}</p>
           <h2>{title}</h2>
           <p className="settings-pane__intro">{t(intro)}</p>
         </div>
