@@ -10,7 +10,7 @@ afterEach(() => { vi.restoreAllMocks(); setLanguage('en'); });
 
 describe('CJK interface locale resolution', () => {
   it('retains the four CJK identities in the exact expanded registry', () => {
-    expect(supportedLocales).toEqual(['en', 'fr', 'es', 'de', 'it', 'pt-BR', 'ja', 'ko', 'zh-Hans', 'zh-Hant', 'pl', 'nl', 'uk', 'ru']);
+    expect(supportedLocales).toEqual(['en', 'fr', 'es', 'de', 'it', 'pt-BR', 'ja', 'ko', 'zh-Hans', 'zh-Hant', 'pl', 'nl', 'uk', 'ru', 'id', 'hi', 'bn', 'pa-Guru']);
     expect(languageNames).toMatchObject({ ja: '日本語', ko: '한국어', 'zh-Hans': '简体中文', 'zh-Hant': '繁體中文' });
   });
 

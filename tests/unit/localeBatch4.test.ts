@@ -14,8 +14,8 @@ const additions = [
 afterEach(() => { vi.restoreAllMocks(); setLanguage('en'); });
 
 describe('four-language registry and tolerant preference boundary (catalog-independent)', () => {
-  it('retains the original ten choices and appends exactly four native names', () => {
-    expect(supportedLocales).toEqual(['en', 'fr', 'es', 'de', 'it', 'pt-BR', 'ja', 'ko', 'zh-Hans', 'zh-Hant', 'pl', 'nl', 'uk', 'ru']);
+  it('retains the original choices in order alongside later additions', () => {
+    expect(supportedLocales).toEqual(['en', 'fr', 'es', 'de', 'it', 'pt-BR', 'ja', 'ko', 'zh-Hans', 'zh-Hant', 'pl', 'nl', 'uk', 'ru', 'id', 'hi', 'bn', 'pa-Guru']);
     for (const [locale, name] of additions) expect(languageNames[locale as keyof typeof languageNames]).toBe(name);
   });
 

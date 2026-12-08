@@ -5,7 +5,7 @@ import { setLanguage } from '../../src/i18n/locale';
 afterEach(() => setLanguage('en'));
 
 describe('expanded catalog dispatch without changing opaque values', () => {
-  it.each(['de', 'it', 'pt-BR', 'ja', 'ko', 'zh-Hans', 'zh-Hant', 'pl', 'nl', 'uk', 'ru'])('dispatches %s through the real translator', (locale) => {
+  it.each(['de', 'it', 'pt-BR', 'ja', 'ko', 'zh-Hans', 'zh-Hant', 'pl', 'nl', 'uk', 'ru', 'id', 'hi', 'bn', 'pa-Guru'])('dispatches %s through the real translator', (locale) => {
     setLanguage(locale);
     expect(t('App language')).not.toBe('App language');
     expect(t('Copy')).not.toBe('Copy');
@@ -29,6 +29,7 @@ describe('expanded catalog dispatch without changing opaque values', () => {
   it.each([
     ['ja', '設定…'], ['ko', '설정…'], ['zh-Hans', '设置…'], ['zh-Hant', '設定…'],
     ['pl', 'Ustawienia…'], ['nl', 'Instellingen…'], ['uk', 'Налаштування…'], ['ru', 'Настройки…'],
+    ['id', 'Pengaturan…'], ['hi', 'सेटिंग्स…'], ['bn', 'সেটিংস…'], ['pa-Guru', 'ਸੈਟਿੰਗਾਂ…'],
   ])('keeps the %s Settings menu label consistent with native relabeling', (locale, settings) => {
     setLanguage(locale);
     expect(t('Settings…')).toBe(settings);

@@ -13,11 +13,16 @@ import { pl } from './locales/pl';
 import { nl } from './locales/nl';
 import { uk } from './locales/uk';
 import { ru } from './locales/ru';
+import { id } from './locales/id';
+import { hi } from './locales/hi';
+import { bn } from './locales/bn';
+import { paGuru } from './locales/pa-Guru';
 import { shortcutsFr } from './locales/shortcuts';
 import { keyVocabulary } from './keyVocabulary';
+import { shortcutFeature, shortcutKeyLabel, shortcutKeySlot } from './shortcutVocabulary';
 
 export type Message = keyof typeof fr;
-const catalogs: Record<UiLocale, Record<Message, string> | null> = { en: null, fr, es, de, it, 'pt-BR': ptBR, ja, ko, 'zh-Hans': zhHans, 'zh-Hant': zhHant, pl, nl, uk, ru };
+const catalogs: Record<UiLocale, Record<Message, string> | null> = { en: null, fr, es, de, it, 'pt-BR': ptBR, ja, ko, 'zh-Hans': zhHans, 'zh-Hant': zhHant, pl, nl, uk, ru, id, hi, bn, 'pa-Guru': paGuru };
 // These captures in shortcutCopy are produced by comboLabel/shortcutName,
 // displayKey and the fixed modifier/key lists. Do not apply by slot name in
 // other catalogs: e.g. path details and dictionary words are opaque data.
@@ -46,8 +51,11 @@ export function t(source: string, values: Record<string, string | number> = {}):
       if (!match) continue;
       const captures = Object.fromEntries(frame.names.map((name, index) => {
         const raw = match[index + 1];
+        if (frame.key === 'macOS uses {keys} for {feature}. Choose another.' && name === 'feature') {
+          return [name, shortcutFeature(raw, getLocale())];
+        }
         if (Object.hasOwn(shortcutsFr, frame.key) && shortcutKeySlots.has(name)) {
-          return [name, keyVocabulary(raw, t)];
+          return [name, shortcutKeySlot(raw, getLocale(), frame.key, name, t) ?? keyVocabulary(raw, t)];
         }
         // These slots contain canonical UI submessages, never user text.
         return [name, ['reason', 'default', 'mode', 'state', 'hint'].includes(name) && raw !== key ? t(raw) : raw];
@@ -62,6 +70,11 @@ export function t(source: string, values: Record<string, string | number> = {}):
 export function useT() {
   useSyncExternalStore(subscribeLocale, getLocale, getLocale);
   return t;
+}
+
+/** Presentation for a label produced by spokenLoneKey, not stored key identity. */
+export function shortcutLabel(source: string): string {
+  return shortcutKeyLabel(source, getLocale()) ?? t(source);
 }
 
 /** Unknown native prose remains verbatim, visibly identified as a diagnostic. */

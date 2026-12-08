@@ -1,13 +1,14 @@
-export const supportedLocales = ['en', 'fr', 'es', 'de', 'it', 'pt-BR', 'ja', 'ko', 'zh-Hans', 'zh-Hant', 'pl', 'nl', 'uk', 'ru'] as const;
+export const supportedLocales = ['en', 'fr', 'es', 'de', 'it', 'pt-BR', 'ja', 'ko', 'zh-Hans', 'zh-Hant', 'pl', 'nl', 'uk', 'ru', 'id', 'hi', 'bn', 'pa-Guru'] as const;
 export type UiLocale = typeof supportedLocales[number];
 export const languageNames: Record<UiLocale, string> = {
   en: 'English', fr: 'Français', es: 'Español', de: 'Deutsch', it: 'Italiano', 'pt-BR': 'Português (Brasil)',
   ja: '日本語', ko: '한국어', 'zh-Hans': '简体中文', 'zh-Hant': '繁體中文',
   pl: 'Polski', nl: 'Nederlands', uk: 'Українська', ru: 'Русский',
+  id: 'Bahasa Indonesia', hi: 'हिन्दी', bn: 'বাংলা', 'pa-Guru': 'ਪੰਜਾਬੀ (ਗੁਰਮੁਖੀ)',
 };
 // These language-only catalogs cover one writing system. Unsupported explicit
 // scripts remain valid saved preferences, but must never select the wrong copy.
-const catalogScripts: Partial<Record<UiLocale, string>> = { pl: 'Latn', nl: 'Latn', uk: 'Cyrl', ru: 'Cyrl' };
+const catalogScripts: Partial<Record<UiLocale, string>> = { pl: 'Latn', nl: 'Latn', uk: 'Cyrl', ru: 'Cyrl', id: 'Latn', hi: 'Deva', bn: 'Beng' };
 export const LOCALE_HINT_KEY = 'voxloom.ui-language.v1';
 
 export function validLanguage(value: unknown): string {
@@ -44,6 +45,14 @@ export function resolveLocale(choice: string, languages: readonly string[] = sys
       const script = candidate.maximize().script;
       if (script === 'Hans') return 'zh-Hans';
       if (script === 'Hant') return 'zh-Hant';
+      continue;
+    }
+    if (base === 'pa') {
+      // Bare/Indian Punjabi infers Guru; Pakistani Punjabi infers Arab. An
+      // explicit script wins even with a conflicting region. Never borrow Guru
+      // for Arab (or any other unsupported script), including in System mode.
+      if (candidate.script && candidate.script !== 'Guru') continue;
+      if (candidate.maximize().script === 'Guru') return 'pa-Guru';
       continue;
     }
     if (supportedLocales.includes(base as UiLocale)) return base as UiLocale;

@@ -46,6 +46,10 @@
       "locales/nl.lproj/InfoPlist.strings": "nl.lproj/InfoPlist.strings",
       "locales/uk.lproj/InfoPlist.strings": "uk.lproj/InfoPlist.strings",
       "locales/ru.lproj/InfoPlist.strings": "ru.lproj/InfoPlist.strings",
+      "locales/id.lproj/InfoPlist.strings": "id.lproj/InfoPlist.strings",
+      "locales/hi.lproj/InfoPlist.strings": "hi.lproj/InfoPlist.strings",
+      "locales/bn.lproj/InfoPlist.strings": "bn.lproj/InfoPlist.strings",
+      "locales/pa-Guru.lproj/InfoPlist.strings": "pa-Guru.lproj/InfoPlist.strings",
       "licenses/whisper/THIRD-PARTY-NOTICES.txt": "licenses/whisper/THIRD-PARTY-NOTICES.txt",
       "licenses/insertion/THIRD-PARTY-NOTICES.txt": "licenses/insertion/THIRD-PARTY-NOTICES.txt"
     },

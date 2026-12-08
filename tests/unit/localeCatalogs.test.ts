@@ -15,6 +15,10 @@ import { pl } from '../../src/i18n/locales/pl';
 import { nl } from '../../src/i18n/locales/nl';
 import { uk } from '../../src/i18n/locales/uk';
 import { ru } from '../../src/i18n/locales/ru';
+import { id } from '../../src/i18n/locales/id';
+import { hi } from '../../src/i18n/locales/hi';
+import { bn } from '../../src/i18n/locales/bn';
+import { paGuru } from '../../src/i18n/locales/pa-Guru';
 
 const placeholders = (value: string) => [...value.matchAll(/\{(\w+)\}/g)].map(match => match[1]).sort();
 const walk = (directory: string): string[] => readdirSync(directory, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? walk(join(directory, entry.name)) : [join(directory, entry.name)]);
@@ -27,7 +31,7 @@ const literalAllowlist = new Set([
 ]);
 
 describe('UI catalogs', () => {
-  it.each(Object.entries({ fr, es, de, it: italian, 'pt-BR': ptBR, ja, ko, 'zh-Hans': zhHans, 'zh-Hant': zhHant, pl, nl, uk, ru }))('has a nonempty %s translation with identical placeholders for every message', (_locale, catalog) => {
+  it.each(Object.entries({ fr, es, de, it: italian, 'pt-BR': ptBR, ja, ko, 'zh-Hans': zhHans, 'zh-Hant': zhHant, pl, nl, uk, ru, id, hi, bn, 'pa-Guru': paGuru }))('has a nonempty %s translation with identical placeholders for every message', (_locale, catalog) => {
     expect(Object.keys(catalog)).toHaveLength(725);
     expect(Object.keys(catalog).sort()).toEqual(Object.keys(fr).sort());
     for (const source of Object.keys(fr) as (keyof typeof fr)[]) {
@@ -35,12 +39,12 @@ describe('UI catalogs', () => {
       expect(placeholders(catalog[source]), source).toEqual(placeholders(source));
     }
   });
-  it.each(['pl', 'nl', 'uk', 'ru'])('keeps %s a flat, duplicate-free catalog with exactly the source inventory', (locale) => {
+  it.each(['pl', 'nl', 'uk', 'ru', 'id', 'hi', 'bn', 'pa-Guru'])('keeps %s a flat, duplicate-free catalog with exactly the source inventory', (locale) => {
     const path = `src/i18n/locales/${locale}.ts`;
     const sf = ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true);
     const entries: string[] = [];
     const visit = (node: ts.Node) => {
-      if (ts.isVariableDeclaration(node) && node.name.getText(sf) === locale) {
+      if (ts.isVariableDeclaration(node) && node.name.getText(sf) === (locale === 'pa-Guru' ? 'paGuru' : locale)) {
         const initializer = node.initializer;
         const object = initializer && ts.isSatisfiesExpression(initializer) ? initializer.expression : initializer;
         expect(object && ts.isObjectLiteralExpression(object), 'flat object literal').toBe(true);

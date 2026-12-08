@@ -91,6 +91,26 @@ fn localized_app_menu_production_handler_validates_before_native_work() {
             serde_json::json!("nl"),
             serde_json::json!("uk"),
             serde_json::json!("ru"),
+            serde_json::json!("id"),
+            serde_json::json!("hi"),
+            serde_json::json!("bn"),
+            serde_json::json!("pa-Guru"),
+            serde_json::json!("ID"),
+            serde_json::json!("id-ID"),
+            serde_json::json!("hi-Deva-IN"),
+            serde_json::json!("bn-BD-u-nu-beng"),
+            serde_json::json!("pa"),
+            serde_json::json!("pa-IN"),
+            serde_json::json!("pa-PK"),
+            serde_json::json!("pa-Guru-PK"),
+            serde_json::json!("pa-Arab-IN"),
+            serde_json::json!("PA-guru"),
+            serde_json::json!("pa-Guru-u-nu-guru"),
+            serde_json::json!({ "id": null }),
+            serde_json::json!({ "hi": null }),
+            serde_json::json!({ "bn": null }),
+            serde_json::json!({ "pa-Guru": null }),
+            serde_json::json!(["pa-Guru"]),
             serde_json::json!("sv"),
             serde_json::json!("pl-PL"),
             serde_json::json!("NL"),
@@ -173,6 +193,10 @@ fn localized_app_menu_production_handler_validates_before_native_work() {
                         | "nl"
                         | "uk"
                         | "ru"
+                        | "id"
+                        | "hi"
+                        | "bn"
+                        | "pa-Guru"
                 )
             ) {
                 #[cfg(target_os = "macos")]

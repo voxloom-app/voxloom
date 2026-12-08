@@ -1,5 +1,5 @@
 import { loneKeyKeys, spokenLoneKey } from '../services/shortcut/loneKey';
-import { t, useT } from '../i18n';
+import { shortcutLabel, t, useT } from '../i18n';
 
 const symbols: Record<string, string> = {
   ctrl: '⌃', control: '⌃',
@@ -67,7 +67,7 @@ const spokenOther: Record<string, string> = {
 /** "Ctrl + Meta + Space" → "Control Command Space": what VoiceOver should say. */
 export function spokenCombo(combo: string, mac = isMacPlatform()): string {
   const lone = spokenLoneKey(combo, mac);
-  if (lone) return t(lone);
+  if (lone) return shortcutLabel(lone);
   const names = mac ? spokenMac : spokenOther;
   return combo.split('+').map((part) => part.trim()).filter(Boolean)
     .map((part) => cmdOrCtrl.has(part.toLowerCase()) ? (mac ? 'Command' : 'Control')

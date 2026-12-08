@@ -1,4 +1,4 @@
-import { count as formatCount, dateTime, secondsLabel } from '../../i18n/format';
+import { count as formatCount, dateTime, number, secondsLabel } from '../../i18n/format';
 import { t, useT } from '../../i18n';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useApp } from '../../app/AppContext';
@@ -11,7 +11,7 @@ import { pickMeasure, wordCount } from './pickWords';
 
 type PageProps = { record: DictationRecord; index: number; count: number; onTurn: (index: number) => void };
 type Props = PageProps & { opener: HTMLButtonElement; onClose: () => void };
-const folio = (page: number) => String(page).padStart(2, '0');
+const folio = (page: number) => number(page, { minimumIntegerDigits: 2, useGrouping: false });
 
 /** The stage stays on the latest dictation. Turning the sheet resets the page's scroll,
  * focus and copy receipt, without remounting the dialog or changing its original opener. */
@@ -51,7 +51,7 @@ function ReadingPage({ record, index, count, onTurn }: PageProps) {
       </header>
       <div className="reader__spread">
         <div className="reader__folio">
-          <span className="sr-only" id="reader-position">{t('Dictation ')}{index + 1}{t(' of ')}{count}</span>
+          <span className="sr-only" id="reader-position">{t('Dictation ')}{number(index + 1)}{t(' of ')}{number(count)}</span>
           <b aria-hidden="true">{folio(index + 1)}</b><span aria-hidden="true">{t('of ')}{folio(count)}</span>
           <small>{formatCount(words, 'word', 'words')} · {secondsLabel(record.durationSeconds)}</small>
         </div>

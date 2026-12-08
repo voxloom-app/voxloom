@@ -66,7 +66,7 @@ describe('four-language real catalog join', () => {
     ><AppearanceTab /><SpeechIdentity /></AppProvider>);
     const before = screen.getByTestId('speech-identity').textContent;
     const picker = container.querySelector<HTMLSelectElement>('#settings-ui-language')!;
-    expect(Array.from(picker.options).map(option => option.value)).toEqual(['system', 'en', 'fr', 'es', 'de', 'it', 'pt-BR', 'ja', 'ko', 'zh-Hans', 'zh-Hant', 'pl', 'nl', 'uk', 'ru']);
+    expect(Array.from(picker.options).map(option => option.value)).toEqual(['system', 'en', 'fr', 'es', 'de', 'it', 'pt-BR', 'ja', 'ko', 'zh-Hans', 'zh-Hant', 'pl', 'nl', 'uk', 'ru', 'id', 'hi', 'bn', 'pa-Guru']);
     expect(screen.getByRole('option', { name })).toHaveValue(locale);
     expect(screen.getByRole('option', { name })).toHaveAttribute('lang', locale);
     picker.focus();

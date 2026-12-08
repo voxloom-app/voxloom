@@ -7,6 +7,10 @@ import { pl } from '../../src/i18n/locales/pl';
 import { nl } from '../../src/i18n/locales/nl';
 import { uk } from '../../src/i18n/locales/uk';
 import { ru } from '../../src/i18n/locales/ru';
+import { id } from '../../src/i18n/locales/id';
+import { hi } from '../../src/i18n/locales/hi';
+import { bn } from '../../src/i18n/locales/bn';
+import { paGuru } from '../../src/i18n/locales/pa-Guru';
 import { OVERLAY_LISTEN_PLACEMENT, OVERLAY_RESULT_PLACEMENT } from '../../src/services/shortcut/constants';
 import { emit, openOverlay } from '../fixtures/hudDriver';
 
@@ -20,9 +24,14 @@ const languages = {
   nl: { catalog: nl, system: 'nl-BE', settings: 'Instellingen', home: nl.Home, history: nl.History, dictionary: nl.Dictionary, appearance: nl.Appearance, copied: nl.Copied, setup: nl['Set up Voxloom'] },
   uk: { catalog: uk, system: 'uk-UA', settings: 'Налаштування', home: uk.Home, history: uk.History, dictionary: uk.Dictionary, appearance: uk.Appearance, copied: uk.Copied, setup: uk['Set up Voxloom'] },
   ru: { catalog: ru, system: 'ru-KZ', settings: 'Настройки', home: ru.Home, history: ru.History, dictionary: ru.Dictionary, appearance: ru.Appearance, copied: ru.Copied, setup: ru['Set up Voxloom'] },
+  id: { catalog: id, system: 'id-ID', settings: 'Pengaturan', home: id.Home, history: id.History, dictionary: id.Dictionary, appearance: id.Appearance, copied: id.Copied, setup: id['Set up Voxloom'] },
+  hi: { catalog: hi, system: 'hi-IN', settings: 'सेटिंग्स', home: hi.Home, history: hi.History, dictionary: hi.Dictionary, appearance: hi.Appearance, copied: hi.Copied, setup: hi['Set up Voxloom'] },
+  bn: { catalog: bn, system: 'bn-BD', settings: 'সেটিংস', home: bn.Home, history: bn.History, dictionary: bn.Dictionary, appearance: bn.Appearance, copied: bn.Copied, setup: bn['Set up Voxloom'] },
+  'pa-Guru': { catalog: paGuru, system: 'pa-Guru-PK', settings: 'ਸੈਟਿੰਗਾਂ', home: paGuru.Home, history: paGuru.History, dictionary: paGuru.Dictionary, appearance: paGuru.Appearance, copied: paGuru.Copied, setup: paGuru['Set up Voxloom'] },
 } as const;
 type Locale = keyof typeof languages;
 const locales = Object.keys(languages) as Locale[];
+const batch5 = ['id', 'hi', 'bn', 'pa-Guru'] as const;
 const themes = ['dark', 'light'] as const;
 const panes = ['shortcut', 'microphone', 'speech', 'cleanup', 'transcripts', 'appearance'] as const;
 const opaqueWord = 'Home';
@@ -97,7 +106,25 @@ async function layout(page: Page, info: TestInfo, name: string,
       return rects;
     };
     const text = Array.from(document.querySelectorAll(selector)).filter(visible).map(element => {
-      element.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+      const hiddenAncestors: { element: Element; top: number; left: number; x: boolean; y: boolean }[] = [];
+      for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+        const style = getComputedStyle(parent);
+        if (style.overflowX === 'hidden' || style.overflowY === 'hidden') {
+          hiddenAncestors.push({ element: parent, top: parent.scrollTop, left: parent.scrollLeft,
+            x: style.overflowX === 'hidden', y: style.overflowY === 'hidden' });
+        }
+      }
+      // Center reachable copy instead of putting a tight line box flush with
+      // a scroll edge. Hidden overflow is not user-scrollable: restore its
+      // affected axes immediately, before measuring ink against the real clip.
+      element.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+      const hiddenScrollChanges = hiddenAncestors.flatMap(({ element: parent, top, left, x, y }) => {
+        const after = { top: parent.scrollTop, left: parent.scrollLeft };
+        const changed = (y && after.top !== top) || (x && after.left !== left);
+        if (y) parent.scrollTop = top;
+        if (x) parent.scrollLeft = left;
+        return changed ? [{ tag: parent.tagName, before: { top, left }, after, x, y }] : [];
+      });
       const box = element.getBoundingClientRect();
       const clips = [{ left: 0, right: innerWidth, top: 0, bottom: innerHeight, x: true, y: true }];
       for (let parent: Element | null = element; parent; parent = parent.parentElement) {
@@ -120,7 +147,7 @@ async function layout(page: Page, info: TestInfo, name: string,
         rects.push(...inkRects(element));
       }
       const style = getComputedStyle(element);
-      return { tag: element.tagName, text: selected?.text ?? element.textContent?.trim(), box: bounds(box), rects, clips, selected,
+      return { tag: element.tagName, text: selected?.text ?? element.textContent?.trim(), box: bounds(box), rects, clips, selected, hiddenScrollChanges,
         typography: { font: style.fontFamily, size: style.fontSize, lineHeight: style.lineHeight, letterSpacing: style.letterSpacing },
         clipped: (selected ? selected.width > selected.available + 1 : false) || rects.some(rect =>
           clips.some(clip =>
@@ -128,8 +155,28 @@ async function layout(page: Page, info: TestInfo, name: string,
             (clip.y && (rect.top < clip.top - 1 || rect.bottom > clip.bottom + 1)))) };
     });
     for (const { element, top, left } of saved) { element.scrollTop = top; element.scrollLeft = left; }
+    const paintedControlBounds = (element: Element) => {
+      const box = bounds(element.getBoundingClientRect());
+      box.left = Math.max(box.left, 0); box.right = Math.min(box.right, innerWidth);
+      box.top = Math.max(box.top, 0); box.bottom = Math.min(box.bottom, innerHeight);
+      // A reachable textarea can extend behind a footer in DOM geometry while
+      // its scroll pane correctly clips every pixel there. Compare painted areas.
+      for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+        const style = getComputedStyle(parent);
+        const rect = parent.getBoundingClientRect();
+        if (/(hidden|clip|auto|scroll)/.test(style.overflowX)) {
+          box.left = Math.max(box.left, rect.left + parent.clientLeft);
+          box.right = Math.min(box.right, rect.left + parent.clientLeft + parent.clientWidth);
+        }
+        if (/(hidden|clip|auto|scroll)/.test(style.overflowY)) {
+          box.top = Math.max(box.top, rect.top + parent.clientTop);
+          box.bottom = Math.min(box.bottom, rect.top + parent.clientTop + parent.clientHeight);
+        }
+      }
+      return box;
+    };
     const controls = Array.from(document.querySelectorAll('button, select, input:not([type="radio"]):not([type="checkbox"]), textarea'))
-      .filter(visible).map(element => ({ element, box: element.getBoundingClientRect() }));
+      .filter(visible).map(element => ({ element, box: paintedControlBounds(element) }));
     const overlaps: { first: string | null; second: string | null; width: number; height: number }[] = [];
     controls.forEach((a, index) => controls.slice(index + 1).forEach(b => {
       if (a.element.contains(b.element) || b.element.contains(a.element)) return;
@@ -203,6 +250,106 @@ test('ink oracle measures a tabular-numeric font after a differently sized capti
   await layout(page, info, 'tabular-numeric-ink', 'p');
 });
 
+for (const text of ['सेटिंग्स', 'সেটিংস']) {
+  test(`ink oracle keeps reachable ${text} heading ink away from a scroll edge`, async ({ page }, info) => {
+    await page.setContent(`<style>
+      body { margin: 0; }
+      main { height: 200px; overflow: auto; padding: 18px; }
+      h1 { font: 700 16px/16.8px system-ui; margin: 0; }
+      .spacer { height: 600px; }
+    </style><main><h1>${text}</h1><div class="spacer"></div></main>`);
+    await page.locator('main').evaluate(element => { element.scrollTop = 300; });
+    await layout(page, info, `reachable-heading-${text}`, 'h1');
+    expect(await page.locator('main').evaluate(element => element.scrollTop)).toBe(300);
+  });
+}
+
+test('control oracle clips scroll-pane bounds but still rejects a visible footer collision', async ({ page }, info) => {
+  await page.setContent(`<style>
+    body { margin: 0; }
+    h1 { font: 700 20px/24px system-ui; margin: 20px; }
+    main { height: 100px; overflow: auto; }
+    textarea { display: block; height: 80px; margin-top: 80px; width: 200px; }
+    button { height: 42px; width: 200px; }
+  </style><h1>Scroll-pane controls</h1><main><textarea aria-label="Reachable note"></textarea></main><button>Footer</button>`);
+  await layout(page, info, 'scroll-clipped-control', 'h1');
+  const note = page.getByRole('textbox', { name: 'Reachable note' });
+  await note.focus();
+  await expect(note).toBeFocused();
+  await note.fill('Synthetic reachable note');
+  await expect(note).toHaveValue('Synthetic reachable note');
+  await page.locator('main').evaluate(element => { element.scrollTop = 0; });
+  await page.locator('button').evaluate(element => { element.style.transform = 'translateY(-20px)'; });
+  await expect(layout(page, info, 'visible-control-collision', 'h1')).rejects.toThrow('control overlap');
+});
+
+test('ink oracle still rejects glyphs cut by a fixed clipping ancestor', async ({ page }, info) => {
+  await page.setContent(`<style>
+    body { margin: 20px; }
+    main { height: 8px; overflow: clip; }
+    h1 { font: 700 24px/28px system-ui; margin: 0; }
+  </style><main><h1>Clipped glyphs</h1></main>`);
+  await expect(layout(page, info, 'fixed-ancestor-clip', 'h1')).rejects.toThrow('clipped text');
+});
+
+test('ink oracle rejects clipped hidden-overflow text instead of making it reachable by scrolling', async ({ page }, info) => {
+  await page.setContent(`<style>
+    body { margin: 20px; }
+    main { height: 80px; overflow: hidden; }
+    h1 { font: 700 24px/28px system-ui; margin: 0; }
+    .spacer { height: 600px; }
+  </style><main><h1>Hidden clipped glyphs</h1><div class="spacer"></div></main>`);
+  await page.locator('main').evaluate(element => { element.scrollTop = 14; });
+  const original = await page.locator('h1').evaluate(element => {
+    const parent = element.parentElement!;
+    const range = document.createRange(); range.selectNodeContents(element);
+    return { scrollTop: parent.scrollTop, overflowY: getComputedStyle(parent).overflowY,
+      clip: parent.getBoundingClientRect().toJSON(), text: range.getBoundingClientRect().toJSON() };
+  });
+  await info.attach('hidden-overflow-original-measurement', { body: JSON.stringify(original, null, 2), contentType: 'application/json' });
+  await page.screenshot({ path: info.outputPath('hidden-overflow-original.png') });
+  expect(original.overflowY).toBe('hidden');
+  expect(original.scrollTop).toBe(14);
+  expect(original.text.top).toBeLessThan(original.clip.top - 1);
+  await expect(layout(page, info, 'hidden-ancestor-clip', 'h1')).rejects.toThrow('clipped text');
+  expect(await page.locator('main').evaluate(element => element.scrollTop)).toBe(original.scrollTop);
+});
+
+for (const mac of [true, false]) {
+  test(`id/Large/${mac ? 'Mac' : 'non-Mac'}: long hands-free setup keeps the note reachable above the footer`, async ({ browser }, info) => {
+    const context = await macContext(browser, info, 'id-ID', 'dark', mac);
+    const page = await context.newPage();
+    await page.goto('/tests/fixtures/guided-preview.html?step=3&practice=tap&theme=dark');
+    await page.evaluate(() => { document.documentElement.dataset.textsize = 'large'; });
+    await expect(page.locator('html')).toHaveAttribute('data-textsize', 'large');
+    await layout(page, info, 'indonesian-large-note-opening');
+    const note = page.getByRole('textbox', { name: id['Practice dictation field'] });
+    await note.focus();
+    await expect(note).toBeFocused();
+    await note.fill('Synthetic reachable practice note');
+    await expect(note).toHaveValue('Synthetic reachable practice note');
+    // Focus scrolls the caret into view, not necessarily the entire textarea.
+    // The pane must also let the user reveal the complete note by scrolling.
+    await note.evaluate(element => element.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
+    const metrics = await note.evaluate(element => {
+      const note = element.getBoundingClientRect();
+      const pane = element.closest('.guided-content')!;
+      const content = pane.getBoundingClientRect();
+      const footer = document.querySelector('.guided-footer')!.getBoundingClientRect();
+      return { top: note.top, bottom: note.bottom, paneTop: content.top, paneBottom: content.bottom,
+        footerTop: footer.top, footerBottom: footer.bottom, scrollTop: pane.scrollTop };
+    });
+    await info.attach('reachable-note-scroll', { body: JSON.stringify(metrics, null, 2), contentType: 'application/json' });
+    expect(metrics.scrollTop).toBeGreaterThan(0);
+    expect(metrics.top).toBeGreaterThanOrEqual(metrics.paneTop);
+    expect(metrics.bottom).toBeLessThanOrEqual(metrics.paneBottom);
+    expect(metrics.paneBottom).toBeLessThanOrEqual(metrics.footerTop);
+    expect(metrics.footerBottom).toBeLessThanOrEqual(621);
+    await layout(page, info, 'indonesian-large-note-focused');
+    await context.close();
+  });
+}
+
 for (const theme of themes) {
   test(`de/${theme}: voice-path labels wrap without collisions under modeled wider-font stress`, async ({ browser }, info) => {
     const context = await macContext(browser, info, 'de-DE', theme);
@@ -250,11 +397,12 @@ for (const theme of themes) {
 
 for (const locale of locales) {
   for (const theme of themes) {
-    test(`${locale}/${theme}: minimum main pages and all six main/standalone Settings panes`, async ({ browser }, info) => {
+    for (const mac of batch5.some(candidate => candidate === locale) ? [true, false] : [true]) {
+    test(`${locale}/${theme}/${mac ? 'Mac' : 'non-Mac'}: minimum main pages and all six main/standalone Settings panes`, async ({ browser }, info) => {
       test.setTimeout(180_000);
       const labels = languages[locale];
       const c = labels.catalog;
-      const context = await macContext(browser, info, labels.system, theme);
+      const context = await macContext(browser, info, labels.system, theme, mac);
       const page = await context.newPage();
       await page.goto('/');
       await expect(page.locator('html')).toHaveAttribute('lang', locale);
@@ -281,11 +429,11 @@ for (const locale of locales) {
       }
       const picker = page.locator('#settings-ui-language');
       await expect(picker).toHaveValue('system');
-      await expect(picker.locator('option')).toHaveCount(15);
+      await expect(picker.locator('option')).toHaveCount(19);
       await expect(picker.locator('option[value="pt-BR"]')).toHaveText('Português (Brasil)');
       await expect(picker.locator('option[value="de"]')).toHaveText('Deutsch');
       await expect(picker.locator('option[value="it"]')).toHaveText('Italiano');
-      for (const [locale, name] of [['pl', 'Polski'], ['nl', 'Nederlands'], ['uk', 'Українська'], ['ru', 'Русский']]) {
+      for (const [locale, name] of [['pl', 'Polski'], ['nl', 'Nederlands'], ['uk', 'Українська'], ['ru', 'Русский'], ['id', 'Bahasa Indonesia'], ['hi', 'हिन्दी'], ['bn', 'বাংলা'], ['pa-Guru', 'ਪੰਜਾਬੀ (ਗੁਰਮੁਖੀ)']]) {
         await expect(picker.locator(`option[value="${locale}"]`)).toHaveText(name);
       }
       await picker.focus();
@@ -312,10 +460,10 @@ for (const locale of locales) {
       await context.close();
     });
 
-    test(`${locale}/${theme}: guided steps 0–4, permission/download recovery and both practice modes`, async ({ browser }, info) => {
+    test(`${locale}/${theme}/${mac ? 'Mac' : 'non-Mac'}: guided steps 0–4, permission/download recovery and both practice modes`, async ({ browser }, info) => {
       test.setTimeout(180_000);
       const labels = languages[locale];
-      const context = await macContext(browser, info, labels.system, theme);
+      const context = await macContext(browser, info, labels.system, theme, mac);
       const page = await context.newPage();
       const variants = ['step=0', 'step=1&mic=off&access=off&ready=0', 'step=1&mic=denied&pack=failed',
         'step=1&pack=downloading', 'step=2', 'step=2&shortcut=Ctrl+Alt+PageDown', 'step=3', 'step=3&practice=tap', 'step=4'];
@@ -325,6 +473,12 @@ for (const locale of locales) {
         await expect(page.locator('html')).toHaveAttribute('data-appearance-resolved', theme);
         await expect(page.getByRole('main')).toHaveAccessibleName(labels.setup);
         await expect(page.locator('.guided-setup')).toHaveAttribute('data-step', new URLSearchParams(query).get('step')!);
+        // Only batch 5 intentionally preserves the English practice utterances.
+        // Earlier catalogs keep their existing localized examples and assertions.
+        if (batch5.some(candidate => candidate === locale) && new URLSearchParams(query).get('step') === '3') {
+          const example = query.includes('practice=tap') ? 'Now I can speak hands-free.' : 'My first words with Voxloom.';
+          await expect(page.locator('.practice-note textarea')).toHaveAttribute('placeholder', new RegExp(example.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+        }
         await accessible(page);
         await layout(page, info, `guided-${query.replace(/[^\w]/g, '-')}`);
         const footer = await page.locator('.guided-footer').boundingBox();
@@ -332,6 +486,7 @@ for (const locale of locales) {
       }
       await context.close();
     });
+    }
 
     test(`${locale}/${theme}: long recovery and Mac right-key recorder messages remain readable`, async ({ browser }, info) => {
       test.setTimeout(120_000);
@@ -384,7 +539,7 @@ for (const locale of locales) {
   }
 }
 
-for (const batch of [['de', 'it', 'pt-BR'], ['pl', 'nl', 'uk', 'ru']] as const) for (const theme of themes) {
+for (const batch of [['de', 'it', 'pt-BR'], ['pl', 'nl', 'uk', 'ru'], batch5] as const) for (const theme of themes) {
 test(`${batch.join(' → ')}/${theme}: live roots preserve picker focus, dictionary draft, practice field and relaunch hint`, async ({ browser }, info) => {
   test.setTimeout(120_000);
   const context = await macContext(browser, info, 'en-US', theme);
@@ -778,6 +933,93 @@ for (const locale of ['nl', 'uk'] as const) for (const large of [false, true]) f
       }
     }
     await accessible(page);
+    await context.close();
+  });
+}
+
+// New scripts reuse the unchanged baseline ink/overlap oracle, native placements,
+// font sizes and inset budgets above. These platform inputs are browser models,
+// not macOS WKWebView or native Windows shaping/permission acceptance.
+for (const locale of batch5) for (const theme of themes) for (const mac of [true, false]) {
+  test(`${locale}/${theme}/${mac ? 'Mac' : 'non-Mac'}: public Large text in main and standalone Settings plus minimum-size setup stress`, async ({ browser }, info) => {
+    test.setTimeout(180_000);
+    const c = languages[locale].catalog;
+    const context = await macContext(browser, info, languages[locale].system, theme, mac);
+    const page = await context.newPage();
+    await page.goto('/');
+    await page.getByRole('button', { name: c['Set up later'], exact: true }).click();
+    await page.getByRole('button', { name: c.Settings, exact: true }).click();
+    await page.locator('#settings-tab-appearance').click();
+    await page.getByRole('radio', { name: c.Large, exact: true }).check();
+    const documentHandle = await page.locator('html').elementHandle();
+    for (const pane of panes) {
+      await page.locator(`#settings-tab-${pane}`).click();
+      await expect(page.locator('html')).toHaveAttribute('data-textsize', 'large');
+      await layout(page, info, `batch5-large-main-settings-${pane}`);
+    }
+    for (const name of [c.Home, c.History, c.Dictionary]) {
+      await page.getByRole('button', { name, exact: true }).click();
+      await expect(page.locator('html')).toHaveAttribute('data-textsize', 'large');
+      await layout(page, info, `batch5-large-main-${name}`);
+    }
+    await page.getByRole('button', { name: c['Add a word'], exact: true }).click();
+    const opaque = 'Home — {constructor} {word} $& Whisper large-v3-turbo';
+    await page.getByRole('textbox', { name: c.Word, exact: true }).fill(opaque);
+    await layout(page, info, 'batch5-large-dictionary-dialog');
+    await page.getByRole('button', { name: c.Save, exact: true }).click();
+    await expect(page.locator('.term-row__word strong', { hasText: opaque })).toHaveText(opaque);
+    await page.getByRole('button', { name: c.Home, exact: true }).click();
+    await page.getByRole('button', { name: c['Resume setup'], exact: true }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-textsize', 'large');
+    expect(await documentHandle!.evaluate(element => element === document.documentElement)).toBe(true);
+    await accessible(page);
+    await layout(page, info, 'batch5-large-public-resumed-setup');
+
+    const settings = await context.newPage();
+    await settings.goto('/settings.html');
+    await settings.locator('#settings-tab-appearance').click();
+    // Browser fallback stores are per-document; exercise its own public control.
+    await settings.getByRole('radio', { name: c.Large, exact: true }).check();
+    for (const pane of panes) {
+      await settings.locator(`#settings-tab-${pane}`).click();
+      await expect(settings.locator('html')).toHaveAttribute('data-textsize', 'large');
+      await accessible(settings);
+      await layout(settings, info, `batch5-large-standalone-settings-${pane}`);
+    }
+    for (const query of ['step=0', 'step=1&mic=denied&pack=failed', 'step=1&pack=downloading',
+      'step=2&shortcut=Ctrl+Alt+PageDown', 'step=3', 'step=3&practice=tap', 'step=4']) {
+      await page.goto(`/tests/fixtures/guided-preview.html?${query}&theme=${theme}`);
+      // Component fixture stress uses the existing public CSS text-size input.
+      // It does not claim that a navigation persisted the real provider setting.
+      await page.evaluate(() => { document.documentElement.dataset.textsize = 'large'; });
+      await expect(page.locator('html')).toHaveAttribute('data-textsize', 'large');
+      await expect(page.locator('.guided-setup')).toHaveAttribute('data-step', new URLSearchParams(query).get('step')!);
+      await layout(page, info, `batch5-large-guided-${query.replace(/[^\w]/g, '-')}`);
+      const footer = await page.locator('.guided-footer').boundingBox();
+      expect(footer!.y + footer!.height).toBeLessThanOrEqual(621);
+    }
+    await context.close();
+  });
+}
+
+for (const [candidate, expected] of [
+  ['pa', 'pa-Guru'], ['pa-IN', 'pa-Guru'], ['pa-PK', 'en'],
+  ['pa-Guru-PK', 'pa-Guru'], ['pa-Arab-IN', 'en'], ['PA-gUrU-pk-u-nu-guru', 'pa-Guru'],
+] as const) {
+  test(`Punjabi System candidate ${candidate}: main and standalone roots keep script boundary and preference`, async ({ browser }, info) => {
+    const context = await macContext(browser, info, 'en-US', 'dark');
+    await context.addInitScript(candidate => {
+      Object.defineProperty(navigator, 'languages', { get: () => [candidate, 'en-US'], configurable: true });
+    }, candidate);
+    for (const path of ['/', '/settings.html']) {
+      const page = await context.newPage();
+      await page.goto(path);
+      await expect(page.locator('html')).toHaveAttribute('lang', expected);
+      await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+      expect(await page.evaluate(() => localStorage.getItem('voxloom.ui-language.v1'))).toBe('system');
+      await layout(page, info, `punjabi-${candidate}-${path === '/' ? 'main' : 'settings'}`);
+      await page.close();
+    }
     await context.close();
   });
 }

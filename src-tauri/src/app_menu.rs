@@ -21,6 +21,10 @@ pub enum MenuLocale {
     Nl,
     Uk,
     Ru,
+    Id,
+    Hi,
+    Bn,
+    PaGuru,
 }
 
 impl<'de> Deserialize<'de> for MenuLocale {
@@ -43,11 +47,15 @@ impl<'de> Deserialize<'de> for MenuLocale {
             "nl" => Ok(Self::Nl),
             "uk" => Ok(Self::Uk),
             "ru" => Ok(Self::Ru),
+            "id" => Ok(Self::Id),
+            "hi" => Ok(Self::Hi),
+            "bn" => Ok(Self::Bn),
+            "pa-Guru" => Ok(Self::PaGuru),
             _ => Err(serde::de::Error::unknown_variant(
                 &value,
                 &[
                     "en", "fr", "es", "de", "it", "pt-BR", "ja", "ko", "zh-Hans", "zh-Hant", "pl",
-                    "nl", "uk", "ru",
+                    "nl", "uk", "ru", "id", "hi", "bn", "pa-Guru",
                 ],
             )),
         }
@@ -104,8 +112,12 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
         MenuLocale::Nl => 11,
         MenuLocale::Uk => 12,
         MenuLocale::Ru => 13,
+        MenuLocale::Id => 14,
+        MenuLocale::Hi => 15,
+        MenuLocale::Bn => 16,
+        MenuLocale::PaGuru => 17,
     };
-    const LABELS: &[(&[usize], [&str; 14])] = &[
+    const LABELS: &[(&[usize], [&str; 18])] = &[
         (
             &[0, 0],
             [
@@ -123,6 +135,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "Over Voxloom",
                 "Про Voxloom",
                 "О Voxloom",
+                "Mengenai Voxloom",
+                "Voxloom के बारे में",
+                "Voxloom সম্পর্কে",
+                "Voxloom ਬਾਰੇ",
             ],
         ),
         (
@@ -142,6 +158,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "Instellingen…",
                 "Налаштування…",
                 "Настройки…",
+                "Pengaturan…",
+                "सेटिंग्स…",
+                "সেটিংস…",
+                "ਸੈਟਿੰਗਾਂ…",
             ],
         ),
         (
@@ -161,6 +181,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "Voorzieningen",
                 "Служби",
                 "Службы",
+                "Layanan",
+                "सेवाएँ",
+                "পরিষেবা",
+                "ਸੇਵਾਵਾਂ",
             ],
         ),
         (
@@ -180,6 +204,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "Verberg Voxloom",
                 "Сховати Voxloom",
                 "Скрыть Voxloom",
+                "Sembunyikan Voxloom",
+                "Voxloom छिपाएँ",
+                "Voxloom লুকান",
+                "Voxloom ਲੁਕਾਓ",
             ],
         ),
         (
@@ -199,6 +227,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "Verberg andere",
                 "Сховати інші",
                 "Скрыть остальные",
+                "Sembunyikan Lainnya",
+                "अन्य ऐप छिपाएँ",
+                "অন্যগুলো লুকান",
+                "ਹੋਰ ਐਪਾਂ ਲੁਕਾਓ",
             ],
         ),
         (
@@ -218,6 +250,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "Stop Voxloom",
                 "Вийти з Voxloom",
                 "Завершить Voxloom",
+                "Keluar dari Voxloom",
+                "Voxloom बंद करें",
+                "Voxloom বন্ধ করুন",
+                "Voxloom ਬੰਦ ਕਰੋ",
             ],
         ),
         (
@@ -237,6 +273,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "Archief",
                 "Файл",
                 "Файл",
+                "Berkas",
+                "फ़ाइल",
+                "ফাইল",
+                "ਫ਼ਾਈਲ",
             ],
         ),
         (
@@ -256,6 +296,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "Sluit venster",
                 "Закрити вікно",
                 "Закрыть окно",
+                "Tutup Jendela",
+                "विंडो बंद करें",
+                "উইন্ডো বন্ধ করুন",
+                "ਵਿੰਡੋ ਬੰਦ ਕਰੋ",
             ],
         ),
         (
@@ -275,6 +319,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "Bewerken",
                 "Редагування",
                 "Правка",
+                "Edit",
+                "संपादन",
+                "সম্পাদনা",
+                "ਸੋਧ",
             ],
         ),
         (
@@ -294,6 +342,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "Herstel",
                 "Скасувати",
                 "Отменить",
+                "Urungkan",
+                "पूर्ववत करें",
+                "পূর্বাবস্থায় ফেরান",
+                "ਪਿਛਲਾ ਬਦਲਾਅ ਵਾਪਸ ਲਓ",
             ],
         ),
         (
@@ -313,6 +365,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "Opnieuw",
                 "Повторити",
                 "Повторить",
+                "Ulangi",
+                "दोहराएँ",
+                "আবার করুন",
+                "ਬਦਲਾਅ ਮੁੜ ਕਰੋ",
             ],
         ),
         (
@@ -332,6 +388,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "Knip",
                 "Вирізати",
                 "Вырезать",
+                "Potong",
+                "काटें",
+                "কেটে নিন",
+                "ਕੱਟੋ",
             ],
         ),
         (
@@ -351,6 +411,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "Kopieer",
                 "Копіювати",
                 "Копировать",
+                "Salin",
+                "कॉपी करें",
+                "কপি করুন",
+                "ਨਕਲ ਕਰੋ",
             ],
         ),
         (
@@ -370,6 +434,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "Plak",
                 "Вставити",
                 "Вставить",
+                "Tempel",
+                "चिपकाएँ",
+                "পেস্ট করুন",
+                "ਚਿਪਕਾਓ",
             ],
         ),
         (
@@ -389,6 +457,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "Selecteer alles",
                 "Вибрати все",
                 "Выбрать всё",
+                "Pilih Semua",
+                "सभी चुनें",
+                "সব বেছে নিন",
+                "ਸਭ ਚੁਣੋ",
             ],
         ),
         (
@@ -408,6 +480,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "Weergave",
                 "Вигляд",
                 "Вид",
+                "Tampilan",
+                "दृश्य",
+                "দেখুন",
+                "ਵੇਖੋ",
             ],
         ),
         (
@@ -427,6 +503,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "Schakel schermvullende weergave in of uit",
                 "Перемкнути повноекранний режим",
                 "Переключить полноэкранный режим",
+                "Alihkan Layar Penuh",
+                "पूरी स्क्रीन चालू/बंद करें",
+                "পূর্ণ পর্দা চালু/বন্ধ করুন",
+                "ਪੂਰੀ ਸਕ੍ਰੀਨ ਚਾਲੂ ਜਾਂ ਬੰਦ ਕਰੋ",
             ],
         ),
         (
@@ -446,6 +526,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "Venster",
                 "Вікно",
                 "Окно",
+                "Jendela",
+                "विंडो",
+                "উইন্ডো",
+                "ਵਿੰਡੋ",
             ],
         ),
         (
@@ -465,6 +549,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "Minimaliseer",
                 "Згорнути",
                 "Свернуть",
+                "Minimalkan",
+                "छोटा करें",
+                "ছোট করে রাখুন",
+                "ਛੋਟਾ ਕਰੋ",
             ],
         ),
         (
@@ -484,6 +572,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "Zoom",
                 "Масштаб",
                 "Масштаб",
+                "Perbesar/Perkecil",
+                "ज़ूम",
+                "জুম করুন",
+                "ਆਕਾਰ ਬਦਲੋ",
             ],
         ),
         (
@@ -503,6 +595,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "Sluit venster",
                 "Закрити вікно",
                 "Закрыть окно",
+                "Tutup Jendela",
+                "विंडो बंद करें",
+                "উইন্ডো বন্ধ করুন",
+                "ਵਿੰਡੋ ਬੰਦ ਕਰੋ",
             ],
         ),
         (
@@ -522,6 +618,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "Help",
                 "Довідка",
                 "Справка",
+                "Bantuan",
+                "मदद",
+                "সাহায্য",
+                "ਮਦਦ",
             ],
         ),
     ];

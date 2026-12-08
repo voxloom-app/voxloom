@@ -157,6 +157,42 @@ for (const colorScheme of ['dark', 'light'] as const) {
   });
 }
 
+for (const colorScheme of ['dark', 'light'] as const) for (const mac of [true, false]) {
+  test(`batch five/${colorScheme}/${mac ? 'Mac' : 'non-Mac'}: public Settings choices persist in development and production`, async ({ browser }, info) => {
+    const context = await browser.newContext({ locale: 'en-US', colorScheme, viewport: { width: 640, height: 620 } });
+    await context.addInitScript(mac => Object.defineProperty(navigator, 'platform', { value: mac ? 'MacIntel' : 'Win32', configurable: true }), mac);
+    const page = await context.newPage();
+    await page.goto(info.project.use.baseURL + '/settings.html');
+    for (const [locale, name, heading, title] of [
+      ['id', 'Bahasa Indonesia', 'Pengaturan', 'Tampilan'],
+      ['hi', 'हिन्दी', 'सेटिंग्स', 'दिखावट'],
+      ['bn', 'বাংলা', 'সেটিংস', 'চেহারা'],
+      ['pa-Guru', 'ਪੰਜਾਬੀ (ਗੁਰਮੁਖੀ)', 'ਸੈਟਿੰਗਾਂ', 'ਦਿੱਖ'],
+    ]) {
+      await page.locator('#settings-tab-appearance').click();
+      const picker = page.locator('#settings-ui-language');
+      await expect(picker.locator('option')).toHaveCount(19);
+      await expect(picker.locator(`option[value="${locale}"]`)).toHaveText(name);
+      await picker.focus();
+      await picker.selectOption(locale);
+      await expect(picker).toBeFocused();
+      await expect(page.locator('html')).toHaveAttribute('lang', locale);
+      await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+      await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+      await expect(page).toHaveTitle(title);
+      await fits(page, true);
+      await accessible(page);
+      await page.screenshot({ path: info.outputPath(`${locale}-${colorScheme}-${mac}-public-settings.png`) });
+      await page.reload();
+      await expect(page.locator('html')).toHaveAttribute('lang', locale);
+      await page.locator('#settings-tab-appearance').click();
+      await expect(picker).toHaveValue(locale);
+      expect(await page.evaluate(() => localStorage.getItem('voxloom.ui-language.v1'))).toBe(locale);
+    }
+    await context.close();
+  });
+}
+
 for (const colorScheme of ['dark', 'light'] as const) {
   test(`nl/${colorScheme}: public Settings details fit their columns under modeled wider-font stress`, async ({ browser }, info) => {
     const context = await browser.newContext({ locale: 'en-US', colorScheme, viewport: { width: 640, height: 620 } });
