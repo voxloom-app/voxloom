@@ -157,6 +157,71 @@ for (const colorScheme of ['dark', 'light'] as const) {
   });
 }
 
+for (const colorScheme of ['dark', 'light'] as const) {
+  test(`nl/${colorScheme}: public Settings details fit their columns under modeled wider-font stress`, async ({ browser }, info) => {
+    const context = await browser.newContext({ locale: 'en-US', colorScheme, viewport: { width: 640, height: 620 } });
+    // Scope non-Mac input to this regression, independently of host typography.
+    await context.addInitScript(() => Object.defineProperty(navigator, 'platform', { value: 'Linux x86_64', configurable: true }));
+    const page = await context.newPage();
+    await page.goto(info.project.use.baseURL + '/settings.html');
+    await page.locator('#settings-tab-appearance').click();
+    await page.locator('#settings-ui-language').selectOption('nl');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'nl');
+    await expect(page.locator('body')).toHaveAttribute('data-appearance-resolved', colorScheme);
+    // Reuse the existing Settings/voice-path Verdana stress, not Linux font emulation.
+    // Change only detail typography; labels, values, viewport and product DOM stay real.
+    await page.addStyleTag({ content: '.voice-path__detail { font-family: Verdana, sans-serif; }' });
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.all(document.getAnimations().filter(animation => animation.effect?.getComputedTiming().iterations !== Infinity)
+        .map(animation => animation.finished.catch(() => {})));
+    });
+    await expect(page.locator('#settings-tab-appearance .voice-path__detail')).toHaveText('Standaardtekst');
+    await expect(page.locator('#settings-tab-shortcut .key-combo__caps')).toHaveText('CtrlShiftSpatie');
+    const geometry = await page.evaluate(() => ({
+      platform: navigator.platform, viewport: { width: innerWidth, height: innerHeight },
+      documentWidth: document.documentElement.scrollWidth,
+      stops: Array.from(document.querySelectorAll('.voice-path__stop')).map(stop => {
+        const box = stop.getBoundingClientRect();
+        const detail = stop.querySelector('.voice-path__detail')!;
+        const range = document.createRange(); range.selectNodeContents(detail);
+        const knot = stop.querySelector('.voice-path__thread i')!.getBoundingClientRect();
+        return { text: detail.textContent, left: box.left, right: box.right,
+          font: getComputedStyle(detail).fontFamily, knotY: knot.top + knot.height / 2,
+          lines: Array.from(range.getClientRects()).map(rect => ({ left: rect.left, right: rect.right })) };
+      }),
+    }));
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('DOM.enable');
+    await cdp.send('CSS.enable');
+    const { root } = await cdp.send('DOM.getDocument');
+    const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: '#settings-tab-appearance .voice-path__detail' });
+    const fonts = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
+    await info.attach('dutch-detail-font-stress', { body: JSON.stringify({ geometry, fonts }, null, 2), contentType: 'application/json' });
+    await page.screenshot({ path: info.outputPath(`nl-${colorScheme}-detail-font-stress.png`) });
+    expect(geometry.platform).toBe('Linux x86_64');
+    expect(fonts.fonts.some(font => font.glyphCount > 0)).toBe(true);
+    await fits(page, true);
+    expect(geometry.stops).toHaveLength(6);
+    for (const stop of geometry.stops) {
+      expect(stop.lines.length, stop.text!).toBeGreaterThan(0);
+      for (const line of stop.lines) {
+        expect(line.left, stop.text!).toBeGreaterThanOrEqual(stop.left - 1);
+        expect(line.right, stop.text!).toBeLessThanOrEqual(stop.right + 1);
+      }
+    }
+    expect(Math.max(...geometry.stops.map(stop => stop.knotY)) - Math.min(...geometry.stops.map(stop => stop.knotY))).toBeLessThanOrEqual(1);
+    await accessible(page);
+    await page.locator('#settings-tab-speech').click();
+    await expect(page.locator('#settings-panel-speech')).toBeVisible();
+    await page.keyboard.press('End');
+    await expect(page.locator('#settings-tab-appearance')).toBeFocused();
+    await expect(page.locator('#settings-panel-appearance')).toBeVisible();
+    await fits(page, true);
+    await context.close();
+  });
+}
+
 test('the production HUD follows supported locale metadata with no new native authority or clipped result', async ({ page }, info) => {
   await openOverlay(page);
   await page.setViewportSize({ width: 296, height: 76 });
