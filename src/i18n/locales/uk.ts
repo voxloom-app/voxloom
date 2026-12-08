@@ -78,7 +78,7 @@ export const uk: Record<keyof typeof fr, string> = {
   'Close {p0}': 'Закрити {p0}',
   'Error:': 'Помилка:',
   'Copied · {paste} to paste': 'Скопійовано · {paste}',
-  'Maybe inserted · copied': 'Вставлено? · скопійовано',
+  'Maybe inserted · copied': 'Вставлено? · у буфері',
   'Couldn’t insert': 'Не вдалося вставити',
   'Couldn’t transcribe': 'Не вдалося розпізнати',
   'Copied. Press {paste} to paste': 'Скопійовано. Натисніть {paste}, щоб вставити',

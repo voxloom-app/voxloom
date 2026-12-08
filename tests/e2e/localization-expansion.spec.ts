@@ -557,14 +557,51 @@ test('font receipts find painted headings after hidden first matches', async ({ 
   await fonts(page, info, 'visible-heading-after-hidden');
 });
 
+for (const locale of ['pl', 'uk'] as const) for (const mac of [true, false]) {
+  test(`${locale}/${mac ? 'Mac' : 'non-Mac'}: result HUD retains strict insets under modeled wider-font stress`, async ({ browser }, info) => {
+    const c = languages[locale].catalog;
+    const context = await macContext(browser, info, languages[locale].system, 'dark', mac);
+    const page = await context.newPage();
+    await openOverlay(page);
+    await page.setViewportSize(OVERLAY_RESULT_PLACEMENT);
+    // Installed Verdana on macOS models wider glyphs, not the Linux runner.
+    // Other hosts retain their sans-serif fallback; collect actual painted faces.
+    await page.addStyleTag({ content: '.hud-label { font-family: Verdana, sans-serif; }' });
+    for (const [waveform, result, source, spoken] of [
+      ['result-copied', 'copied', 'Copied · {paste} to paste', 'Copied. Press {paste} to paste'],
+      ['result-unverified', 'maybe-copied', 'Maybe inserted · copied', 'May have been inserted; also copied. If it\'s missing, press {paste} to paste.'],
+    ] as const) {
+      await emit(page, 'overlay:waveform', { locale, waveform, result });
+      await expect(page.locator('.hud-label')).toHaveText(c[source].replace('{paste}', mac ? '⌘V' : 'Ctrl+V'));
+      await expect(page.getByRole('status')).toHaveText(c[spoken].replace('{paste}', c[mac ? 'Command V' : 'Control V']));
+      await layout(page, info, `modeled-wide-${locale}-${mac}-${result}`, '.hud-label');
+      const insets = await page.locator('.hud-label').evaluate(element => {
+        const range = document.createRange(); range.selectNodeContents(element);
+        const words = range.getBoundingClientRect();
+        const capsule = element.parentElement!.getBoundingClientRect();
+        return { text: element.textContent, left: words.left - capsule.left, right: capsule.right - words.right,
+          leftEdge: capsule.left, rightEdge: capsule.right, viewport: { width: innerWidth, height: innerHeight } };
+      });
+      await info.attach(`modeled-wide-${result}-insets`, { body: JSON.stringify(insets, null, 2), contentType: 'application/json' });
+      expect(insets.left).toBeGreaterThanOrEqual(20);
+      expect(insets.right).toBeGreaterThanOrEqual(20);
+      expect(insets.leftEdge).toBeGreaterThanOrEqual(4);
+      expect(insets.rightEdge).toBeLessThanOrEqual(OVERLAY_RESULT_PLACEMENT.width - 4);
+    }
+    await context.close();
+  });
+}
+
 const compactHudCases = {
-  pl: [{ result: 'maybe-copied', waveform: 'result-unverified', visible: 'Wstawiono? · skopiowano',
+  pl: [{ result: 'copied', waveform: 'result-copied', visible: 'Skopiowano · {paste}',
+    spoken: 'Skopiowano. Naciśnij {paste}, aby wkleić' },
+  { result: 'maybe-copied', waveform: 'result-unverified', visible: 'Wstawiono? · kopia',
     spoken: 'Tekst mógł zostać wstawiony; został też skopiowany. Jeśli go brakuje, naciśnij {paste}, aby go wkleić.' }],
   nl: [{ result: 'maybe-copied', waveform: 'result-unverified', visible: 'Ingevoegd? · gekopieerd',
     spoken: 'Mogelijk ingevoegd; ook gekopieerd. Ontbreekt de tekst? Druk op {paste} om te plakken.' }],
   uk: [{ result: 'copied', waveform: 'result-copied', visible: 'Скопійовано · {paste}',
     spoken: 'Скопійовано. Натисніть {paste}, щоб вставити' },
-  { result: 'maybe-copied', waveform: 'result-unverified', visible: 'Вставлено? · скопійовано',
+  { result: 'maybe-copied', waveform: 'result-unverified', visible: 'Вставлено? · у буфері',
     spoken: 'Можливо, текст уже вставлено; його також скопійовано. Якщо тексту немає, натисніть {paste}, щоб вставити.' }],
   ru: [{ result: 'copied', waveform: 'result-copied', visible: 'В буфере · {paste}',
     spoken: 'Скопировано. Нажмите {paste} для вставки' }],
@@ -664,6 +701,50 @@ for (const locale of ['pl', 'nl', 'uk', 'ru'] as const) {
   });
 }
 
+for (const locale of ['nl', 'uk'] as const) for (const large of [false, true]) for (const mac of [true, false]) {
+  test(`${locale}/${large ? 'Large' : 'normal'}/${mac ? 'Mac' : 'non-Mac'}: sidebar labels stay inside their own columns at minimum size`, async ({ browser }, info) => {
+    const c = languages[locale].catalog;
+    const context = await macContext(browser, info, languages[locale].system, 'dark', mac);
+    const page = await context.newPage();
+    await page.goto('/');
+    await page.getByRole('button', { name: c['Set up later'], exact: true }).click();
+    await page.getByRole('button', { name: c.Settings, exact: true }).click();
+    if (large) {
+      await page.locator('#settings-tab-appearance').click();
+      await page.getByRole('radio', { name: c.Large, exact: true }).check();
+      await expect(page.locator('html')).toHaveAttribute('data-textsize', 'large');
+    }
+    for (const selector of ['.nav-button:last-child', '.rail-settings']) {
+      const button = page.locator(selector);
+      await button.click();
+      for (const action of ['hover', 'focus'] as const) {
+        await button[action]();
+        if (action === 'focus') await expect(button).toBeFocused();
+        await layout(page, info, `sidebar-${locale}-${large}-${mac}-${selector}-${action}`, '.sidebar button');
+        const metrics = await button.evaluate(element => {
+          const box = element.getBoundingClientRect();
+          const rail = element.closest('.sidebar')!.getBoundingClientRect();
+          const text = element.querySelector('span')!;
+          const range = document.createRange(); range.selectNodeContents(text);
+          return { text: text.textContent, fontSize: parseFloat(getComputedStyle(text).fontSize),
+            box: { left: box.left, right: box.right }, rail: { left: rail.left, right: rail.right },
+            lines: Array.from(range.getClientRects()).map(rect => ({ left: rect.left, right: rect.right })) };
+        });
+        await info.attach(`sidebar-column-${selector}-${action}`, { body: JSON.stringify(metrics, null, 2), contentType: 'application/json' });
+        expect(metrics.box.left).toBeGreaterThanOrEqual(metrics.rail.left);
+        expect(metrics.box.right).toBeLessThanOrEqual(metrics.rail.right);
+        expect(metrics.fontSize).toBeGreaterThanOrEqual(large ? 16.8 : 15);
+        for (const line of metrics.lines) {
+          expect(line.left).toBeGreaterThanOrEqual(metrics.box.left);
+          expect(line.right).toBeLessThanOrEqual(metrics.box.right);
+        }
+      }
+    }
+    await accessible(page);
+    await context.close();
+  });
+}
+
 async function fonts(page: Page, info: TestInfo, name: string) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('DOM.enable');
@@ -671,7 +752,7 @@ async function fonts(page: Page, info: TestInfo, name: string) {
   try {
     const { root } = await cdp.send('DOM.getDocument');
     const receipt = [];
-    for (const selector of ['h1', 'h2', '.guided-hero p', '.voice-path__label', '.frow__help', '.hud-label', '.hud-caption', '.hud-clock', '.shortcut-card__message']) {
+    for (const selector of ['h1', 'h2', '.guided-hero p', '.voice-path__label', '.frow__help', '.hud-label', '.hud-caption', '.hud-clock', '.shortcut-card__message', '.nav-button > span', '.rail-settings > span']) {
       // Main keeps earlier headings mounted but hidden while setup is open.
       // Retain their receipts too; a later painted match supplies actual glyphs.
       const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector });
