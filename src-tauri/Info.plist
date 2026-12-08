@@ -19,6 +19,10 @@
     <string>ko</string>
     <string>zh-Hans</string>
     <string>zh-Hant</string>
+    <string>pl</string>
+    <string>nl</string>
+    <string>uk</string>
+    <string>ru</string>
   </array>
   <key>CFBundleDevelopmentRegion</key>
   <string>en</string>

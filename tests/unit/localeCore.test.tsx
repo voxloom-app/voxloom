@@ -16,10 +16,10 @@ function Ready() { return <output data-testid="boot-ready">{String(useApp().boot
 afterEach(() => setLanguage('en'));
 describe('locale matching and backwards compatibility', () => {
   it('matches ordered system language bases and respects explicit overrides', () => {
-    expect(resolveLocale('system', ['nl-NL', 'fr-CA', 'es-MX'])).toBe('fr');
-    expect(resolveLocale('system', ['nl-NL', 'es-MX'])).toBe('es');
+    expect(resolveLocale('system', ['sv-SE', 'fr-CA', 'es-MX'])).toBe('fr');
+    expect(resolveLocale('system', ['sv-SE', 'es-MX'])).toBe('es');
     expect(resolveLocale('es', ['fr-CA'])).toBe('es');
-    expect(resolveLocale('nl-NL', ['fr'])).toBe('en');
+    expect(resolveLocale('sv-SE', ['fr'])).toBe('en');
     expect(validLanguage('de-DE')).toBe('de-DE');
     expect(validLanguage('not a tag')).toBe('system');
     expect(validLanguage(42)).toBe('system');

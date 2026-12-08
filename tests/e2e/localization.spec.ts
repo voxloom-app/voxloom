@@ -11,11 +11,30 @@ async function accessible(page: Page) {
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations.filter(item => item.impact === 'serious' || item.impact === 'critical')).toEqual([]);
 }
-async function fits(page: Page) {
+async function fits(page: Page, measureTabText = false) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-  const clipped = await page.locator('button, select, .voice-path__label').evaluateAll(elements => elements.filter(element => {
+  const clipped = await page.locator('button, select, .voice-path__label').evaluateAll((elements, measureTabText) => elements.filter(element => {
     const style = getComputedStyle(element);
     if (style.visibility === 'hidden' || !element.getClientRects().length || element.closest('[hidden]')) return false;
+    if (measureTabText && element.matches('.voice-path__stop')) {
+      // The tab's knot paints beyond the button; scrollWidth includes that
+      // ornament. Only actual text cut by a clipping ancestor is a text defect.
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        if (!node.textContent?.trim() || node.parentElement?.closest('.sr-only, [hidden]')) continue;
+        const range = document.createRange(); range.selectNodeContents(node);
+        for (const rect of range.getClientRects()) {
+          if (rect.left < -1 || rect.right > innerWidth + 1) return true;
+          for (let parent: Element | null = node.parentElement; parent; parent = parent.parentElement) {
+            if (!/(hidden|clip|auto|scroll)/.test(getComputedStyle(parent).overflowX)) continue;
+            const clip = parent.getBoundingClientRect();
+            if (rect.left < clip.left - 1 || rect.right > clip.right + 1) return true;
+          }
+        }
+      }
+      return false;
+    }
     // Rail halos and the ledger's negative-margin knot deliberately paint
     // beyond their boxes. Measure their actual labels, not the decoration.
     if (element.matches('.nav-button, .ledger-stamp')) {
@@ -27,7 +46,7 @@ async function fits(page: Page) {
       return bounds.left < button.left || bounds.right > button.right;
     }
     return element.scrollWidth > element.clientWidth + 2;
-  }).map(element => ({ text: element.textContent?.trim(), width: element.clientWidth, scroll: element.scrollWidth })));
+  }).map(element => ({ text: element.textContent?.trim(), width: element.clientWidth, scroll: element.scrollWidth })), measureTabText);
   expect(clipped).toEqual([]);
 }
 
@@ -102,6 +121,106 @@ test('explicit overrides switch live across roots, persist on relaunch and retai
   await page.screenshot({ path: info.outputPath('spanish-relaunch.png') });
   await secondary.close();
 });
+
+test('tab text-fit oracle ignores a decorative knot but rejects actual clipped text', async ({ page }) => {
+  await page.setContent('<style>.voice-path__stop{position:relative;width:120px;font:16px sans-serif}.voice-path__stop::after{position:absolute;left:125px;width:20px;content:"◆"}</style><button class="voice-path__stop">Systeem</button>');
+  await expect(fits(page)).rejects.toThrow();
+  await fits(page, true);
+  await page.addStyleTag({ content: '.voice-path__stop{width:20px;overflow:hidden}' });
+  await expect(fits(page, true)).rejects.toThrow();
+});
+
+for (const colorScheme of ['dark', 'light'] as const) {
+  test(`batch four/${colorScheme}: public Settings choices persist in development and production`, async ({ browser }, info) => {
+    const context = await browser.newContext({ locale: 'en-US', colorScheme, viewport: { width: 640, height: 620 } });
+    const page = await context.newPage();
+    await page.goto(info.project.use.baseURL + '/settings.html');
+    for (const [locale, heading, title] of [
+      ['pl', 'Ustawienia', 'Wygląd'], ['nl', 'Instellingen', 'Weergave'],
+      ['uk', 'Налаштування', 'Вигляд'], ['ru', 'Настройки', 'Оформление'],
+    ]) {
+      await page.locator('#settings-tab-appearance').click();
+      const picker = page.locator('#settings-ui-language');
+      await picker.selectOption(locale);
+      await expect(page.locator('html')).toHaveAttribute('lang', locale);
+      await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+      await expect(page).toHaveTitle(title);
+      await fits(page, true);
+      await accessible(page);
+      await page.screenshot({ path: info.outputPath(`${locale}-${colorScheme}-public-settings.png`) });
+      await page.reload();
+      await expect(page.locator('html')).toHaveAttribute('lang', locale);
+      await page.locator('#settings-tab-appearance').click();
+      await expect(picker).toHaveValue(locale);
+    }
+    await context.close();
+  });
+}
+
+for (const colorScheme of ['dark', 'light'] as const) {
+  test(`nl/${colorScheme}: public Settings details fit their columns under modeled wider-font stress`, async ({ browser }, info) => {
+    const context = await browser.newContext({ locale: 'en-US', colorScheme, viewport: { width: 640, height: 620 } });
+    // Scope non-Mac input to this regression, independently of host typography.
+    await context.addInitScript(() => Object.defineProperty(navigator, 'platform', { value: 'Linux x86_64', configurable: true }));
+    const page = await context.newPage();
+    await page.goto(info.project.use.baseURL + '/settings.html');
+    await page.locator('#settings-tab-appearance').click();
+    await page.locator('#settings-ui-language').selectOption('nl');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'nl');
+    await expect(page.locator('body')).toHaveAttribute('data-appearance-resolved', colorScheme);
+    // Reuse the existing Settings/voice-path Verdana stress, not Linux font emulation.
+    // Change only detail typography; labels, values, viewport and product DOM stay real.
+    await page.addStyleTag({ content: '.voice-path__detail { font-family: Verdana, sans-serif; }' });
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.all(document.getAnimations().filter(animation => animation.effect?.getComputedTiming().iterations !== Infinity)
+        .map(animation => animation.finished.catch(() => {})));
+    });
+    await expect(page.locator('#settings-tab-appearance .voice-path__detail')).toHaveText('Standaardtekst');
+    await expect(page.locator('#settings-tab-shortcut .key-combo__caps')).toHaveText('CtrlShiftSpatie');
+    const geometry = await page.evaluate(() => ({
+      platform: navigator.platform, viewport: { width: innerWidth, height: innerHeight },
+      documentWidth: document.documentElement.scrollWidth,
+      stops: Array.from(document.querySelectorAll('.voice-path__stop')).map(stop => {
+        const box = stop.getBoundingClientRect();
+        const detail = stop.querySelector('.voice-path__detail')!;
+        const range = document.createRange(); range.selectNodeContents(detail);
+        const knot = stop.querySelector('.voice-path__thread i')!.getBoundingClientRect();
+        return { text: detail.textContent, left: box.left, right: box.right,
+          font: getComputedStyle(detail).fontFamily, knotY: knot.top + knot.height / 2,
+          lines: Array.from(range.getClientRects()).map(rect => ({ left: rect.left, right: rect.right })) };
+      }),
+    }));
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('DOM.enable');
+    await cdp.send('CSS.enable');
+    const { root } = await cdp.send('DOM.getDocument');
+    const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: '#settings-tab-appearance .voice-path__detail' });
+    const fonts = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
+    await info.attach('dutch-detail-font-stress', { body: JSON.stringify({ geometry, fonts }, null, 2), contentType: 'application/json' });
+    await page.screenshot({ path: info.outputPath(`nl-${colorScheme}-detail-font-stress.png`) });
+    expect(geometry.platform).toBe('Linux x86_64');
+    expect(fonts.fonts.some(font => font.glyphCount > 0)).toBe(true);
+    await fits(page, true);
+    expect(geometry.stops).toHaveLength(6);
+    for (const stop of geometry.stops) {
+      expect(stop.lines.length, stop.text!).toBeGreaterThan(0);
+      for (const line of stop.lines) {
+        expect(line.left, stop.text!).toBeGreaterThanOrEqual(stop.left - 1);
+        expect(line.right, stop.text!).toBeLessThanOrEqual(stop.right + 1);
+      }
+    }
+    expect(Math.max(...geometry.stops.map(stop => stop.knotY)) - Math.min(...geometry.stops.map(stop => stop.knotY))).toBeLessThanOrEqual(1);
+    await accessible(page);
+    await page.locator('#settings-tab-speech').click();
+    await expect(page.locator('#settings-panel-speech')).toBeVisible();
+    await page.keyboard.press('End');
+    await expect(page.locator('#settings-tab-appearance')).toBeFocused();
+    await expect(page.locator('#settings-panel-appearance')).toBeVisible();
+    await fits(page, true);
+    await context.close();
+  });
+}
 
 test('the production HUD follows supported locale metadata with no new native authority or clipped result', async ({ page }, info) => {
   await openOverlay(page);

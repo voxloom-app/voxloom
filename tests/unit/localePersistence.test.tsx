@@ -4,6 +4,7 @@ import { AppProvider, useApp } from '../../src/app/AppContext';
 import { mergeForeignSave } from '../../src/app/useSettingsSync';
 import { AppearanceTab } from '../../src/features/settings/AppearanceTab';
 import { initialSettings } from '../../src/domain/fixtures';
+import { t } from '../../src/i18n';
 import { createMemorySettingsIo, createSettingsStore, defaultSettingsFile, serializeSettingsFile } from '../../src/services/settings';
 import { getLanguageChoice, getLocale, LOCALE_HINT_KEY, setLanguage, setResolvedLocale } from '../../src/i18n/locale';
 
@@ -32,16 +33,17 @@ describe('durable interface preference', () => {
     expect(document.documentElement.lang).toBe(getLocale());
   });
 
-  it('round-trips a selection through the real provider/store and relaunch without touching dictation settings', async () => {
+  it.each(['fr', 'pl', 'nl', 'uk', 'ru'])('round-trips %s through the real provider/store and relaunch without touching dictation settings', async (locale) => {
     const io = createMemorySettingsIo(serializeSettingsFile(initialSettings, true));
     const first = render(<AppProvider settingsPersistence={{ enabled: true, store: createSettingsStore(io) }}><HydratedAppearance /></AppProvider>);
     const picker = await screen.findByRole('combobox', { name: 'App language' });
-    fireEvent.change(picker, { target: { value: 'fr' } });
-    await waitFor(async () => expect(JSON.parse((await io.read())!).settings.uiLanguage).toBe('fr'));
+    fireEvent.change(picker, { target: { value: locale } });
+    await waitFor(async () => expect(JSON.parse((await io.read())!).settings.uiLanguage).toBe(locale));
+    expect((await createSettingsStore(io).load()).file.settings).toEqual({ ...initialSettings, uiLanguage: locale });
     expect(screen.getByTestId('speech-language')).toHaveTextContent('English (US)');
     first.unmount();
     render(<AppProvider settingsPersistence={{ enabled: true, store: createSettingsStore(io) }}><HydratedAppearance /></AppProvider>);
-    expect(await screen.findByRole('combobox', { name: 'Langue de l’application' })).toHaveValue('fr');
+    expect(await screen.findByRole('combobox', { name: locale === 'fr' ? 'Langue de l’application' : t('App language') })).toHaveValue(locale);
   });
   it('keeps a cached first-paint locale until a delayed authoritative settings read completes', async () => {
     setLanguage('fr');

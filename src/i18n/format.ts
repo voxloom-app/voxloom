@@ -1,5 +1,6 @@
 import { formattingLocale, getLocale } from './locale';
 import { t } from './index';
+import { cardinalForms } from './cardinalForms';
 
 export function number(value: number, options?: Intl.NumberFormatOptions): string {
   return new Intl.NumberFormat(formattingLocale(), options).format(value);
@@ -8,8 +9,10 @@ export function dateTime(value: number, options: Intl.DateTimeFormatOptions): st
   return new Intl.DateTimeFormat(formattingLocale(), options).format(value);
 }
 export function count(value: number, one: string, other: string): string {
-  const category = new Intl.PluralRules(getLocale()).select(value);
-  return `${number(value)} ${t(category === 'one' ? one : other)}`;
+  const locale = getLocale();
+  const category = new Intl.PluralRules(locale).select(value);
+  const forms = cardinalForms.find(pair => pair.one === one && pair.other === other)?.locales[locale];
+  return `${number(value)} ${forms?.[category] ?? t(category === 'one' ? one : other)}`;
 }
 export function percent(ratio: number): string {
   return number(ratio, { style: 'percent', maximumFractionDigits: 0 });

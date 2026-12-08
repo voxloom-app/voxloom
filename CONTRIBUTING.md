@@ -151,7 +151,7 @@ For documentation-only changes, check links, commands, Markdown rendering and
 
 Settings → Appearance → **App language** changes the interface immediately:
 System, English, Français, Español, Deutsch, Italiano, Português (Brasil), 日本語,
-한국어, 简体中文 or 繁體中文.
+한국어, 简体中文, 繁體中文, Polski, Nederlands, Українська or Русский.
 It does not change the speech model, dictation language, cleanup prompts,
 stored shortcut tokens or user content.
 System matches the ordered browser/WebView language list, canonicalizing tags
@@ -161,6 +161,15 @@ Portuguese (`pt` and currently unsupported variants such as `pt-PT`) falls back
 to the available Brazilian catalog, `pt-BR`; the original preference is never
 rewritten. A future exact regional catalog must take precedence over that
 fallback. Japanese and Korean regional tags resolve to `ja` and `ko`.
+Polish, Dutch, Ukrainian and Russian regional tags resolve case-insensitively
+to `pl`, `nl`, `uk` and `ru` (for example `PL-pl`, `nl-BE`, `uk-UA`, `ru-KZ`).
+Explicit `Latn` scripts are supported for Polish/Dutch and `Cyrl` scripts for
+Ukrainian/Russian, including regional tags and extensions. An unsupported
+explicit script such as `pl-Cyrl`, `nl-Arab`, `uk-Latn` or `ru-Latn` preserves
+the exact saved preference but displays English, without trying System languages.
+System skips unsupported-script candidates in its original order. Formatting
+uses a matching system region/extensions only when its script also matches
+the available catalog; it never borrows an unsupported explicit script.
 Chinese uses `Intl.Locale` likely subtags: bare `zh` and `zh-CN`, `zh-SG`,
 `zh-MY` resolve to `zh-Hans`; `zh-TW`, `zh-HK`, `zh-MO` resolve to `zh-Hant`.
 An explicit script takes precedence over the region (`zh-Hans-TW` stays Hans,
@@ -202,7 +211,8 @@ When adding or updating copy:
    preference is a first-paint hint; durable settings remain authoritative.
 5. Check main, standalone Settings, every guided step and the listen-only HUD.
    The main/Settings roots call `app_menu_set_locale({ locale })` with exactly
-   `en`, `fr`, `es`, `de`, `it`, `pt-BR`, `ja`, `ko`, `zh-Hans` or `zh-Hant` as a
+   `en`, `fr`, `es`, `de`, `it`, `pt-BR`, `ja`, `ko`, `zh-Hans`, `zh-Hant`, `pl`,
+   `nl`, `uk` or `ru` as a
    string. Regional, differently cased or extended tags may resolve in the
    frontend but do not grant additional native command or HUD metadata authority.
    Keep its fixed native
@@ -218,6 +228,13 @@ When adding or updating copy:
    be redirected with `PW_OUTPUT_DIR` and `PW_REPORT_DIR`. Some existing screenshot
    generators use the working directory: run them in an owned disposable
    working directory to avoid overwriting tracked screenshot baselines.
+   `localization-expansion.spec.ts` reuses its text-ink and pairwise-overlap
+   oracles for Polish/Dutch/Ukrainian/Russian at 640×620, dark/light, all main
+   and standalone Settings panes, guided steps, live switching and drafts.
+   Its providerless HUD checks use the production listening/result placements,
+   Mac and non-Mac shortcut labels, delayed clocks and uncertain results, with
+   actual rendered-font receipts. These browser platform branches do not prove
+   native macOS or Windows behavior.
 
 Fluent-language review is separate from automated correctness checks. Machine-
 drafted translations are allowed; check running-screen text fit and regressions,

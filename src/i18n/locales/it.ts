@@ -77,7 +77,7 @@ export const it: Record<keyof typeof fr, string> = {
   'No dictations yet.': 'Ancora nessuna dettatura.',
   'Close {p0}': 'Chiudi {p0}',
   'Error:': 'Errore:',
-  'Copied · {paste} to paste': 'Copiato · {paste} per incollare',
+  'Copied · {paste} to paste': 'Copiato · {paste}',
   'Maybe inserted · copied': 'Forse inserito · copiato',
   'Couldn’t insert': 'Impossibile inserire',
   'Couldn’t transcribe': 'Impossibile trascrivere',

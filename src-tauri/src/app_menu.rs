@@ -17,6 +17,10 @@ pub enum MenuLocale {
     Ko,
     ZhHans,
     ZhHant,
+    Pl,
+    Nl,
+    Uk,
+    Ru,
 }
 
 impl<'de> Deserialize<'de> for MenuLocale {
@@ -35,10 +39,15 @@ impl<'de> Deserialize<'de> for MenuLocale {
             "ko" => Ok(Self::Ko),
             "zh-Hans" => Ok(Self::ZhHans),
             "zh-Hant" => Ok(Self::ZhHant),
+            "pl" => Ok(Self::Pl),
+            "nl" => Ok(Self::Nl),
+            "uk" => Ok(Self::Uk),
+            "ru" => Ok(Self::Ru),
             _ => Err(serde::de::Error::unknown_variant(
                 &value,
                 &[
-                    "en", "fr", "es", "de", "it", "pt-BR", "ja", "ko", "zh-Hans", "zh-Hant",
+                    "en", "fr", "es", "de", "it", "pt-BR", "ja", "ko", "zh-Hans", "zh-Hant", "pl",
+                    "nl", "uk", "ru",
                 ],
             )),
         }
@@ -91,8 +100,12 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
         MenuLocale::Ko => 7,
         MenuLocale::ZhHans => 8,
         MenuLocale::ZhHant => 9,
+        MenuLocale::Pl => 10,
+        MenuLocale::Nl => 11,
+        MenuLocale::Uk => 12,
+        MenuLocale::Ru => 13,
     };
-    const LABELS: &[(&[usize], [&str; 10])] = &[
+    const LABELS: &[(&[usize], [&str; 14])] = &[
         (
             &[0, 0],
             [
@@ -106,6 +119,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "Voxloom에 관하여",
                 "关于Voxloom",
                 "關於Voxloom",
+                "O Voxloom",
+                "Over Voxloom",
+                "Про Voxloom",
+                "О Voxloom",
             ],
         ),
         (
@@ -121,6 +138,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "설정…",
                 "设置…",
                 "設定…",
+                "Ustawienia…",
+                "Instellingen…",
+                "Налаштування…",
+                "Настройки…",
             ],
         ),
         (
@@ -136,6 +157,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "서비스",
                 "服务",
                 "服務",
+                "Usługi",
+                "Voorzieningen",
+                "Служби",
+                "Службы",
             ],
         ),
         (
@@ -151,6 +176,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "Voxloom 가리기",
                 "隐藏Voxloom",
                 "隱藏Voxloom",
+                "Ukryj Voxloom",
+                "Verberg Voxloom",
+                "Сховати Voxloom",
+                "Скрыть Voxloom",
             ],
         ),
         (
@@ -166,6 +195,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "기타 가리기",
                 "隐藏其他",
                 "隱藏其他",
+                "Ukryj pozostałe",
+                "Verberg andere",
+                "Сховати інші",
+                "Скрыть остальные",
             ],
         ),
         (
@@ -181,6 +214,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "Voxloom 종료",
                 "退出Voxloom",
                 "結束Voxloom",
+                "Zakończ Voxloom",
+                "Stop Voxloom",
+                "Вийти з Voxloom",
+                "Завершить Voxloom",
             ],
         ),
         (
@@ -196,6 +233,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "파일",
                 "文件",
                 "檔案",
+                "Plik",
+                "Archief",
+                "Файл",
+                "Файл",
             ],
         ),
         (
@@ -211,6 +252,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "윈도우 닫기",
                 "关闭窗口",
                 "關閉視窗",
+                "Zamknij okno",
+                "Sluit venster",
+                "Закрити вікно",
+                "Закрыть окно",
             ],
         ),
         (
@@ -226,6 +271,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "편집",
                 "编辑",
                 "編輯",
+                "Edycja",
+                "Bewerken",
+                "Редагування",
+                "Правка",
             ],
         ),
         (
@@ -241,6 +290,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "실행 취소",
                 "撤销",
                 "還原",
+                "Cofnij",
+                "Herstel",
+                "Скасувати",
+                "Отменить",
             ],
         ),
         (
@@ -256,6 +309,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "실행 복귀",
                 "重做",
                 "重做",
+                "Ponów",
+                "Opnieuw",
+                "Повторити",
+                "Повторить",
             ],
         ),
         (
@@ -271,6 +328,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "오려두기",
                 "剪切",
                 "剪下",
+                "Wytnij",
+                "Knip",
+                "Вирізати",
+                "Вырезать",
             ],
         ),
         (
@@ -286,6 +347,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "복사하기",
                 "拷贝",
                 "拷貝",
+                "Kopiuj",
+                "Kopieer",
+                "Копіювати",
+                "Копировать",
             ],
         ),
         (
@@ -301,6 +366,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "붙여넣기",
                 "粘贴",
                 "貼上",
+                "Wklej",
+                "Plak",
+                "Вставити",
+                "Вставить",
             ],
         ),
         (
@@ -316,6 +385,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "모두 선택",
                 "全选",
                 "全選",
+                "Zaznacz wszystko",
+                "Selecteer alles",
+                "Вибрати все",
+                "Выбрать всё",
             ],
         ),
         (
@@ -331,6 +404,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "보기",
                 "显示",
                 "顯示方式",
+                "Widok",
+                "Weergave",
+                "Вигляд",
+                "Вид",
             ],
         ),
         (
@@ -346,6 +423,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "전체 화면 전환",
                 "切换全屏",
                 "切換全螢幕",
+                "Przełącz pełny ekran",
+                "Schakel schermvullende weergave in of uit",
+                "Перемкнути повноекранний режим",
+                "Переключить полноэкранный режим",
             ],
         ),
         (
@@ -361,6 +442,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "윈도우",
                 "窗口",
                 "視窗",
+                "Okno",
+                "Venster",
+                "Вікно",
+                "Окно",
             ],
         ),
         (
@@ -376,6 +461,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "최소화",
                 "最小化",
                 "縮小",
+                "Minimalizuj",
+                "Minimaliseer",
+                "Згорнути",
+                "Свернуть",
             ],
         ),
         (
@@ -391,6 +480,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "확대/축소",
                 "缩放",
                 "縮放",
+                "Powiększ",
+                "Zoom",
+                "Масштаб",
+                "Масштаб",
             ],
         ),
         (
@@ -406,6 +499,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "윈도우 닫기",
                 "关闭窗口",
                 "關閉視窗",
+                "Zamknij okno",
+                "Sluit venster",
+                "Закрити вікно",
+                "Закрыть окно",
             ],
         ),
         (
@@ -421,6 +518,10 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
                 "도움말",
                 "帮助",
                 "輔助說明",
+                "Pomoc",
+                "Help",
+                "Довідка",
+                "Справка",
             ],
         ),
     ];

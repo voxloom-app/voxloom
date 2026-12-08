@@ -104,7 +104,10 @@
 }
 
 .nav-button .icon { color: var(--mut); }
-.nav-button kbd { color: var(--mut); font-size: var(--fs-micro); margin-left: auto; visibility: hidden; }
+/* Labels own the remaining column, including Large text and wider UI fonts. */
+.nav-button { min-width: 0; }
+.nav-button > span { min-width: 0; overflow-wrap: anywhere; }
+.nav-button kbd { flex: none; color: var(--mut); font-size: var(--fs-micro); margin-left: auto; visibility: hidden; }
 .nav-button:hover kbd,
 .nav-button:focus-visible kbd { visibility: visible; }
 .nav-button:hover { background: rgba(255, 255, 255, .05); }

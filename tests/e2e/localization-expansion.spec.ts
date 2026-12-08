@@ -3,6 +3,11 @@ import { expect, type Browser, type Page, test, type TestInfo } from '@playwrigh
 import { de } from '../../src/i18n/locales/de';
 import { it } from '../../src/i18n/locales/it';
 import { ptBR } from '../../src/i18n/locales/pt-BR';
+import { pl } from '../../src/i18n/locales/pl';
+import { nl } from '../../src/i18n/locales/nl';
+import { uk } from '../../src/i18n/locales/uk';
+import { ru } from '../../src/i18n/locales/ru';
+import { OVERLAY_LISTEN_PLACEMENT, OVERLAY_RESULT_PLACEMENT } from '../../src/services/shortcut/constants';
 import { emit, openOverlay } from '../fixtures/hudDriver';
 
 // Catalogs dispatch to the real controls; these independent labels also catch a
@@ -11,6 +16,10 @@ const languages = {
   de: { catalog: de, system: 'de-DE', settings: 'Einstellungen', home: 'Start', history: 'Verlauf', dictionary: 'Wörterbuch', appearance: 'Darstellung', copied: 'Kopiert', setup: 'Voxloom einrichten' },
   it: { catalog: it, system: 'it-IT', settings: 'Impostazioni', home: 'Inizio', history: 'Cronologia', dictionary: 'Dizionario', appearance: 'Aspetto', copied: 'Copiato', setup: 'Configura Voxloom' },
   'pt-BR': { catalog: ptBR, system: 'pt-BR', settings: 'Configurações', home: 'Início', history: 'Histórico', dictionary: 'Dicionário', appearance: 'Aparência', copied: 'Copiado', setup: 'Configurar Voxloom' },
+  pl: { catalog: pl, system: 'pl-PL', settings: 'Ustawienia', home: pl.Home, history: pl.History, dictionary: pl.Dictionary, appearance: pl.Appearance, copied: pl.Copied, setup: pl['Set up Voxloom'] },
+  nl: { catalog: nl, system: 'nl-BE', settings: 'Instellingen', home: nl.Home, history: nl.History, dictionary: nl.Dictionary, appearance: nl.Appearance, copied: nl.Copied, setup: nl['Set up Voxloom'] },
+  uk: { catalog: uk, system: 'uk-UA', settings: 'Налаштування', home: uk.Home, history: uk.History, dictionary: uk.Dictionary, appearance: uk.Appearance, copied: uk.Copied, setup: uk['Set up Voxloom'] },
+  ru: { catalog: ru, system: 'ru-KZ', settings: 'Настройки', home: ru.Home, history: ru.History, dictionary: ru.Dictionary, appearance: ru.Appearance, copied: ru.Copied, setup: ru['Set up Voxloom'] },
 } as const;
 type Locale = keyof typeof languages;
 const locales = Object.keys(languages) as Locale[];
@@ -18,10 +27,10 @@ const themes = ['dark', 'light'] as const;
 const panes = ['shortcut', 'microphone', 'speech', 'cleanup', 'transcripts', 'appearance'] as const;
 const opaqueWord = 'Home';
 
-async function macContext(browser: Browser, info: TestInfo, locale: string, colorScheme: 'dark' | 'light') {
+async function macContext(browser: Browser, info: TestInfo, locale: string, colorScheme: 'dark' | 'light', mac = true) {
   const context = await browser.newContext({ baseURL: info.project.use.baseURL, locale, colorScheme, viewport: { width: 640, height: 620 } });
   // Pin before modules load: Linux CI must not silently test Alt instead of ⌥.
-  await context.addInitScript(() => Object.defineProperty(navigator, 'platform', { value: 'MacIntel', configurable: true }));
+  await context.addInitScript(mac => Object.defineProperty(navigator, 'platform', { value: mac ? 'MacIntel' : 'Win32', configurable: true }), mac);
   return context;
 }
 
@@ -45,8 +54,8 @@ async function accessible(page: Page) {
  * Preserve scroll positions so the evidence screenshot is the actual opening view.
  */
 async function layout(page: Page, info: TestInfo, name: string,
-  selector = 'button, select, h1, h2, h3, p, small, label, .voice-path__label, .run-tag__words, .toast, .setup-thread__ties em, .shortcut-card__message, .shortcut-card__recorder, .guided-footer__wait, .gesture-score__cue, .gesture-score__label, .guided-modes span') {
-  await settled(page);
+  selector = 'button, select, h1, h2, h3, p, small, label, .voice-path__label, .run-tag__words, .toast, .setup-thread__ties em, .shortcut-card__message, .shortcut-card__recorder, .guided-footer__wait, .gesture-score__cue, .gesture-score__label, .guided-modes span', waitForEntrance = true) {
+  if (waitForEntrance) await settled(page);
   const geometry = await page.evaluate(selector => {
     const saved = Array.from(document.querySelectorAll('*')).filter(element => element.scrollHeight > element.clientHeight)
       .map(element => ({ element, top: element.scrollTop, left: element.scrollLeft }));
@@ -110,7 +119,9 @@ async function layout(page: Page, info: TestInfo, name: string,
       } else {
         rects.push(...inkRects(element));
       }
+      const style = getComputedStyle(element);
       return { tag: element.tagName, text: selected?.text ?? element.textContent?.trim(), box: bounds(box), rects, clips, selected,
+        typography: { font: style.fontFamily, size: style.fontSize, lineHeight: style.lineHeight, letterSpacing: style.letterSpacing },
         clipped: (selected ? selected.width > selected.available + 1 : false) || rects.some(rect =>
           clips.some(clip =>
             (clip.x && (rect.left < clip.left - 1 || rect.right > clip.right + 1)) ||
@@ -166,6 +177,7 @@ async function layout(page: Page, info: TestInfo, name: string,
     return { viewport: { width: innerWidth, height: innerHeight }, documentWidth: document.documentElement.scrollWidth, text, overlaps, rowOverlaps, textOverlaps, cueCaptionPairs };
   }, selector);
   await info.attach(`${name}-geometry`, { body: JSON.stringify(geometry, null, 2), contentType: 'application/json' });
+  if (name !== 'tabular-numeric-ink') await fonts(page, info, name);
   await page.screenshot({ path: info.outputPath(`${name}.png`) });
   expect(geometry.text.length).toBeGreaterThan(0);
   expect(geometry.text.filter(item => item.clipped), `${name}: clipped text`).toEqual([]);
@@ -269,10 +281,13 @@ for (const locale of locales) {
       }
       const picker = page.locator('#settings-ui-language');
       await expect(picker).toHaveValue('system');
-      await expect(picker.locator('option')).toHaveCount(11);
+      await expect(picker.locator('option')).toHaveCount(15);
       await expect(picker.locator('option[value="pt-BR"]')).toHaveText('Português (Brasil)');
       await expect(picker.locator('option[value="de"]')).toHaveText('Deutsch');
       await expect(picker.locator('option[value="it"]')).toHaveText('Italiano');
+      for (const [locale, name] of [['pl', 'Polski'], ['nl', 'Nederlands'], ['uk', 'Українська'], ['ru', 'Русский']]) {
+        await expect(picker.locator(`option[value="${locale}"]`)).toHaveText(name);
+      }
       await picker.focus();
       await picker.selectOption(locale);
       await expect(picker).toBeFocused();
@@ -281,7 +296,7 @@ for (const locale of locales) {
       await expect(page.locator('.term-row__word strong', { hasText: opaqueWord })).toHaveText(opaqueWord);
 
       const settings = await context.newPage();
-      await settings.setViewportSize({ width: 760, height: 660 });
+      await settings.setViewportSize({ width: 640, height: 620 });
       await settings.goto('/settings.html');
       await expect(settings.locator('html')).toHaveAttribute('lang', locale);
       await expect(settings.locator('body')).toHaveAttribute('data-appearance-resolved', theme);
@@ -330,7 +345,12 @@ for (const locale of locales) {
         await page.evaluate(theme => { document.body.dataset.appearanceResolved = theme; }, theme);
         await expect(page.locator('html')).toHaveAttribute('lang', locale);
         await expect(page.locator('body')).toHaveAttribute('data-appearance-resolved', theme);
-        await expect(page.locator('.run-tag__words')).toContainText(c['Text is available for manual Copy from the last transcript below (History Copy works when retention is on).']);
+        // The complete frame can inflect/case its recovery clause differently
+        // from the standalone sentence; assert every word of the real frame.
+        const recovery = conflict
+          ? c['Failed — clipboard changed after write — Text is available for manual Copy from the last transcript below (History Copy works when retention is on).']
+          : c['Failed — {detail}. Text is available for manual Copy from the last transcript below (History Copy works when retention is on).'].replace('{detail}', 'insert failed: AXError -25200');
+        await expect(page.locator('.run-tag__words')).toHaveText(recovery);
         if (!conflict) await expect(page.locator('.run-tag__words')).toContainText('AXError -25200');
         await expect(page.locator('#home-title kbd')).toHaveText(`⌥ ${c['(right)']}`);
         await expect(page.locator('.toast')).toHaveCSS('opacity', '1');
@@ -364,9 +384,10 @@ for (const locale of locales) {
   }
 }
 
-test('de → it → pt-BR: live roots preserve picker focus, dictionary draft, practice field and relaunch hint', async ({ browser }, info) => {
+for (const batch of [['de', 'it', 'pt-BR'], ['pl', 'nl', 'uk', 'ru']] as const) for (const theme of themes) {
+test(`${batch.join(' → ')}/${theme}: live roots preserve picker focus, dictionary draft, practice field and relaunch hint`, async ({ browser }, info) => {
   test.setTimeout(120_000);
-  const context = await macContext(browser, info, 'en-US', 'dark');
+  const context = await macContext(browser, info, 'en-US', theme);
   const main = await context.newPage();
   await main.goto('/');
   await main.getByRole('button', { name: 'Set up later', exact: true }).click();
@@ -380,7 +401,7 @@ test('de → it → pt-BR: live roots preserve picker focus, dictionary draft, p
   await word.focus();
   const originalWord = await word.elementHandle();
   const practice = await context.newPage();
-  await practice.goto('/tests/fixtures/guided-preview.html?step=3');
+  await practice.goto(`/tests/fixtures/guided-preview.html?step=3&theme=${theme}`);
   const note = practice.getByRole('textbox', { name: 'Practice dictation field' });
   await note.fill('Home — synthetic practice draft');
   await note.focus();
@@ -390,7 +411,7 @@ test('de → it → pt-BR: live roots preserve picker focus, dictionary draft, p
   await settings.goto('/settings.html');
   await settings.locator('#settings-tab-appearance').click();
   const picker = settings.locator('#settings-ui-language');
-  for (const locale of locales) {
+  for (const locale of batch) {
     const c = languages[locale].catalog;
     await picker.focus();
     await picker.selectOption(locale);
@@ -413,27 +434,32 @@ test('de → it → pt-BR: live roots preserve picker focus, dictionary draft, p
     await settings.locator('#settings-tab-appearance').click();
     await expect(picker).toHaveValue(locale);
   }
-  await main.getByRole('button', { name: ptBR.Cancel, exact: true }).click();
+  const last = batch[batch.length - 1];
+  await main.getByRole('button', { name: languages[last].catalog.Cancel, exact: true }).click();
   await expect(main.locator('.term-row__word strong', { hasText: opaqueWord })).toHaveText(opaqueWord);
   await main.reload();
-  await expect(main.locator('html')).toHaveAttribute('lang', 'pt-BR');
-  await expect(main.getByRole('main')).toHaveAccessibleName(languages['pt-BR'].setup);
-  await layout(main, info, 'relaunch-pt-BR');
+  await expect(main.locator('html')).toHaveAttribute('lang', last);
+  await expect(main.getByRole('main')).toHaveAccessibleName(languages[last].setup);
+  await layout(main, info, `relaunch-${last}`);
   const relaunched = await context.newPage();
   await relaunched.goto('/settings.html');
-  await expect(relaunched.locator('html')).toHaveAttribute('lang', 'pt-BR');
+  await expect(relaunched.locator('html')).toHaveAttribute('lang', last);
   await relaunched.locator('#settings-tab-appearance').click();
-  await expect(relaunched.locator('#settings-ui-language')).toHaveValue('pt-BR');
+  await expect(relaunched.locator('#settings-ui-language')).toHaveValue(last);
   await context.close();
 });
+}
 
-for (const theme of themes) {
-  test(`${theme}: providerless production HUD accepts de/it/pt-BR metadata at 296×76 without gaining native authority`, async ({ browser }, info) => {
-    test.setTimeout(90_000);
-    const context = await macContext(browser, info, 'en-US', theme);
+for (const theme of themes) for (const mac of [true, false]) {
+  test(`${theme}/${mac ? 'Mac' : 'non-Mac'}: providerless production HUD accepts expanded metadata at native placements without gaining native authority`, async ({ browser }, info) => {
+    test.setTimeout(180_000);
+    const context = await macContext(browser, info, 'en-US', theme, mac);
     const page = await context.newPage();
     await openOverlay(page);
-    await page.setViewportSize({ width: 296, height: 76 });
+    await expect.poll(() => page.evaluate(() => navigator.platform)).toBe(mac ? 'MacIntel' : 'Win32');
+    await page.clock.install(); // Running clock permits entrance animations to settle.
+    const paste = mac ? '⌘V' : 'Ctrl+V';
+    const hudLocales: readonly Locale[] = locales;
     // Instrument only the fixture's existing invoke boundary; no native API runs.
     await page.evaluate(() => {
       const target = window as unknown as { __TAURI_INTERNALS__: { invoke: (...args: unknown[]) => Promise<unknown> }; __expansionInvokes: string[] };
@@ -441,8 +467,9 @@ for (const theme of themes) {
       const invoke = target.__TAURI_INTERNALS__.invoke;
       target.__TAURI_INTERNALS__.invoke = (...args) => { target.__expansionInvokes.push(String(args[0])); return invoke(...args); };
     });
-    for (const locale of locales) {
+    for (const locale of hudLocales) {
       const c = languages[locale].catalog;
+      await page.setViewportSize(OVERLAY_RESULT_PLACEMENT);
       for (const [waveform, result, source] of [
         ['result-copied', 'copied', 'Copied · {paste} to paste'],
         ['result-unverified', 'maybe-copied', 'Maybe inserted · copied'],
@@ -451,8 +478,9 @@ for (const theme of themes) {
       ] as const) {
         await emit(page, 'overlay:waveform', { locale, waveform, result });
         await expect(page.locator('html')).toHaveAttribute('lang', locale);
-        await expect(page.locator('.hud-label')).toHaveText(c[source].replace('{paste}', '⌘V'));
+        await expect(page.locator('.hud-label')).toHaveText(c[source].replace('{paste}', paste));
         if (result === 'copied') await expect(page.getByRole('status')).toContainText(languages[locale].copied);
+        if (result === 'copied') await expect(page.getByRole('status')).toHaveText(c['Copied. Press {paste} to paste'].replace('{paste}', c[mac ? 'Command V' : 'Control V']));
         await expect(page.locator('.hud-label')).toHaveCSS('opacity', '1');
         await expect(page.locator('.hud-label')).toHaveCSS('transform', 'none');
         await layout(page, info, `hud-${locale}-${result}`, '.hud-label');
@@ -462,29 +490,314 @@ for (const theme of themes) {
           const capsule = element.parentElement!.getBoundingClientRect();
           return { left: words.left - capsule.left, right: capsule.right - words.right, leftEdge: capsule.left, rightEdge: capsule.right };
         });
-        expect(insets.left).toBeGreaterThanOrEqual(20);
-        expect(insets.right).toBeGreaterThanOrEqual(20);
-        expect(insets.leftEdge).toBeGreaterThanOrEqual(4);
-        expect(insets.rightEdge).toBeLessThanOrEqual(292);
+        await info.attach(`hud-${locale}-${result}-insets`, { body: JSON.stringify(insets, null, 2), contentType: 'application/json' });
+        expect(insets.left, `${locale}/${result}: left inset`).toBeGreaterThanOrEqual(20);
+        expect(insets.right, `${locale}/${result}: right inset`).toBeGreaterThanOrEqual(20);
+        expect(insets.leftEdge, `${locale}/${result}: capsule left`).toBeGreaterThanOrEqual(4);
+        expect(insets.rightEdge, `${locale}/${result}: capsule right`).toBeLessThanOrEqual(OVERLAY_RESULT_PLACEMENT.width - 4);
+        await expect(page.getByRole('status')).toHaveCount(1);
+        await expect(page.locator('.hud-capsule')).toHaveCSS('background-color', 'rgb(5, 6, 6)');
       }
       await emit(page, 'overlay:waveform', { locale, waveform: 'result-copied', result: 'copied' });
       await emit(page, 'ui:locale', { locale });
       await expect(page.locator('.hud-capsule')).toHaveAttribute('data-waveform', 'result-copied');
-      await emit(page, 'ui:locale', { locale: '<invalid>' });
-      await expect(page.locator('html')).toHaveAttribute('lang', locale);
+      for (const invalid of ['<invalid>', `${locale}-XX`, locale.toUpperCase(), { [locale]: null }, [locale], null, 17]) {
+        await emit(page, 'ui:locale', { locale: invalid });
+        await expect(page.locator('html')).toHaveAttribute('lang', locale);
+        await expect(page.locator('.hud-capsule')).toHaveAttribute('data-waveform', 'result-copied');
+      }
+      await page.setViewportSize(OVERLAY_LISTEN_PLACEMENT);
+      await emit(page, 'overlay:waveform', { locale, waveform: 'speaking' });
+      await expect(page.locator('.hud-capsule')).toHaveAttribute('data-waveform', 'speaking');
+      await expect(page).toHaveTitle(c['Voxloom dictation']);
+      await expect(page.locator('.hud-help, button, select')).toHaveCount(0);
+      const started = await page.evaluate(() => performance.now());
       await emit(page, 'overlay:waveform', { locale, waveform: 'processing' });
       await expect(page.getByRole('status')).toHaveText(c.Transcribing);
-      await layout(page, info, `hud-${locale}-processing`, '.hud-caption, .hud-clock');
+      await expect(page.locator('.hud-clock')).toHaveCount(0);
+      await settled(page);
+      for (const [seconds, text] of [[2, '0:02'], [10, '0:10'], [60, '1:00']] as const) {
+        const elapsed = await page.evaluate(() => performance.now()) - started;
+        await page.clock.fastForward(Math.max(0, seconds * 1000 + 100 - elapsed));
+        await expect(page.locator('.hud-clock')).toHaveText(text);
+        await expect(page.locator('.hud-clock')).toHaveAttribute('aria-hidden', 'true');
+        await expect(page.locator('.hud-clock')).toHaveCSS('opacity', '1');
+        const clearance = await page.evaluate(() => {
+          const ink = (selector: string) => {
+            const node = document.querySelector(selector)!;
+            const range = document.createRange(); range.selectNodeContents(node);
+            const rect = range.getBoundingClientRect();
+            return { text: node.textContent, left: rect.left, right: rect.right };
+          };
+          const caption = ink('.hud-caption'); const clock = ink('.hud-clock');
+          return { caption, clock, gap: clock.left - caption.right, viewport: { width: innerWidth, height: innerHeight } };
+        });
+        await info.attach(`hud-${locale}-${seconds}s-clearance`, { body: JSON.stringify(clearance, null, 2), contentType: 'application/json' });
+        expect(clearance.clock.text).toBe(text);
+        expect(clearance.gap, `${locale}/${text}: caption/clock clearance`).toBeGreaterThan(0);
+        await layout(page, info, `hud-${locale}-processing-${seconds}s`, '.hud-caption, .hud-clock', false);
+        await expect(page.getByRole('status')).toHaveText(c.Transcribing);
+      }
     }
+    await page.setViewportSize(OVERLAY_RESULT_PLACEMENT);
     await emit(page, 'overlay:waveform', { locale: 'de', waveform: 'result-copied', result: 'copied' });
-    for (const locale of locales) {
+    for (const locale of hudLocales) {
       await emit(page, 'ui:locale', { locale });
       await expect(page.locator('html')).toHaveAttribute('lang', locale);
       await expect(page.locator('.hud-capsule')).toHaveAttribute('data-waveform', 'result-copied');
-      await expect(page.locator('.hud-label')).toHaveText(languages[locale].catalog['Copied · {paste} to paste'].replace('{paste}', '⌘V'));
+      await expect(page.locator('.hud-label')).toHaveText(languages[locale].catalog['Copied · {paste} to paste'].replace('{paste}', paste));
       await expect(page.getByRole('status')).toContainText(languages[locale].copied);
     }
     expect(await page.evaluate(() => (window as unknown as { __expansionInvokes: string[] }).__expansionInvokes)).toEqual([]);
     await context.close();
   });
+}
+
+test('font receipts find painted headings after hidden first matches', async ({ page }, info) => {
+  await page.setContent('<h1 hidden>Hidden main</h1><h2 hidden>Hidden dictionary</h2><h2>Visible welcome heading</h2>');
+  await fonts(page, info, 'visible-heading-after-hidden');
+});
+
+for (const locale of locales) for (const mac of [true, false]) {
+  test(`${locale}/${mac ? 'Mac' : 'non-Mac'}: result and processing HUD retain strict geometry under modeled wider-font stress`, async ({ browser }, info) => {
+    const c = languages[locale].catalog;
+    const context = await macContext(browser, info, languages[locale].system, 'dark', mac);
+    const page = await context.newPage();
+    await openOverlay(page);
+    await page.clock.install();
+    await page.setViewportSize(OVERLAY_RESULT_PLACEMENT);
+    // Installed Verdana on macOS models wider glyphs, not the Linux runner.
+    // Other hosts retain their sans-serif fallback; collect actual painted faces.
+    await page.addStyleTag({ content: '.hud-label, .hud-caption { font-family: Verdana, sans-serif; }' });
+    for (const [waveform, result, source, spoken] of [
+      ['result-copied', 'copied', 'Copied · {paste} to paste', 'Copied. Press {paste} to paste'],
+      ['result-unverified', 'maybe-copied', 'Maybe inserted · copied', 'May have been inserted; also copied. If it\'s missing, press {paste} to paste.'],
+      ['result-failed', 'insert-failed', 'Couldn’t insert', 'Couldn’t insert'],
+      ['result-failed', 'transcribe-failed', 'Couldn’t transcribe', 'Couldn’t transcribe'],
+    ] as const) {
+      const label = `${locale}/${mac ? 'Mac' : 'non-Mac'}/${result}`;
+      await emit(page, 'overlay:waveform', { locale, waveform, result });
+      await expect(page.locator('.hud-label'), label).toHaveText(c[source].replace('{paste}', mac ? '⌘V' : 'Ctrl+V'));
+      await expect(page.getByRole('status'), label).toHaveText(c[spoken].replace('{paste}', c[mac ? 'Command V' : 'Control V']));
+      await expect(page.locator('.hud-label'), label).toHaveCSS('font-size', '13px');
+      await layout(page, info, `modeled-wide-${locale}-${mac}-${result}`, '.hud-label');
+      const insets = await page.locator('.hud-label').evaluate(element => {
+        const range = document.createRange(); range.selectNodeContents(element);
+        const words = range.getBoundingClientRect();
+        const capsule = element.parentElement!.getBoundingClientRect();
+        return { text: element.textContent, left: words.left - capsule.left, right: capsule.right - words.right,
+          leftEdge: capsule.left, rightEdge: capsule.right, viewport: { width: innerWidth, height: innerHeight } };
+      });
+      await info.attach(`modeled-wide-${result}-insets`, { body: JSON.stringify(insets, null, 2), contentType: 'application/json' });
+      expect(insets.viewport, label).toEqual({ width: 248, height: 40 });
+      expect(insets.left, label).toBeGreaterThanOrEqual(20);
+      expect(insets.right, label).toBeGreaterThanOrEqual(20);
+      expect(insets.leftEdge, label).toBeGreaterThanOrEqual(4);
+      expect(insets.rightEdge, label).toBeLessThanOrEqual(OVERLAY_RESULT_PLACEMENT.width - 4);
+    }
+    await page.setViewportSize(OVERLAY_LISTEN_PLACEMENT);
+    const started = await page.evaluate(() => performance.now());
+    await emit(page, 'overlay:waveform', { locale, waveform: 'processing' });
+    await expect(page.locator('.hud-caption')).toHaveCSS('font-size', '11.5px');
+    await settled(page);
+    for (const [seconds, text] of [[2, '0:02'], [10, '0:10'], [60, '1:00']] as const) {
+      const label = `${locale}/${mac ? 'Mac' : 'non-Mac'}/processing/${text}`;
+      const elapsed = await page.evaluate(() => performance.now()) - started;
+      await page.clock.fastForward(Math.max(0, seconds * 1000 + 100 - elapsed));
+      await expect(page.locator('.hud-clock'), label).toHaveText(text);
+      await expect(page.locator('.hud-clock'), label).toHaveCSS('opacity', '1');
+      await expect(page.getByRole('status'), label).toHaveText(c.Transcribing);
+      const clearance = await page.evaluate(() => {
+        const ink = (selector: string) => {
+          const node = document.querySelector(selector)!;
+          const range = document.createRange(); range.selectNodeContents(node);
+          const rect = range.getBoundingClientRect();
+          return { text: node.textContent, left: rect.left, right: rect.right };
+        };
+        const caption = ink('.hud-caption'); const clock = ink('.hud-clock');
+        return { caption, clock, gap: clock.left - caption.right,
+          capsuleWidth: document.querySelector('.hud-capsule')!.getBoundingClientRect().width,
+          viewport: { width: innerWidth, height: innerHeight } };
+      });
+      await info.attach(`modeled-wide-${locale}-${seconds}s-clearance`, { body: JSON.stringify(clearance, null, 2), contentType: 'application/json' });
+      expect(clearance.capsuleWidth, label).toBe(142);
+      expect(clearance.viewport, label).toEqual({ width: 190, height: 76 });
+      expect(clearance.gap, label).toBeGreaterThan(0);
+      await layout(page, info, `modeled-wide-${locale}-${mac}-processing-${seconds}s`, '.hud-caption, .hud-clock', false);
+    }
+    await context.close();
+  });
+}
+
+const compactHudCases = {
+  pl: [{ result: 'copied', waveform: 'result-copied', visible: 'Skopiowano · {paste}',
+    spoken: 'Skopiowano. Naciśnij {paste}, aby wkleić' },
+  { result: 'maybe-copied', waveform: 'result-unverified', visible: 'Wstawiono? · kopia',
+    spoken: 'Tekst mógł zostać wstawiony; został też skopiowany. Jeśli go brakuje, naciśnij {paste}, aby go wkleić.' }],
+  nl: [{ result: 'maybe-copied', waveform: 'result-unverified', visible: 'Ingevoegd? · gekopieerd',
+    spoken: 'Mogelijk ingevoegd; ook gekopieerd. Ontbreekt de tekst? Druk op {paste} om te plakken.' }],
+  uk: [{ result: 'copied', waveform: 'result-copied', visible: 'Скопійовано · {paste}',
+    spoken: 'Скопійовано. Натисніть {paste}, щоб вставити' },
+  { result: 'maybe-copied', waveform: 'result-unverified', visible: 'Вставлено? · у буфері',
+    spoken: 'Можливо, текст уже вставлено; його також скопійовано. Якщо тексту немає, натисніть {paste}, щоб вставити.' }],
+  ru: [{ result: 'copied', waveform: 'result-copied', visible: 'В буфере · {paste}',
+    spoken: 'Скопировано. Нажмите {paste} для вставки' }],
+} as const;
+
+for (const locale of ['pl', 'nl', 'uk', 'ru'] as const) {
+  test(`${locale}: corrected compact HUD copy preserves full spoken recovery on Mac and non-Mac`, async ({ browser }, info) => {
+    for (const mac of [true, false]) {
+      const context = await macContext(browser, info, languages[locale].system, 'dark', mac);
+      const page = await context.newPage();
+      await openOverlay(page);
+      await page.setViewportSize(OVERLAY_RESULT_PLACEMENT);
+      for (const item of compactHudCases[locale]) {
+        await emit(page, 'overlay:waveform', { locale, waveform: item.waveform, result: item.result });
+        await expect(page.locator('.hud-label')).toHaveText(item.visible.replace('{paste}', mac ? '⌘V' : 'Ctrl+V'));
+        await expect(page.getByRole('status')).toHaveText(item.spoken.replace('{paste}', languages[locale].catalog[mac ? 'Command V' : 'Control V']));
+        await expect(page.locator('.hud-label')).toHaveCSS('opacity', '1');
+        await expect(page.locator('.hud-label')).toHaveCSS('transform', 'none');
+        await layout(page, info, `compact-${locale}-${mac ? 'Mac' : 'non-Mac'}-${item.result}`, '.hud-label');
+        const insets = await page.locator('.hud-label').evaluate(element => {
+          const range = document.createRange(); range.selectNodeContents(element);
+          const words = range.getBoundingClientRect();
+          const capsule = element.parentElement!.getBoundingClientRect();
+          return { text: element.textContent, left: words.left - capsule.left, right: capsule.right - words.right,
+            leftEdge: capsule.left, rightEdge: capsule.right, viewport: { width: innerWidth, height: innerHeight } };
+        });
+        await info.attach(`compact-${locale}-${mac ? 'Mac' : 'non-Mac'}-${item.result}-insets`, { body: JSON.stringify(insets, null, 2), contentType: 'application/json' });
+        expect(insets.left, `${locale}/${item.result}: left inset`).toBeGreaterThanOrEqual(20);
+        expect(insets.right, `${locale}/${item.result}: right inset`).toBeGreaterThanOrEqual(20);
+        expect(insets.leftEdge, `${locale}/${item.result}: capsule left`).toBeGreaterThanOrEqual(4);
+        expect(insets.rightEdge, `${locale}/${item.result}: capsule right`).toBeLessThanOrEqual(OVERLAY_RESULT_PLACEMENT.width - 4);
+      }
+      await context.close();
+    }
+  });
+}
+
+test('nl/dark: finish heading keeps natural Dutch copy and descender ink at minimum size', async ({ browser }, info) => {
+  const context = await macContext(browser, info, 'nl-BE', 'dark');
+  const page = await context.newPage();
+  await page.goto('/tests/fixtures/guided-preview.html?step=4&theme=dark');
+  await expect(page.locator('.guided-hero h2')).toHaveAccessibleName('Jij spreekt. Voxloom typt.');
+  await settled(page);
+  const ancestors = await page.locator('.guided-hero h2').evaluate(heading => {
+    const receipt = [];
+    for (let element: Element | null = heading; element; element = element.parentElement) {
+      const style = getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      receipt.push({ tag: element.tagName, className: element.className, top: rect.top, bottom: rect.bottom,
+        overflowX: style.overflowX, overflowY: style.overflowY, paddingBlock: style.paddingBlock,
+        lineHeight: style.lineHeight, font: style.fontFamily, fontSize: style.fontSize });
+    }
+    return receipt;
+  });
+  await info.attach('finish-heading-ancestors', { body: JSON.stringify(ancestors, null, 2), contentType: 'application/json' });
+  await layout(page, info, 'dutch-finish-descenders');
+  await context.close();
+});
+
+for (const locale of ['pl', 'nl', 'uk', 'ru'] as const) {
+  test(`${locale}/dark: public Large text stays active in the same minimum-size document and resumed setup`, async ({ browser }, info) => {
+    test.setTimeout(120_000);
+    const c = languages[locale].catalog;
+    const context = await macContext(browser, info, languages[locale].system, 'dark');
+    const page = await context.newPage();
+    await page.goto('/');
+    await page.getByRole('button', { name: c['Set up later'], exact: true }).click();
+    await page.getByRole('button', { name: c.Settings, exact: true }).click();
+    await page.locator('#settings-tab-appearance').click();
+    await page.getByRole('radio', { name: c.Large, exact: true }).check();
+    const sameDocument = await page.locator('html').elementHandle();
+    await expect(page.locator('html')).toHaveAttribute('lang', locale);
+    await expect(page.locator('html')).toHaveAttribute('data-textsize', 'large');
+    for (const pane of panes) {
+      await page.locator(`#settings-tab-${pane}`).click();
+      await expect(page.locator('html')).toHaveAttribute('data-textsize', 'large');
+      await layout(page, info, `large-main-settings-${pane}`);
+    }
+    for (const name of [c.Home, c.History, c.Dictionary]) {
+      await page.getByRole('button', { name, exact: true }).click();
+      await expect(page.locator('html')).toHaveAttribute('data-textsize', 'large');
+      await layout(page, info, `large-main-${name}`);
+    }
+    await page.getByRole('button', { name: c['Add a word'], exact: true }).click();
+    await page.getByRole('textbox', { name: c.Word, exact: true }).fill(opaqueWord);
+    await layout(page, info, 'large-dictionary-dialog');
+    await page.getByRole('button', { name: c.Cancel, exact: true }).click();
+    await page.getByRole('button', { name: c.Home, exact: true }).click();
+    await page.getByRole('button', { name: c['Resume setup'], exact: true }).click();
+    await expect(page.getByRole('main')).toHaveAccessibleName(languages[locale].setup);
+    await expect(page.locator('html')).toHaveAttribute('data-textsize', 'large');
+    expect(await sameDocument!.evaluate(element => element === document.documentElement)).toBe(true);
+    await expect(page.getByRole('button', { name: c['Start setup →'], exact: true })).toBeDisabled();
+    await accessible(page);
+    await layout(page, info, 'large-public-resumed-setup');
+    await context.close();
+  });
+}
+
+for (const locale of ['nl', 'uk'] as const) for (const large of [false, true]) for (const mac of [true, false]) {
+  test(`${locale}/${large ? 'Large' : 'normal'}/${mac ? 'Mac' : 'non-Mac'}: sidebar labels stay inside their own columns at minimum size`, async ({ browser }, info) => {
+    const c = languages[locale].catalog;
+    const context = await macContext(browser, info, languages[locale].system, 'dark', mac);
+    const page = await context.newPage();
+    await page.goto('/');
+    await page.getByRole('button', { name: c['Set up later'], exact: true }).click();
+    await page.getByRole('button', { name: c.Settings, exact: true }).click();
+    if (large) {
+      await page.locator('#settings-tab-appearance').click();
+      await page.getByRole('radio', { name: c.Large, exact: true }).check();
+      await expect(page.locator('html')).toHaveAttribute('data-textsize', 'large');
+    }
+    for (const selector of ['.nav-button:last-child', '.rail-settings']) {
+      const button = page.locator(selector);
+      await button.click();
+      for (const action of ['hover', 'focus'] as const) {
+        await button[action]();
+        if (action === 'focus') await expect(button).toBeFocused();
+        await layout(page, info, `sidebar-${locale}-${large}-${mac}-${selector}-${action}`, '.sidebar button');
+        const metrics = await button.evaluate(element => {
+          const box = element.getBoundingClientRect();
+          const rail = element.closest('.sidebar')!.getBoundingClientRect();
+          const text = element.querySelector('span')!;
+          const range = document.createRange(); range.selectNodeContents(text);
+          return { text: text.textContent, fontSize: parseFloat(getComputedStyle(text).fontSize),
+            box: { left: box.left, right: box.right }, rail: { left: rail.left, right: rail.right },
+            lines: Array.from(range.getClientRects()).map(rect => ({ left: rect.left, right: rect.right })) };
+        });
+        await info.attach(`sidebar-column-${selector}-${action}`, { body: JSON.stringify(metrics, null, 2), contentType: 'application/json' });
+        expect(metrics.box.left).toBeGreaterThanOrEqual(metrics.rail.left);
+        expect(metrics.box.right).toBeLessThanOrEqual(metrics.rail.right);
+        expect(metrics.fontSize).toBeGreaterThanOrEqual(large ? 16.8 : 15);
+        for (const line of metrics.lines) {
+          expect(line.left).toBeGreaterThanOrEqual(metrics.box.left);
+          expect(line.right).toBeLessThanOrEqual(metrics.box.right);
+        }
+      }
+    }
+    await accessible(page);
+    await context.close();
+  });
+}
+
+async function fonts(page: Page, info: TestInfo, name: string) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('DOM.enable');
+  await cdp.send('CSS.enable');
+  try {
+    const { root } = await cdp.send('DOM.getDocument');
+    const receipt = [];
+    for (const selector of ['h1', 'h2', '.guided-hero p', '.voice-path__label', '.frow__help', '.hud-label', '.hud-caption', '.hud-clock', '.shortcut-card__message', '.nav-button > span', '.rail-settings > span']) {
+      // Main keeps earlier headings mounted but hidden while setup is open.
+      // Retain their receipts too; a later painted match supplies actual glyphs.
+      const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector });
+      for (const nodeId of nodeIds) receipt.push({ selector, nodeId, ...await cdp.send('CSS.getPlatformFontsForNode', { nodeId }) });
+    }
+    await info.attach(`${name}-fonts`, { body: JSON.stringify(receipt, null, 2), contentType: 'application/json' });
+    expect(receipt.some(item => item.fonts.some(font => font.glyphCount > 0)), `${name}: actual rendered glyph fonts`).toBe(true);
+  } finally {
+    await cdp.detach();
+  }
 }
