@@ -459,7 +459,7 @@ for (const theme of themes) for (const mac of [true, false]) {
     await expect.poll(() => page.evaluate(() => navigator.platform)).toBe(mac ? 'MacIntel' : 'Win32');
     await page.clock.install(); // Running clock permits entrance animations to settle.
     const paste = mac ? '⌘V' : 'Ctrl+V';
-    const hudLocales: readonly Locale[] = mac ? locales : ['pl', 'nl', 'uk', 'ru'];
+    const hudLocales: readonly Locale[] = locales;
     // Instrument only the fixture's existing invoke boundary; no native API runs.
     await page.evaluate(() => {
       const target = window as unknown as { __TAURI_INTERNALS__: { invoke: (...args: unknown[]) => Promise<unknown> }; __expansionInvokes: string[] };
@@ -490,10 +490,11 @@ for (const theme of themes) for (const mac of [true, false]) {
           const capsule = element.parentElement!.getBoundingClientRect();
           return { left: words.left - capsule.left, right: capsule.right - words.right, leftEdge: capsule.left, rightEdge: capsule.right };
         });
-        expect(insets.left).toBeGreaterThanOrEqual(20);
-        expect(insets.right).toBeGreaterThanOrEqual(20);
-        expect(insets.leftEdge).toBeGreaterThanOrEqual(4);
-        expect(insets.rightEdge).toBeLessThanOrEqual(OVERLAY_RESULT_PLACEMENT.width - 4);
+        await info.attach(`hud-${locale}-${result}-insets`, { body: JSON.stringify(insets, null, 2), contentType: 'application/json' });
+        expect(insets.left, `${locale}/${result}: left inset`).toBeGreaterThanOrEqual(20);
+        expect(insets.right, `${locale}/${result}: right inset`).toBeGreaterThanOrEqual(20);
+        expect(insets.leftEdge, `${locale}/${result}: capsule left`).toBeGreaterThanOrEqual(4);
+        expect(insets.rightEdge, `${locale}/${result}: capsule right`).toBeLessThanOrEqual(OVERLAY_RESULT_PLACEMENT.width - 4);
         await expect(page.getByRole('status')).toHaveCount(1);
         await expect(page.locator('.hud-capsule')).toHaveCSS('background-color', 'rgb(5, 6, 6)');
       }
@@ -557,23 +558,28 @@ test('font receipts find painted headings after hidden first matches', async ({ 
   await fonts(page, info, 'visible-heading-after-hidden');
 });
 
-for (const locale of ['pl', 'uk'] as const) for (const mac of [true, false]) {
-  test(`${locale}/${mac ? 'Mac' : 'non-Mac'}: result HUD retains strict insets under modeled wider-font stress`, async ({ browser }, info) => {
+for (const locale of locales) for (const mac of [true, false]) {
+  test(`${locale}/${mac ? 'Mac' : 'non-Mac'}: result and processing HUD retain strict geometry under modeled wider-font stress`, async ({ browser }, info) => {
     const c = languages[locale].catalog;
     const context = await macContext(browser, info, languages[locale].system, 'dark', mac);
     const page = await context.newPage();
     await openOverlay(page);
+    await page.clock.install();
     await page.setViewportSize(OVERLAY_RESULT_PLACEMENT);
     // Installed Verdana on macOS models wider glyphs, not the Linux runner.
     // Other hosts retain their sans-serif fallback; collect actual painted faces.
-    await page.addStyleTag({ content: '.hud-label { font-family: Verdana, sans-serif; }' });
+    await page.addStyleTag({ content: '.hud-label, .hud-caption { font-family: Verdana, sans-serif; }' });
     for (const [waveform, result, source, spoken] of [
       ['result-copied', 'copied', 'Copied · {paste} to paste', 'Copied. Press {paste} to paste'],
       ['result-unverified', 'maybe-copied', 'Maybe inserted · copied', 'May have been inserted; also copied. If it\'s missing, press {paste} to paste.'],
+      ['result-failed', 'insert-failed', 'Couldn’t insert', 'Couldn’t insert'],
+      ['result-failed', 'transcribe-failed', 'Couldn’t transcribe', 'Couldn’t transcribe'],
     ] as const) {
+      const label = `${locale}/${mac ? 'Mac' : 'non-Mac'}/${result}`;
       await emit(page, 'overlay:waveform', { locale, waveform, result });
-      await expect(page.locator('.hud-label')).toHaveText(c[source].replace('{paste}', mac ? '⌘V' : 'Ctrl+V'));
-      await expect(page.getByRole('status')).toHaveText(c[spoken].replace('{paste}', c[mac ? 'Command V' : 'Control V']));
+      await expect(page.locator('.hud-label'), label).toHaveText(c[source].replace('{paste}', mac ? '⌘V' : 'Ctrl+V'));
+      await expect(page.getByRole('status'), label).toHaveText(c[spoken].replace('{paste}', c[mac ? 'Command V' : 'Control V']));
+      await expect(page.locator('.hud-label'), label).toHaveCSS('font-size', '13px');
       await layout(page, info, `modeled-wide-${locale}-${mac}-${result}`, '.hud-label');
       const insets = await page.locator('.hud-label').evaluate(element => {
         const range = document.createRange(); range.selectNodeContents(element);
@@ -583,10 +589,41 @@ for (const locale of ['pl', 'uk'] as const) for (const mac of [true, false]) {
           leftEdge: capsule.left, rightEdge: capsule.right, viewport: { width: innerWidth, height: innerHeight } };
       });
       await info.attach(`modeled-wide-${result}-insets`, { body: JSON.stringify(insets, null, 2), contentType: 'application/json' });
-      expect(insets.left).toBeGreaterThanOrEqual(20);
-      expect(insets.right).toBeGreaterThanOrEqual(20);
-      expect(insets.leftEdge).toBeGreaterThanOrEqual(4);
-      expect(insets.rightEdge).toBeLessThanOrEqual(OVERLAY_RESULT_PLACEMENT.width - 4);
+      expect(insets.viewport, label).toEqual({ width: 248, height: 40 });
+      expect(insets.left, label).toBeGreaterThanOrEqual(20);
+      expect(insets.right, label).toBeGreaterThanOrEqual(20);
+      expect(insets.leftEdge, label).toBeGreaterThanOrEqual(4);
+      expect(insets.rightEdge, label).toBeLessThanOrEqual(OVERLAY_RESULT_PLACEMENT.width - 4);
+    }
+    await page.setViewportSize(OVERLAY_LISTEN_PLACEMENT);
+    const started = await page.evaluate(() => performance.now());
+    await emit(page, 'overlay:waveform', { locale, waveform: 'processing' });
+    await expect(page.locator('.hud-caption')).toHaveCSS('font-size', '11.5px');
+    await settled(page);
+    for (const [seconds, text] of [[2, '0:02'], [10, '0:10'], [60, '1:00']] as const) {
+      const label = `${locale}/${mac ? 'Mac' : 'non-Mac'}/processing/${text}`;
+      const elapsed = await page.evaluate(() => performance.now()) - started;
+      await page.clock.fastForward(Math.max(0, seconds * 1000 + 100 - elapsed));
+      await expect(page.locator('.hud-clock'), label).toHaveText(text);
+      await expect(page.locator('.hud-clock'), label).toHaveCSS('opacity', '1');
+      await expect(page.getByRole('status'), label).toHaveText(c.Transcribing);
+      const clearance = await page.evaluate(() => {
+        const ink = (selector: string) => {
+          const node = document.querySelector(selector)!;
+          const range = document.createRange(); range.selectNodeContents(node);
+          const rect = range.getBoundingClientRect();
+          return { text: node.textContent, left: rect.left, right: rect.right };
+        };
+        const caption = ink('.hud-caption'); const clock = ink('.hud-clock');
+        return { caption, clock, gap: clock.left - caption.right,
+          capsuleWidth: document.querySelector('.hud-capsule')!.getBoundingClientRect().width,
+          viewport: { width: innerWidth, height: innerHeight } };
+      });
+      await info.attach(`modeled-wide-${locale}-${seconds}s-clearance`, { body: JSON.stringify(clearance, null, 2), contentType: 'application/json' });
+      expect(clearance.capsuleWidth, label).toBe(142);
+      expect(clearance.viewport, label).toEqual({ width: 190, height: 76 });
+      expect(clearance.gap, label).toBeGreaterThan(0);
+      await layout(page, info, `modeled-wide-${locale}-${mac}-processing-${seconds}s`, '.hud-caption, .hud-clock', false);
     }
     await context.close();
   });
@@ -629,10 +666,10 @@ for (const locale of ['pl', 'nl', 'uk', 'ru'] as const) {
             leftEdge: capsule.left, rightEdge: capsule.right, viewport: { width: innerWidth, height: innerHeight } };
         });
         await info.attach(`compact-${locale}-${mac ? 'Mac' : 'non-Mac'}-${item.result}-insets`, { body: JSON.stringify(insets, null, 2), contentType: 'application/json' });
-        expect(insets.left).toBeGreaterThanOrEqual(20);
-        expect(insets.right).toBeGreaterThanOrEqual(20);
-        expect(insets.leftEdge).toBeGreaterThanOrEqual(4);
-        expect(insets.rightEdge).toBeLessThanOrEqual(OVERLAY_RESULT_PLACEMENT.width - 4);
+        expect(insets.left, `${locale}/${item.result}: left inset`).toBeGreaterThanOrEqual(20);
+        expect(insets.right, `${locale}/${item.result}: right inset`).toBeGreaterThanOrEqual(20);
+        expect(insets.leftEdge, `${locale}/${item.result}: capsule left`).toBeGreaterThanOrEqual(4);
+        expect(insets.rightEdge, `${locale}/${item.result}: capsule right`).toBeLessThanOrEqual(OVERLAY_RESULT_PLACEMENT.width - 4);
       }
       await context.close();
     }

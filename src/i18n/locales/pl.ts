@@ -7,7 +7,7 @@ export const pl: Record<keyof typeof fr, string> = {
   'Dictionary': 'Słownik',
   'Ready': 'Gotowe',
   'Listening': 'Słucham',
-  'Transcribing': 'Transkrypcja',
+  'Transcribing': 'Rozpoznaję',
   'Cleaning up': 'Korekta',
   'Starting…': 'Uruchamianie…',
   'Setup incomplete': 'Konfiguracja nieukończona',
