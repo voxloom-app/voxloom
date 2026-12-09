@@ -76,7 +76,7 @@ export function PracticeStep({ heading, field, mode, holdDone, tapDone, ready, l
             <span>{t('Practice note')}</span>
             <span className="practice-note__signal"><HudSignal signal={signals[look]} /><span role="status">{look === 'trouble' ? uiError(status) : t(status)}</span></span>
           </div>
-          <textarea aria-label={t('Practice dictation field')} defaultValue="" onBlur={() => setArmed(false)} onFocus={() => setArmed(true)}
+          <textarea aria-label={t('Practice dictation field')} defaultValue="" dir="auto" onBlur={() => setArmed(false)} onFocus={() => setArmed(true)}
             placeholder={mode === 'tap' ? t('Try: Now I can speak hands-free.') : t('Try: My first words with Voxloom.')} ref={field} />
         </div>
         {!ready && <p className="form-error">{t('Check permissions, voice pack and registered shortcut before retrying.')}</p>}

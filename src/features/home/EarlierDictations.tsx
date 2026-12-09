@@ -39,7 +39,7 @@ export function EarlierDictations({ earlier, hasWords, onCopy, onRead }: Props) 
             <p>
               <button aria-haspopup="dialog" className="earlier__read" onClick={(event) => onRead(record.id, event.currentTarget)}
                 title={t('Read full dictation')} type="button">
-                <span>{record.text}</span>
+                <span dir="auto">{record.text}</span>
               </button>
             </p>
             <span className="sr-only">{t(statusLabels[record.status])}</span>

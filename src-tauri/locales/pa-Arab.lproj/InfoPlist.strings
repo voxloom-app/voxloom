@@ -1,0 +1,2 @@
+/* macOS selects this using the OS/app bundle language, not uiLanguage. */
+"NSMicrophoneUsageDescription" = "Voxloom تہاڈی آواز توں لکھت بناؤن لئی ایس ڈیوائس اُتے ای آواز ریکارڈ کردا اے۔ کوئی آواز تہاڈی ڈیوائس توں باہر نئیں جاندی۔";

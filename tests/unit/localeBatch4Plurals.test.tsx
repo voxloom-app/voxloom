@@ -6,7 +6,7 @@ import { HistoryDayHead } from '../../src/features/history/HistoryDayHead';
 import { WordIndex } from '../../src/features/dictionary/WordIndex';
 import { t } from '../../src/i18n';
 import { count, countMessage } from '../../src/i18n/format';
-import { formattingLocale, setLanguage, supportedLocales } from '../../src/i18n/locale';
+import { formattingLocale, setLanguage } from '../../src/i18n/locale';
 
 const NOW = new Date(2026, 11, 7, 12).getTime();
 function records(length: number): DictationRecord[] {
@@ -20,6 +20,8 @@ function records(length: number): DictationRecord[] {
 afterEach(() => { vi.restoreAllMocks(); setLanguage('en'); });
 
 const locales = ['pl', 'uk', 'ru'] as const;
+// Freeze the baseline one/other controls; Arabic intentionally has six forms.
+const legacyOneOther = ['en', 'fr', 'es', 'de', 'it', 'pt-BR', 'ja', 'ko', 'zh-Hans', 'zh-Hant', 'nl', 'id', 'hi', 'bn', 'pa-Guru'] as const;
 // Independent wording oracles: one, few, many, fractional other.
 const nouns = [
   {
@@ -174,7 +176,7 @@ describe('Slavic cardinal rendering', () => {
     expect(countMessage(1234.5, '{count} dictation found.', '{count} dictations found.')).toBe(`Найдено диктовок: ${formatted}.`);
   });
 
-  it.each(supportedLocales.filter(locale => !locales.some(slavic => slavic === locale)))('preserves the original %s one/other translator and numeric behavior', (locale) => {
+  it.each(legacyOneOther)('preserves the original %s one/other translator and numeric behavior', (locale) => {
     setLanguage(locale);
     for (const noun of nouns) {
       for (const [value] of quantities) {

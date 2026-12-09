@@ -11,6 +11,9 @@ import { id } from '../../src/i18n/locales/id';
 import { hi } from '../../src/i18n/locales/hi';
 import { bn } from '../../src/i18n/locales/bn';
 import { paGuru } from '../../src/i18n/locales/pa-Guru';
+import { ar } from '../../src/i18n/locales/ar';
+import { ur } from '../../src/i18n/locales/ur';
+import { paArab } from '../../src/i18n/locales/pa-Arab';
 import { OVERLAY_LISTEN_PLACEMENT, OVERLAY_RESULT_PLACEMENT } from '../../src/services/shortcut/constants';
 import { emit, openOverlay } from '../fixtures/hudDriver';
 
@@ -28,10 +31,16 @@ const languages = {
   hi: { catalog: hi, system: 'hi-IN', settings: 'सेटिंग्स', home: hi.Home, history: hi.History, dictionary: hi.Dictionary, appearance: hi.Appearance, copied: hi.Copied, setup: hi['Set up Voxloom'] },
   bn: { catalog: bn, system: 'bn-BD', settings: 'সেটিংস', home: bn.Home, history: bn.History, dictionary: bn.Dictionary, appearance: bn.Appearance, copied: bn.Copied, setup: bn['Set up Voxloom'] },
   'pa-Guru': { catalog: paGuru, system: 'pa-Guru-PK', settings: 'ਸੈਟਿੰਗਾਂ', home: paGuru.Home, history: paGuru.History, dictionary: paGuru.Dictionary, appearance: paGuru.Appearance, copied: paGuru.Copied, setup: paGuru['Set up Voxloom'] },
+  ar: { catalog: ar, system: 'ar-EG', settings: ar.Settings, home: ar.Home, history: ar.History, dictionary: ar.Dictionary, appearance: ar.Appearance, copied: ar.Copied, setup: ar['Set up Voxloom'] },
+  ur: { catalog: ur, system: 'ur-PK', settings: ur.Settings, home: ur.Home, history: ur.History, dictionary: ur.Dictionary, appearance: ur.Appearance, copied: ur.Copied, setup: ur['Set up Voxloom'] },
+  'pa-Arab': { catalog: paArab, system: 'pa-Arab-IN', settings: paArab.Settings, home: paArab.Home, history: paArab.History, dictionary: paArab.Dictionary, appearance: paArab.Appearance, copied: paArab.Copied, setup: paArab['Set up Voxloom'] },
 } as const;
 type Locale = keyof typeof languages;
 const locales = Object.keys(languages) as Locale[];
 const batch5 = ['id', 'hi', 'bn', 'pa-Guru'] as const;
+const rtlLocales = ['ar', 'ur', 'pa-Arab'] as const;
+const newScripts = [...batch5, ...rtlLocales] as const;
+const expectedSlot = (locale: Locale, value: string) => rtlLocales.some(candidate => candidate === locale) ? `\u2068${value}\u2069` : value;
 const themes = ['dark', 'light'] as const;
 const panes = ['shortcut', 'microphone', 'speech', 'cleanup', 'transcripts', 'appearance'] as const;
 const opaqueWord = 'Home';
@@ -397,7 +406,7 @@ for (const theme of themes) {
 
 for (const locale of locales) {
   for (const theme of themes) {
-    for (const mac of batch5.some(candidate => candidate === locale) ? [true, false] : [true]) {
+    for (const mac of newScripts.some(candidate => candidate === locale) ? [true, false] : [true]) {
     test(`${locale}/${theme}/${mac ? 'Mac' : 'non-Mac'}: minimum main pages and all six main/standalone Settings panes`, async ({ browser }, info) => {
       test.setTimeout(180_000);
       const labels = languages[locale];
@@ -429,7 +438,7 @@ for (const locale of locales) {
       }
       const picker = page.locator('#settings-ui-language');
       await expect(picker).toHaveValue('system');
-      await expect(picker.locator('option')).toHaveCount(19);
+      await expect(picker.locator('option')).toHaveCount(22);
       await expect(picker.locator('option[value="pt-BR"]')).toHaveText('Português (Brasil)');
       await expect(picker.locator('option[value="de"]')).toHaveText('Deutsch');
       await expect(picker.locator('option[value="it"]')).toHaveText('Italiano');
@@ -473,9 +482,9 @@ for (const locale of locales) {
         await expect(page.locator('html')).toHaveAttribute('data-appearance-resolved', theme);
         await expect(page.getByRole('main')).toHaveAccessibleName(labels.setup);
         await expect(page.locator('.guided-setup')).toHaveAttribute('data-step', new URLSearchParams(query).get('step')!);
-        // Only batch 5 intentionally preserves the English practice utterances.
+        // Batch 5 and the RTL batch preserve the English practice utterances.
         // Earlier catalogs keep their existing localized examples and assertions.
-        if (batch5.some(candidate => candidate === locale) && new URLSearchParams(query).get('step') === '3') {
+        if (newScripts.some(candidate => candidate === locale) && new URLSearchParams(query).get('step') === '3') {
           const example = query.includes('practice=tap') ? 'Now I can speak hands-free.' : 'My first words with Voxloom.';
           await expect(page.locator('.practice-note textarea')).toHaveAttribute('placeholder', new RegExp(example.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
         }
@@ -504,7 +513,7 @@ for (const locale of locales) {
         // from the standalone sentence; assert every word of the real frame.
         const recovery = conflict
           ? c['Failed — clipboard changed after write — Text is available for manual Copy from the last transcript below (History Copy works when retention is on).']
-          : c['Failed — {detail}. Text is available for manual Copy from the last transcript below (History Copy works when retention is on).'].replace('{detail}', 'insert failed: AXError -25200');
+          : c['Failed — {detail}. Text is available for manual Copy from the last transcript below (History Copy works when retention is on).'].replace('{detail}', expectedSlot(locale, 'insert failed: AXError -25200'));
         await expect(page.locator('.run-tag__words')).toHaveText(recovery);
         if (!conflict) await expect(page.locator('.run-tag__words')).toContainText('AXError -25200');
         await expect(page.locator('#home-title kbd')).toHaveText(`⌥ ${c['(right)']}`);
@@ -539,7 +548,7 @@ for (const locale of locales) {
   }
 }
 
-for (const batch of [['de', 'it', 'pt-BR'], ['pl', 'nl', 'uk', 'ru'], batch5] as const) for (const theme of themes) {
+for (const batch of [['de', 'it', 'pt-BR'], ['pl', 'nl', 'uk', 'ru'], batch5, rtlLocales] as const) for (const theme of themes) {
 test(`${batch.join(' → ')}/${theme}: live roots preserve picker focus, dictionary draft, practice field and relaunch hint`, async ({ browser }, info) => {
   test.setTimeout(120_000);
   const context = await macContext(browser, info, 'en-US', theme);
@@ -633,9 +642,9 @@ for (const theme of themes) for (const mac of [true, false]) {
       ] as const) {
         await emit(page, 'overlay:waveform', { locale, waveform, result });
         await expect(page.locator('html')).toHaveAttribute('lang', locale);
-        await expect(page.locator('.hud-label')).toHaveText(c[source].replace('{paste}', paste));
+        await expect(page.locator('.hud-label')).toHaveText(c[source].replace('{paste}', expectedSlot(locale, paste)));
         if (result === 'copied') await expect(page.getByRole('status')).toContainText(languages[locale].copied);
-        if (result === 'copied') await expect(page.getByRole('status')).toHaveText(c['Copied. Press {paste} to paste'].replace('{paste}', c[mac ? 'Command V' : 'Control V']));
+        if (result === 'copied') await expect(page.getByRole('status')).toHaveText(c['Copied. Press {paste} to paste'].replace('{paste}', expectedSlot(locale, c[mac ? 'Command V' : 'Control V'])));
         await expect(page.locator('.hud-label')).toHaveCSS('opacity', '1');
         await expect(page.locator('.hud-label')).toHaveCSS('transform', 'none');
         await layout(page, info, `hud-${locale}-${result}`, '.hud-label');
@@ -685,7 +694,7 @@ for (const theme of themes) for (const mac of [true, false]) {
             return { text: node.textContent, left: rect.left, right: rect.right };
           };
           const caption = ink('.hud-caption'); const clock = ink('.hud-clock');
-          return { caption, clock, gap: clock.left - caption.right, viewport: { width: innerWidth, height: innerHeight } };
+          return { caption, clock, gap: document.documentElement.dir === 'rtl' ? caption.left - clock.right : clock.left - caption.right, viewport: { width: innerWidth, height: innerHeight } };
         });
         await info.attach(`hud-${locale}-${seconds}s-clearance`, { body: JSON.stringify(clearance, null, 2), contentType: 'application/json' });
         expect(clearance.clock.text).toBe(text);
@@ -700,7 +709,7 @@ for (const theme of themes) for (const mac of [true, false]) {
       await emit(page, 'ui:locale', { locale });
       await expect(page.locator('html')).toHaveAttribute('lang', locale);
       await expect(page.locator('.hud-capsule')).toHaveAttribute('data-waveform', 'result-copied');
-      await expect(page.locator('.hud-label')).toHaveText(languages[locale].catalog['Copied · {paste} to paste'].replace('{paste}', paste));
+      await expect(page.locator('.hud-label')).toHaveText(languages[locale].catalog['Copied · {paste} to paste'].replace('{paste}', expectedSlot(locale, paste)));
       await expect(page.getByRole('status')).toContainText(languages[locale].copied);
     }
     expect(await page.evaluate(() => (window as unknown as { __expansionInvokes: string[] }).__expansionInvokes)).toEqual([]);
@@ -732,8 +741,8 @@ for (const locale of locales) for (const mac of [true, false]) {
     ] as const) {
       const label = `${locale}/${mac ? 'Mac' : 'non-Mac'}/${result}`;
       await emit(page, 'overlay:waveform', { locale, waveform, result });
-      await expect(page.locator('.hud-label'), label).toHaveText(c[source].replace('{paste}', mac ? '⌘V' : 'Ctrl+V'));
-      await expect(page.getByRole('status'), label).toHaveText(c[spoken].replace('{paste}', c[mac ? 'Command V' : 'Control V']));
+      await expect(page.locator('.hud-label'), label).toHaveText(c[source].replace('{paste}', expectedSlot(locale, mac ? '⌘V' : 'Ctrl+V')));
+      await expect(page.getByRole('status'), label).toHaveText(c[spoken].replace('{paste}', expectedSlot(locale, c[mac ? 'Command V' : 'Control V'])));
       await expect(page.locator('.hud-label'), label).toHaveCSS('font-size', '13px');
       await layout(page, info, `modeled-wide-${locale}-${mac}-${result}`, '.hud-label');
       const insets = await page.locator('.hud-label').evaluate(element => {
@@ -770,7 +779,7 @@ for (const locale of locales) for (const mac of [true, false]) {
           return { text: node.textContent, left: rect.left, right: rect.right };
         };
         const caption = ink('.hud-caption'); const clock = ink('.hud-clock');
-        return { caption, clock, gap: clock.left - caption.right,
+        return { caption, clock, gap: document.documentElement.dir === 'rtl' ? caption.left - clock.right : clock.left - caption.right,
           capsuleWidth: document.querySelector('.hud-capsule')!.getBoundingClientRect().width,
           viewport: { width: innerWidth, height: innerHeight } };
       });
@@ -940,7 +949,7 @@ for (const locale of ['nl', 'uk'] as const) for (const large of [false, true]) f
 // New scripts reuse the unchanged baseline ink/overlap oracle, native placements,
 // font sizes and inset budgets above. These platform inputs are browser models,
 // not macOS WKWebView or native Windows shaping/permission acceptance.
-for (const locale of batch5) for (const theme of themes) for (const mac of [true, false]) {
+for (const locale of newScripts) for (const theme of themes) for (const mac of [true, false]) {
   test(`${locale}/${theme}/${mac ? 'Mac' : 'non-Mac'}: public Large text in main and standalone Settings plus minimum-size setup stress`, async ({ browser }, info) => {
     test.setTimeout(180_000);
     const c = languages[locale].catalog;
@@ -1003,8 +1012,8 @@ for (const locale of batch5) for (const theme of themes) for (const mac of [true
 }
 
 for (const [candidate, expected] of [
-  ['pa', 'pa-Guru'], ['pa-IN', 'pa-Guru'], ['pa-PK', 'en'],
-  ['pa-Guru-PK', 'pa-Guru'], ['pa-Arab-IN', 'en'], ['PA-gUrU-pk-u-nu-guru', 'pa-Guru'],
+  ['pa', 'pa-Guru'], ['pa-IN', 'pa-Guru'], ['pa-PK', 'pa-Arab'],
+  ['pa-Guru-PK', 'pa-Guru'], ['pa-Arab-IN', 'pa-Arab'], ['PA-gUrU-pk-u-nu-guru', 'pa-Guru'],
 ] as const) {
   test(`Punjabi System candidate ${candidate}: main and standalone roots keep script boundary and preference`, async ({ browser }, info) => {
     const context = await macContext(browser, info, 'en-US', 'dark');
@@ -1015,7 +1024,7 @@ for (const [candidate, expected] of [
       const page = await context.newPage();
       await page.goto(path);
       await expect(page.locator('html')).toHaveAttribute('lang', expected);
-      await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+      await expect(page.locator('html')).toHaveAttribute('dir', expected === 'pa-Arab' ? 'rtl' : 'ltr');
       expect(await page.evaluate(() => localStorage.getItem('voxloom.ui-language.v1'))).toBe('system');
       await layout(page, info, `punjabi-${candidate}-${path === '/' ? 'main' : 'settings'}`);
       await page.close();

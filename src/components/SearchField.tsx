@@ -14,6 +14,7 @@ export function SearchField({ label, value, onChange, placeholder }: Props) {
       <Icon name="search" size={14} />
       <input
         aria-label={label}
+        dir="auto"
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === 'Escape' && value) {

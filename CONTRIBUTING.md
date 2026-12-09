@@ -152,7 +152,7 @@ For documentation-only changes, check links, commands, Markdown rendering and
 Settings → Appearance → **App language** changes the interface immediately:
 System, English, Français, Español, Deutsch, Italiano, Português (Brasil), 日本語,
 한국어, 简体中文, 繁體中文, Polski, Nederlands, Українська, Русский,
-Bahasa Indonesia, हिन्दी, বাংলা or ਪੰਜਾਬੀ (ਗੁਰਮੁਖੀ).
+Bahasa Indonesia, हिन्दी, বাংলা, ਪੰਜਾਬੀ (ਗੁਰਮੁਖੀ), العربية, اردو or پنجابی (شاہ مکھی).
 It does not change the speech model, dictation language, cleanup prompts,
 stored shortcut tokens or user content.
 System matches the ordered browser/WebView language list, canonicalizing tags
@@ -175,13 +175,17 @@ Indonesian, Hindi and Bengali regional tags resolve to `id`, `hi` and `bn`.
 Their explicit supported scripts are `Latn`, `Deva` and `Beng`; unsupported
 explicit scripts preserve the saved preference but display English.
 Punjabi uses explicit or inferred script: `pa` and `pa-IN` resolve to `pa-Guru`,
-while `pa-PK` infers Arabic script and is unsupported. Explicit script wins over
-region (`pa-Guru-PK` resolves to Gurmukhi; `pa-Arab-IN` never does). Unsupported
-scripts such as `pa-Arab`, `pa-Latn` and `pa-Zzzz` display English for an explicit
+while `pa-PK` infers Arabic script and resolves to `pa-Arab` (Shahmukhi). Explicit script wins over
+region (`pa-Guru-PK` resolves to Gurmukhi; `pa-Arab-IN` resolves to Shahmukhi). Unsupported
+scripts such as `pa-Latn` and `pa-Zzzz` display English for an explicit
 saved choice, without trying System; System skips them in original order.
 The Gurmukhi catalog is script-only, not India-only: formatting retains matching
 Gurmukhi system regions and Unicode extensions, including `pa-Guru-PK`, but
-never borrows Arabic-script formatting. This does not add Shahmukhi/RTL support.
+never borrows Arabic-script formatting. Shahmukhi likewise retains matching Arabic-script
+regions/extensions, including `pa-Arab-IN`, and never borrows Gurmukhi formatting.
+Arabic and Urdu regional tags resolve to `ar` and `ur`; explicit scripts must be
+`Arab`. Unsupported scripts fall back to English for explicit choices and are skipped
+in ordered System matching. These interface choices do not add speech-model languages.
 Chinese uses `Intl.Locale` likely subtags: bare `zh` and `zh-CN`, `zh-SG`,
 `zh-MY` resolve to `zh-Hans`; `zh-TW`, `zh-HK`, `zh-MO` resolve to `zh-Hant`.
 An explicit script takes precedence over the region (`zh-Hans-TW` stays Hans,
@@ -216,6 +220,9 @@ When adding or updating copy:
 3. Use the `Intl` helpers in `i18n/format.ts` for dates, numbers, plural counts,
    sizes, percentages and durations. Do not cache an English formatter at module
    scope or build a plural by appending `s` to a translated noun.
+   Arabic count nouns use all six `Intl.PluralRules` categories in
+   `i18n/cardinalForms.ts`, including dual and fractional forms; the shared
+   singular/plural catalog keys alone are not sufficient.
 4. Extend the surface catalogs, catalog dispatch, supported-locale list and
    language names when adding a language. `uiLanguage` is an additive v2 setting: malformed
    values fall back to System, but well-formed unsupported tags must round-trip
@@ -224,7 +231,7 @@ When adding or updating copy:
 5. Check main, standalone Settings, every guided step and the listen-only HUD.
    The main/Settings roots call `app_menu_set_locale({ locale })` with exactly
    `en`, `fr`, `es`, `de`, `it`, `pt-BR`, `ja`, `ko`, `zh-Hans`, `zh-Hant`, `pl`,
-   `nl`, `uk`, `ru`, `id`, `hi`, `bn` or `pa-Guru` as a
+   `nl`, `uk`, `ru`, `id`, `hi`, `bn`, `pa-Guru`, `ar`, `ur` or `pa-Arab` as a
    string. Regional, differently cased or extended tags may resolve in the
    frontend but do not grant additional native command or HUD metadata authority.
    Keep its fixed native
@@ -242,7 +249,7 @@ When adding or updating copy:
    working directory to avoid overwriting tracked screenshot baselines.
    `localization-expansion.spec.ts` reuses its text-ink and pairwise-overlap
    oracles for Polish/Dutch/Ukrainian/Russian and Indonesian/Hindi/Bengali/
-   Punjabi Gurmukhi at 640×620, dark/light, all main
+   Punjabi Gurmukhi and Arabic/Urdu/Punjabi Shahmukhi at 640×620, dark/light, all main
    and standalone Settings panes, guided steps, live switching and drafts.
    Its providerless HUD checks use the production listening/result placements,
    Mac and non-Mac shortcut labels, delayed clocks and uncertain results, with
@@ -250,14 +257,28 @@ When adding or updating copy:
    for main/standalone Settings, setup and public Large text; component-only
    guided Large-text stress is explicitly distinguished from provider persistence.
    These browser platform branches do not prove
-   native macOS or Windows behavior.
+   native macOS or Windows behavior. `localization-rtl-public.spec.ts` runs in both
+   canonical browser lanes and checks Arabic/Urdu/Shahmukhi System selection,
+   persisted manual choices, live cross-root draft identity, mirrored Settings
+   keyboard navigation and public Large text at 640×620. The RTL geometry and
+   guided specs also check rail/drawer placement, attached History/dictionary
+   threads, physical shortcut ordering and compact/wide cue chronology; guided
+   scenario fixtures remain development-only. `localization-rtl-hud.spec.ts` and
+   `localization-rtl-hud-width.spec.ts` also run in both lanes, checking all RTL
+   locales/themes/platform branches, result/processing clocks and intrinsic
+   wider-font centering without hidden waveform overflow or root scrolling.
 
 Fluent-language review is separate from automated correctness checks. Machine-
 drafted translations are allowed; check running-screen text fit and regressions,
 and incorporate fluent-speaker terminology feedback when available.
 English speech-practice examples intentionally stay English: changing interface
 language does not make an English-only speech model multilingual. These interface
-locales do not add RTL support or establish packaged WebView, native permission-
+locales include mirrored RTL navigation, Settings paths, setup and HUD for Arabic,
+Urdu and Shahmukhi. Physical keyboards and shortcut sequences retain LTR token order;
+opaque interpolation values are directionally isolated only at presentation, and user
+drafts/transcripts select their own direction without rewriting stored bytes. Connected
+Arabic-script text has no Latin letter spacing. Browser checks do not establish
+packaged WebView, native permission-
 prompt language or VoiceOver acceptance; automated checks and fluent-speaker
 review remain separate.
 

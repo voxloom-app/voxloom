@@ -19,7 +19,7 @@
 /* In the main window the sheet hangs over the page column, and only reaches over the rail
    when the page column is too narrow for it. */
 #root:has(.app:not([hidden])) ~ .overlay {
-  padding-left: clamp(var(--s-10), 100vw - var(--sheet-max) - var(--s-10), var(--side-w));
+  padding-inline-start: clamp(var(--s-10), 100vw - var(--sheet-max) - var(--s-10), var(--side-w));
 }
 
 /* The window pauses: one dim, and the warp showing through it under the beam. */

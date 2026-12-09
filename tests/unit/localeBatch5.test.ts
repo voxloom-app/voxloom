@@ -15,7 +15,7 @@ afterEach(() => { vi.restoreAllMocks(); setLanguage('en'); });
 
 describe('batch 5 catalog-independent locale boundary', () => {
   it('preserves the fourteen existing choices and appends exactly four native names', () => {
-    expect(supportedLocales).toEqual(['en', 'fr', 'es', 'de', 'it', 'pt-BR', 'ja', 'ko', 'zh-Hans', 'zh-Hant', 'pl', 'nl', 'uk', 'ru', 'id', 'hi', 'bn', 'pa-Guru']);
+    expect(supportedLocales).toEqual(['en', 'fr', 'es', 'de', 'it', 'pt-BR', 'ja', 'ko', 'zh-Hans', 'zh-Hant', 'pl', 'nl', 'uk', 'ru', 'id', 'hi', 'bn', 'pa-Guru', 'ar', 'ur', 'pa-Arab']);
     for (const [locale, name] of additions) expect(languageNames[locale as keyof typeof languageNames]).toBe(name);
   });
 
@@ -33,10 +33,10 @@ describe('batch 5 catalog-independent locale boundary', () => {
   });
 
   it.each([
-    ['pa', 'pa-Guru'], ['pa-IN', 'pa-Guru'], ['pa-PK', 'en'],
-    ['pa-Guru-PK', 'pa-Guru'], ['pa-Arab-IN', 'en'], ['PA-gUrU-pk-U-nU-laTn', 'pa-Guru'],
-    ['pa-PK-u-nu-latn', 'en'], ['pa-Guru-PK-u-nu-latn', 'pa-Guru'],
-    ['pa-Latn-IN', 'en'], ['pa-Zzzz-IN', 'en'], ['pa-Arab-IN-u-nu-latn', 'en'],
+    ['pa', 'pa-Guru'], ['pa-IN', 'pa-Guru'], ['pa-PK', 'pa-Arab'],
+    ['pa-Guru-PK', 'pa-Guru'], ['pa-Arab-IN', 'pa-Arab'], ['PA-gUrU-pk-U-nU-laTn', 'pa-Guru'],
+    ['pa-PK-u-nu-latn', 'pa-Arab'], ['pa-Guru-PK-u-nu-latn', 'pa-Guru'],
+    ['pa-Latn-IN', 'en'], ['pa-Zzzz-IN', 'en'], ['pa-Arab-IN-u-nu-latn', 'pa-Arab'],
   ])('routes Punjabi %s by explicit or inferred script, not region alone', (preference, expected) => {
     expect(resolveLocale(preference, ['pa-IN', 'hi-IN'])).toBe(expected);
     setLanguage(preference);
@@ -47,7 +47,7 @@ describe('batch 5 catalog-independent locale boundary', () => {
 
   it.each(additions)('skips unsupported %s scripts only in ordered System mode', (locale, _name, supportedScript, region) => {
     const base = locale.split('-')[0];
-    for (const script of ['Arab', 'Zzzz', ...(supportedScript === 'Latn' ? ['Deva'] : ['Latn'])]) {
+    for (const script of ['Zzzz', ...(locale === 'pa-Guru' ? ['Latn'] : ['Arab', ...(supportedScript === 'Latn' ? ['Deva'] : ['Latn'])])]) {
       const preference = `${base}-${script}-${region}`;
       expect(resolveLocale(preference, [locale, 'fr'])).toBe('en');
       setLanguage(preference);
@@ -59,9 +59,9 @@ describe('batch 5 catalog-independent locale boundary', () => {
   });
 
   it('honors System order across Pakistani Punjabi and explicitly supported Gurmukhi', () => {
-    expect(resolveLocale('system', ['pa-PK', 'pa-Arab-IN', 'hi-IN', 'pa-Guru-PK'])).toBe('hi');
-    expect(resolveLocale('system', ['pa-PK', 'pa-Guru-PK', 'hi-IN'])).toBe('pa-Guru');
-    expect(resolveLocale('system', ['pa-Arab-IN', 'pa-PK'])).toBe('en');
+    expect(resolveLocale('system', ['pa-PK', 'pa-Arab-IN', 'hi-IN', 'pa-Guru-PK'])).toBe('pa-Arab');
+    expect(resolveLocale('system', ['pa-PK', 'pa-Guru-PK', 'hi-IN'])).toBe('pa-Arab');
+    expect(resolveLocale('system', ['pa-Arab-IN', 'pa-PK'])).toBe('pa-Arab');
   });
 
   it('rejects explicit Punjabi Zzzz under a modeled alternate ICU that drops that script during maximize', () => {
@@ -80,7 +80,7 @@ describe('batch 5 catalog-independent locale boundary', () => {
     expect(getLanguageChoice()).toBe(preference);
     expect(localStorage.getItem(LOCALE_HINT_KEY)).toBe(preference);
     expect(getLocale()).toBe('en');
-    expect(resolveLocale('system', [preference, 'pa-PK', 'hi-IN', 'pa-Guru-PK'])).toBe('hi');
+    expect(resolveLocale('system', [preference, 'pa-PK', 'hi-IN', 'pa-Guru-PK'])).toBe('pa-Arab');
     expect(resolveLocale('system', [preference, 'pa-Guru-PK', 'hi-IN'])).toBe('pa-Guru');
     expect(resolveLocale('system', [preference, 'pa-IN', 'hi-IN'])).toBe('pa-Guru');
   });
@@ -92,7 +92,7 @@ describe('batch 5 catalog-independent locale boundary', () => {
     expect(getLocale()).toBe(locale);
     expect(getLanguageChoice()).toBe('system');
     const base = locale.split('-')[0];
-    for (const invalid of [locale.toUpperCase(), `${base}-${region}`, `${base}-${script}-${region}`, `${locale}-u-nu-latn`, `${base}_XX`, `${locale}\0`, { [locale]: null }, { locale }, [locale], '', 'pa', 'pa-PK', 'pa-Arab', null, true, 17]) {
+    for (const invalid of [locale.toUpperCase(), `${base}-${region}`, `${base}-${script}-${region}`, `${locale}-u-nu-latn`, `${base}_XX`, `${locale}\0`, { [locale]: null }, { locale }, [locale], '', 'pa', 'pa-PK', 'pa-Latn', null, true, 17]) {
       setResolvedLocale(invalid);
       expect(getLocale()).toBe(locale);
       expect(getLanguageChoice()).toBe('system');

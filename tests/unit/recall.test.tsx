@@ -295,7 +295,9 @@ describe('Recall at the top of the rail (ui-iter-11, moved by ui-iter-27)', () =
     const opener = screen.getByRole('button', { name: 'Copy last dictation' });
     opener.focus();
     await user.keyboard('/xyz');
-    expect(screen.getByText('Nothing you said matches “xyz”.')).toBeInTheDocument();
+    // The opaque query is now a bdi child; assert the same complete English bytes.
+    expect(document.querySelector('.recall__empty')?.textContent).toBe('Nothing you said matches “xyz”.');
+    expect(document.querySelector('.recall__empty bdi')?.textContent).toBe('xyz');
     expect(screen.queryByRole('listbox')).toBeNull();
     expect(field()).toHaveAttribute('aria-expanded', 'false');
     await user.keyboard('{Escape}');

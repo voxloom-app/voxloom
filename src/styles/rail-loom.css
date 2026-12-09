@@ -56,7 +56,7 @@
   background: #f6f6f9;
   border-radius: 1px;
   height: 100%;
-  left: calc(8px + (100% - 16px) * var(--at));
+  inset-inline-start: calc(8px + (100% - 16px) * var(--at));
   opacity: .42;
   position: absolute;
   top: 0;

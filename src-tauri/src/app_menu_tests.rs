@@ -412,6 +412,42 @@ fn batch5_bengali_author_menu_suggestions_keep_native_terminology() {
 }
 
 #[test]
+fn rtl_menu_locales_accept_exact_strings_only_and_preserve_paths() {
+    let english = localized_labels(MenuLocale::En).collect::<BTreeMap<_, _>>();
+    for (wire, settings) in [
+        ("ar", "الإعدادات…"),
+        ("ur", "ترتیبات…"),
+        ("pa-Arab", "ترتیباں…"),
+    ] {
+        let locale = serde_json::from_value::<MenuLocale>(serde_json::json!(wire))
+            .expect("exact RTL locale accepted");
+        let labels = localized_labels(locale).collect::<BTreeMap<_, _>>();
+        assert_eq!(
+            labels.keys().collect::<Vec<_>>(),
+            english.keys().collect::<Vec<_>>()
+        );
+        assert_eq!(labels[&[0, 2][..]], settings);
+        assert_eq!(labels.len(), 22);
+        for label in labels.values() {
+            assert!(!label.is_empty());
+            assert!(!label.chars().any(char::is_control));
+        }
+        for invalid in [
+            serde_json::json!(wire.to_uppercase()),
+            serde_json::json!(format!("{wire}-PK")),
+            serde_json::json!({wire: null}),
+            serde_json::json!([wire]),
+        ] {
+            assert!(serde_json::from_value::<MenuLocale>(invalid).is_err());
+        }
+    }
+    assert_eq!(
+        localized_labels(MenuLocale::En).collect::<BTreeMap<_, _>>(),
+        english
+    );
+}
+
+#[test]
 fn unsupported_platform_result_is_explicit_not_applied() {
     assert_eq!(
         serde_json::to_value(MenuLocaleOutcome::Unsupported).unwrap(),

@@ -55,7 +55,7 @@ export function HistoryRow({ record, isNative, currentTime, canStart, onCopy, on
         <i aria-hidden="true" className="knot ledger-knot" data-status={record.status} />
       </button>
       <div className="history-row__body">
-        <h3 className="history-row__text" id={textId}>{record.text}</h3>
+        <h3 className="history-row__text" dir="auto" id={textId}>{record.text}</h3>
         {record.mayHaveInserted?.copied && !open && <p aria-hidden="true" className="history-row__exception">{t('Also copied')}</p>}
         {record.cleanup?.status === 'fallback' && <p className="history-row__exception">{t(cleanup ?? '')}</p>}
         {note && !unverified && (

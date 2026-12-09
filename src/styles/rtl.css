@@ -1,0 +1,81 @@
+/* RTL presentation only. DOM order, stored identities and physical keyboards
+   remain canonical; grid/flex inline flow mirrors navigation and content. */
+html[dir="rtl"] body :not(svg, svg *, [dir="ltr"], [dir="ltr"] *) {
+  /* Arabic joining is broken by the Latin display/mono tracking rules. */
+  letter-spacing: normal !important;
+}
+html[dir="rtl"] :is(h1, h2, h3) { line-height: 1.3; }
+html[dir="rtl"] :is(.nav-button, .rail-settings, .rail-today, .run-tag, .state-lab button) { text-align: start; }
+html[dir="rtl"] .app { background-position: right top; }
+html[dir="rtl"] :is(.sidebar, .guided-rail) { background-position: left, center, center; }
+html[dir="rtl"] .nav-button[aria-current="page"] { box-shadow: inset -3px 0 0 var(--sel-edge); }
+html[dir="rtl"] .nav-button[aria-current="page"]::after { right: auto; left: calc(var(--s-5) * -1); }
+html[dir="rtl"] :is(.nav-button, .rail-settings) kbd { margin-left: 0; margin-right: auto; }
+html[dir="rtl"] .brand__dot { margin-right: 0; margin-left: 7px; }
+html[dir="rtl"] .recall__sheet { left: auto; right: var(--side-w); border-radius: 9px 0 0 9px; }
+html[dir="rtl"] .recall[data-open] .recall__tab::after { left: auto; right: 100%; }
+html[dir="rtl"] .recall__key { border-left: 0; border-right: 1px solid var(--line); padding-left: 0; padding-right: 8px; }
+html[dir="rtl"] .toast { left: calc((100vw - var(--side-w)) / 2); }
+html[dir="rtl"] #app-shell[hidden] ~ .toast { left: 50%; }
+html[dir="rtl"] :is(.toast, .run-tag)::before { left: auto; right: 13px; }
+html[dir="rtl"] .reader__page { border-left: 0; border-right: 1px solid var(--ink-rule); padding-left: 0; padding-right: clamp(14px, 2.4vw, 32px); }
+html[dir="rtl"] .reader__turn { margin-left: 0; margin-right: auto; }
+html[dir="rtl"] .reader__turn button + button { border-left: 0; border-right: 1px solid var(--ink-rule); padding-left: 0; padding-right: var(--s-6); }
+html[dir="rtl"] .reader__turn [aria-hidden] { display: inline-block; transform: scaleX(-1); }
+
+html[dir="rtl"] .ledger-stamp .ledger-knot { margin-right: 0; margin-left: -5px; }
+html[dir="rtl"] .voice-path__stops > li[data-off-path] { margin-left: 0; margin-right: var(--s-4); }
+/* Mirror the entire painted thread, not its labels or canonical stop sequence. */
+html[dir="rtl"] .voice-path__thread::before,
+html[dir="rtl"] .voice-path__thread::after { scale: -1 1; }
+html[dir="rtl"] .key-map__legend { border-left: 0; border-right: 1px dashed var(--ctl-line); }
+html[dir="rtl"] :is(.shortcut-station__help, .guided-footer .btn.primary, .loom-line, .gesture-guide__watch) { margin-left: 0; margin-right: auto; }
+html[dir="rtl"] .guided-content h2:focus-visible::before { left: auto; right: -14px; }
+html[dir="rtl"] .setup-thread li::before { left: auto; right: 11.75px; }
+html[dir="rtl"] .setup-thread li[data-state="done"]::before { right: 11.5px; }
+html[dir="rtl"] .practice__beats li::before,
+html[dir="rtl"] .practice__beats li::after { left: auto; right: 12.25px; }
+html[dir="rtl"] .guided-modes span + span::after { left: auto; right: -30px; }
+html[dir="rtl"] .guided-hero:has(> .loom-line) { margin-inline: calc(var(--gut-s) * -1) calc(var(--gut-e) * -1); padding-inline: var(--gut-s) var(--loom-tail); }
+html[dir="rtl"] .guided-hero:has(> .loom-line)::before {
+  background: linear-gradient(270deg, color-mix(in srgb, var(--brand-a) 30%, transparent), color-mix(in srgb, var(--brand-a) 75%, transparent) 45%, var(--brand-a));
+  left: calc(var(--loom-tail) + var(--shuttle-w) / 2); right: 0; transform-origin: right;
+}
+html[dir="rtl"] .guided-hero:has(> .loom-line)::after {
+  background: linear-gradient(270deg, var(--brand-b), color-mix(in srgb, var(--brand-b) 55%, transparent) 70%, transparent);
+  left: 0; right: calc(100% - var(--loom-tail) - var(--shuttle-w) / 2); transform-origin: right;
+}
+html[dir="rtl"] :is(.loom-bar .loom, .gesture-score__keys, .gesture-score__voice) { transform: scaleX(-1); }
+html[dir="rtl"] :is(.gesture-score__keys, .gesture-score__voice) { direction: ltr; }
+/* Unflip cue text within the mirrored timing tracks. */
+html[dir="rtl"] .gesture-score__cue { direction: rtl; transform: scaleX(-1); }
+html[dir="rtl"] .gesture-score__cue.end { transform: translateX(-50%) scaleX(-1); }
+html[dir="rtl"] .shortcut-ways .gesture-score__cue.end { transform: translateX(-100%) scaleX(-1); }
+html[dir="rtl"] .overlay__panel h2 { padding-right: 0; padding-left: 32px; }
+html[dir="rtl"] .overlay__panel .xbtn { right: auto; left: var(--s-6); }
+/* Native HUD dimensions do not change: signal at start, clock at end. */
+html[dir="rtl"] .hud-capsule { padding: 0 3px 0 9px; }
+html[dir="rtl"] .hud-caption { left: auto; right: 32px; }
+html[dir="rtl"] .hud-clock { right: auto; left: 7px; }
+/* Keep Waveform's canonical 6px slot/collapse offsets physical, then mirror the
+   painted trail toward the RTL signal well. RTL flex alone reverses them twice. */
+html[dir="rtl"] .hud-capsule .wave { direction: ltr; scale: -1 1; }
+html.overlay-document[dir="rtl"] .wave { left: auto; right: 32px; }
+html[dir="rtl"] .hud-result { padding-left: 21px; }
+/* Token sequences and physical key diagrams must NOT inherit RTL order. */
+.key-combo__caps, .shortcut-demo__caps, .key-map__chord, .key-map__diagram, kbd, .hud-clock, [dir="ltr"] {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+[dir="auto"] { unicode-bidi: plaintext; }
+@container (max-width: 560px) {
+  html[dir="rtl"] .key-map__legend { border-right: 0; }
+}
+@container (max-width: 399px) {
+  html[dir="rtl"] .voice-path__thread::before,
+  html[dir="rtl"] .voice-path__thread::after { scale: none; }
+}
+@container (max-width: 720px) {
+  html[dir="rtl"] .shortcut-ways .gesture-score__cue,
+  html[dir="rtl"] .shortcut-ways .gesture-score__cue.end { transform: scaleX(-1); }
+}
