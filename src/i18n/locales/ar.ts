@@ -9,7 +9,7 @@ export const ar: Record<keyof typeof fr, string> = {
   'Dictionary': 'القاموس',
   'Ready': 'جاهز',
   'Listening': 'يستمع',
-  'Transcribing': 'يحوّل إلى نص',
+  'Transcribing': 'يحوّل لنص',
   'Cleaning up': 'ينقّح النص',
   'Starting…': 'جارٍ البدء…',
   'Setup incomplete': 'الإعداد غير مكتمل',
