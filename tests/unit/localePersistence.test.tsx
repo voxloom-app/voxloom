@@ -33,7 +33,7 @@ describe('durable interface preference', () => {
     expect(document.documentElement.lang).toBe(getLocale());
   });
 
-  it.each(['fr', 'pl', 'nl', 'uk', 'ru', 'id', 'hi', 'bn', 'pa-Guru'])('round-trips %s through the real provider/store and relaunch without touching dictation settings', async (locale) => {
+  it.each(['fr', 'pl', 'nl', 'uk', 'ru', 'id', 'hi', 'bn', 'pa-Guru', 'ar', 'ur', 'pa-Arab'])('round-trips %s through the real provider/store and relaunch without touching dictation settings', async (locale) => {
     const io = createMemorySettingsIo(serializeSettingsFile(initialSettings, true));
     const first = render(<AppProvider settingsPersistence={{ enabled: true, store: createSettingsStore(io) }}><HydratedAppearance /></AppProvider>);
     const picker = await screen.findByRole('combobox', { name: 'App language' });

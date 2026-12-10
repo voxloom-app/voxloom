@@ -187,7 +187,7 @@ export function Recall({ records, now, ref, onCopy, onShow, onNavigate }: Props)
         <div {...common} className="recall__opt recall__opt--page" key={option.page.screen}>
           <Icon name={option.page.icon} size={14} />
           <span className="recall__words">{t(option.page.label)}</span>
-          <span aria-hidden="true" className="recall__when">{comboLabel(option.page.combo)}</span>
+          <span aria-hidden="true" className="recall__when" dir="ltr">{comboLabel(option.page.combo)}</span>
         </div>
       );
     }
@@ -195,7 +195,7 @@ export function Recall({ records, now, ref, onCopy, onShow, onNavigate }: Props)
     return (
       <div {...common} className="recall__opt" data-status={record.status} key={record.id}>
         <i aria-hidden="true" className="knot recall__knot" data-status={record.status} />
-        <span className="recall__words">
+        <span className="recall__words" dir="auto">
           {recallSnippet(record.text, terms).map((piece, at) => piece.hit
             ? <mark key={at}>{piece.text}</mark>
             : <span key={at}>{piece.text}</span>)}
@@ -237,6 +237,7 @@ export function Recall({ records, now, ref, onCopy, onShow, onNavigate }: Props)
           aria-label={t('Recall what you said')}
           autoComplete="off"
           className="recall__field"
+          dir="auto"
           onClick={() => { if (!open) openPanel(); }}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -265,7 +266,7 @@ export function Recall({ records, now, ref, onCopy, onShow, onNavigate }: Props)
         }}>
           {shown.length === 0 && (
             <p className="recall__empty">
-              {records.length ? <>{t('Nothing you said matches “')}{query.trim()}”.</> : t('Nothing to recall yet. Dictate something first.')}
+              {records.length ? <>{t('Nothing you said matches “')}<bdi>{query.trim()}</bdi>”.</> : t('Nothing to recall yet. Dictate something first.')}
             </p>
           )}
           {expanded && (

@@ -171,7 +171,7 @@ for (const colorScheme of ['dark', 'light'] as const) for (const mac of [true, f
     ]) {
       await page.locator('#settings-tab-appearance').click();
       const picker = page.locator('#settings-ui-language');
-      await expect(picker.locator('option')).toHaveCount(19);
+      await expect(picker.locator('option')).toHaveCount(22);
       await expect(picker.locator(`option[value="${locale}"]`)).toHaveText(name);
       await picker.focus();
       await picker.selectOption(locale);

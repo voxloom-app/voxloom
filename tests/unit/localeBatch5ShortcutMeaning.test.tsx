@@ -7,11 +7,13 @@ import { resetRecorderStore, setRecorderStatus } from '../../src/features/settin
 import { cardInUseText, invalidText, loneRefusedText, savedText } from '../../src/features/settings/shortcutCopy';
 import { shortcutLabel, t, uiError } from '../../src/i18n';
 import { keyVocabulary } from '../../src/i18n/keyVocabulary';
-import { setLanguage, supportedLocales } from '../../src/i18n/locale';
+import { setLanguage } from '../../src/i18n/locale';
 import { RESERVED, captureShortcut } from '../../src/services/shortcut/shortcutCapture';
 
 const DEFAULT = 'Ctrl + Shift + Space';
 const locales = ['id', 'hi', 'bn', 'pa-Guru'] as const;
+// This is the pre-batch-5 contract, not every language added in the future.
+const legacyLocales = ['en', 'fr', 'es', 'de', 'it', 'pt-BR', 'ja', 'ko', 'zh-Hans', 'zh-Hant', 'pl', 'nl', 'uk', 'ru'] as const;
 // Independently specified accepted leaves, not read from production vocabulary.
 const features = {
   'Finder search': ['pencarian Finder', 'Finder में खोज करने', 'Finder-এ অনুসন্ধানের', 'Finder ਵਿੱਚ ਖੋਜ'],
@@ -78,7 +80,7 @@ describe('batch 5 shortcut meaning through capture, canonical copy and real reco
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it.each(supportedLocales.filter(locale => !locales.some(current => current === locale)))('preserves %s legacy shortcut output, including inherited English leaves', locale => {
+  it.each(legacyLocales)('preserves %s legacy shortcut output, including inherited English leaves', locale => {
     setLanguage(locale);
     const { container } = render(<ShortcutRecorder defaultValue={DEFAULT} value="AltRight" variant="card" onChange={vi.fn()} />);
     expect(container.querySelector('.shortcut-card__keyname')?.textContent).toBe(t('Right Option'));

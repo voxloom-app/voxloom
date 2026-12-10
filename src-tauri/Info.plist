@@ -27,6 +27,9 @@
     <string>hi</string>
     <string>bn</string>
     <string>pa-Guru</string>
+    <string>ar</string>
+    <string>ur</string>
+    <string>pa-Arab</string>
   </array>
   <key>CFBundleDevelopmentRegion</key>
   <string>en</string>

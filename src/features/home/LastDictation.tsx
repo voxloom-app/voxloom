@@ -26,7 +26,7 @@ export function LastDictation({ fresh, onRead, record }: Props) {
     <section aria-labelledby="pick-title" className="pick" data-status={record.status}>
       <h2 className="pick__label sr-only" id="pick-title">{t('Last dictation')}</h2>
       <blockquote className="pick__words" data-fresh={fresh || undefined} data-measure={pickMeasure(record.text)} key={record.id}>
-        <p>{record.text}</p>
+        <p dir="auto">{record.text}</p>
       </blockquote>
       <div className="pick__meta">
         <Badge status={record.status} />

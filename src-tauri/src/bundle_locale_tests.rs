@@ -13,11 +13,11 @@ fn permission_localizations_have_explicit_resource_destinations() {
             .keys()
             .filter(|source| source.ends_with(".lproj/InfoPlist.strings"))
             .count(),
-        18
+        21
     );
     for locale in [
         "en", "fr", "es", "de", "it", "pt-BR", "ja", "ko", "zh-Hans", "zh-Hant", "pl", "nl", "uk",
-        "ru", "id", "hi", "bn", "pa-Guru",
+        "ru", "id", "hi", "bn", "pa-Guru", "ar", "ur", "pa-Arab",
     ] {
         let source = format!("locales/{locale}.lproj/InfoPlist.strings");
         let target = format!("{locale}.lproj/InfoPlist.strings");
@@ -64,7 +64,7 @@ fn bundle_declares_supported_localizations_and_keeps_english_fallback() {
         declared,
         [
             "en", "fr", "es", "de", "it", "pt-BR", "ja", "ko", "zh-Hans", "zh-Hant", "pl", "nl",
-            "uk", "ru", "id", "hi", "bn", "pa-Guru"
+            "uk", "ru", "id", "hi", "bn", "pa-Guru", "ar", "ur", "pa-Arab"
         ]
     );
     // `lines()` accepts both LF and the CRLF a Windows checkout produces.

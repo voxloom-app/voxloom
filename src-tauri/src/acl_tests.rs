@@ -95,6 +95,16 @@ fn localized_app_menu_production_handler_validates_before_native_work() {
             serde_json::json!("hi"),
             serde_json::json!("bn"),
             serde_json::json!("pa-Guru"),
+            serde_json::json!("ar"),
+            serde_json::json!("ur"),
+            serde_json::json!("pa-Arab"),
+            serde_json::json!("AR"),
+            serde_json::json!("ar-EG"),
+            serde_json::json!("ur-PK"),
+            serde_json::json!("pa-Arab-u-nu-latn"),
+            serde_json::json!({ "ar": null }),
+            serde_json::json!({ "ur": null }),
+            serde_json::json!({ "pa-Arab": null }),
             serde_json::json!("ID"),
             serde_json::json!("id-ID"),
             serde_json::json!("hi-Deva-IN"),
@@ -197,6 +207,9 @@ fn localized_app_menu_production_handler_validates_before_native_work() {
                         | "hi"
                         | "bn"
                         | "pa-Guru"
+                        | "ar"
+                        | "ur"
+                        | "pa-Arab"
                 )
             ) {
                 #[cfg(target_os = "macos")]

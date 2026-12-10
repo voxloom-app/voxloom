@@ -57,7 +57,7 @@ function ReadingPage({ record, index, count, onTurn }: PageProps) {
         </div>
         <div className="reader__page">
           <blockquote aria-describedby="reader-position reader-date reader-outcome" aria-label={t('Full dictation')} className="reader__words"
-            data-measure={pickMeasure(record.text)} ref={body} tabIndex={0}>{record.text}</blockquote>
+            data-measure={pickMeasure(record.text)} dir="auto" ref={body} tabIndex={0}>{record.text}</blockquote>
           <div className="reader__outcome" id="reader-outcome">
             <Badge status={record.status} />
             {uncertain && <span>{record.mayHaveInserted?.copied && t('Also copied. ')}{t('Check the destination before copying.')}</span>}

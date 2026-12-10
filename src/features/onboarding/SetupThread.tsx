@@ -44,7 +44,7 @@ export function SetupThread({ guided, shortcut }: { guided: GuidedState; shortcu
       <span>{t(label)}</span>
       {state === 'done' && <span className="sr-only">{t(', done')}</span>}
       <small className="setup-thread__ties">{ties[index].map((item) => <em data-state={item.state} key={item.label}>
-        {item.shows ? <><span aria-hidden="true">{item.shows}</span><span className="sr-only">{t(item.label)}</span></> : t(item.label)}
+        {item.shows ? <><span aria-hidden="true" dir="ltr">{item.shows}</span><span className="sr-only">{t(item.label)}</span></> : t(item.label)}
         <span className="sr-only">: {t(said[item.state])}</span>
       </em>)}</small>
     </li>;

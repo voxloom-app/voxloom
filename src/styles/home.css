@@ -57,7 +57,7 @@
   background: color-mix(in srgb, var(--accfg) 40%, var(--line));
   bottom: 0;
   content: "";
-  left: var(--knot-x);
+  inset-inline-start: var(--knot-x);
   position: absolute;
   top: 0;
   width: 2px;
@@ -80,7 +80,7 @@
   position: relative;
   z-index: 1;
 }
-.home .recent-row > .timestamp { grid-area: time; text-align: right; }
+.home .recent-row > .timestamp { grid-area: time; text-align: end; }
 .home .recent-row > p { font-family: var(--font-words); font-size: calc(var(--fs-body) * 1.08); grid-area: text; letter-spacing: .003em; line-height: 1.55; }
 .home .recent-row > .ib { align-self: start; grid-area: copy; margin-top: calc((var(--row-lh) - 28px) / 2); }
 

@@ -50,6 +50,9 @@
       "locales/hi.lproj/InfoPlist.strings": "hi.lproj/InfoPlist.strings",
       "locales/bn.lproj/InfoPlist.strings": "bn.lproj/InfoPlist.strings",
       "locales/pa-Guru.lproj/InfoPlist.strings": "pa-Guru.lproj/InfoPlist.strings",
+      "locales/ar.lproj/InfoPlist.strings": "ar.lproj/InfoPlist.strings",
+      "locales/ur.lproj/InfoPlist.strings": "ur.lproj/InfoPlist.strings",
+      "locales/pa-Arab.lproj/InfoPlist.strings": "pa-Arab.lproj/InfoPlist.strings",
       "licenses/whisper/THIRD-PARTY-NOTICES.txt": "licenses/whisper/THIRD-PARTY-NOTICES.txt",
       "licenses/insertion/THIRD-PARTY-NOTICES.txt": "licenses/insertion/THIRD-PARTY-NOTICES.txt"
     },

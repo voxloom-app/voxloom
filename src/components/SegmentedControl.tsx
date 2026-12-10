@@ -28,8 +28,11 @@ export function SegmentedControl<T extends string>(
   const onKeyDown = (event: KeyboardEvent) => {
     let next: number | undefined;
     if (event.key in step) {
-      const from = current < 0 ? (step[event.key] > 0 ? -1 : 0) : current;
-      next = (from + step[event.key] + options.length) % options.length;
+      const horizontal = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
+      const rtl = event.currentTarget.closest('[dir]')?.getAttribute('dir') === 'rtl';
+      const delta = step[event.key] * (horizontal && rtl ? -1 : 1);
+      const from = current < 0 ? (delta > 0 ? -1 : 0) : current;
+      next = (from + delta + options.length) % options.length;
     }
     else if (event.key === 'Home') next = 0;
     else if (event.key === 'End') next = options.length - 1;

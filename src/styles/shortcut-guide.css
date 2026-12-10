@@ -13,7 +13,7 @@
 .shortcut-guide section { min-width: 0; padding-top: var(--s-8); }
 .shortcut-guide h3 { color: var(--fg); font-size: var(--fs-body); margin: 0; }
 .shortcut-guide__scope { font-size: var(--fs-secondary); margin: 3px 0 var(--s-5); }
-.shortcut-demo { padding-right: var(--s-10); }
+.shortcut-demo { padding-inline-end: var(--s-10); }
 .shortcut-demo__illustration {
   --stock: var(--field);
   background: linear-gradient(160deg, color-mix(in srgb, var(--brand-a) 4%, transparent), transparent 70%), var(--stock);
@@ -64,7 +64,7 @@
 .shortcut-guide :is(button, .seg__item):focus-visible { outline: 2px solid var(--accfg); outline-offset: 2px; }
 
 /* Four number keys share one modifier, as they do on the actual keyboard. */
-.window-keys { border-left: 1px dashed var(--ctl-line); padding-left: var(--s-10); }
+.window-keys { border-inline-start: 1px dashed var(--ctl-line); padding-inline-start: var(--s-10); }
 .window-keys__numbers {
   background: var(--field); border: 1px solid var(--line); border-radius: var(--r-ctl);
   display: grid; gap: 4px; grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -78,8 +78,8 @@
 .window-keys__list dt { font-size: var(--fs-secondary); }
 .window-keys__list dd { align-items: center; color: var(--mut); display: flex; font-size: var(--fs-label); gap: 4px; margin: 0; }
 @container (max-width: 640px) {
-  .shortcut-demo { padding-right: var(--s-6); }
-  .window-keys { padding-left: var(--s-6); }
+  .shortcut-demo { padding-inline-end: var(--s-6); }
+  .window-keys { padding-inline-start: var(--s-6); }
   .window-keys__numbers { grid-template-columns: repeat(4, auto); justify-content: space-around; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -91,7 +91,7 @@
 }
 @container (max-width: 32em) {
   .shortcut-guide { grid-template-columns: minmax(0, 1fr); }
-  .shortcut-demo { padding-right: 0; }
-  .window-keys { border-left: 0; border-top: 1px dashed var(--ctl-line); margin-top: var(--s-7); padding-left: 0; }
+  .shortcut-demo { padding-inline-end: 0; }
+  .window-keys { border-inline-start: 0; border-top: 1px dashed var(--ctl-line); margin-top: var(--s-7); padding-inline-start: 0; }
   .window-keys__numbers { grid-template-columns: repeat(auto-fit, minmax(5em, 1fr)); }
 }

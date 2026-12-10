@@ -26,7 +26,8 @@ export function VoicePath({ onSelect, tab }: { onSelect: (tab: SettingsTab) => v
 
   function onKeyDown(event: KeyboardEvent) {
     const n = stops.length;
-    const next = event.key in step ? (current + step[event.key] + n) % n
+    const rtl = event.currentTarget.closest('[dir]')?.getAttribute('dir') === 'rtl';
+    const next = event.key in step ? (current + step[event.key] * (rtl ? -1 : 1) + n) % n
       : event.key === 'Home' ? 0 : event.key === 'End' ? n - 1 : -1;
     if (next < 0) return;
     event.preventDefault();

@@ -1,14 +1,15 @@
-export const supportedLocales = ['en', 'fr', 'es', 'de', 'it', 'pt-BR', 'ja', 'ko', 'zh-Hans', 'zh-Hant', 'pl', 'nl', 'uk', 'ru', 'id', 'hi', 'bn', 'pa-Guru'] as const;
+export const supportedLocales = ['en', 'fr', 'es', 'de', 'it', 'pt-BR', 'ja', 'ko', 'zh-Hans', 'zh-Hant', 'pl', 'nl', 'uk', 'ru', 'id', 'hi', 'bn', 'pa-Guru', 'ar', 'ur', 'pa-Arab'] as const;
 export type UiLocale = typeof supportedLocales[number];
 export const languageNames: Record<UiLocale, string> = {
   en: 'English', fr: 'Français', es: 'Español', de: 'Deutsch', it: 'Italiano', 'pt-BR': 'Português (Brasil)',
   ja: '日本語', ko: '한국어', 'zh-Hans': '简体中文', 'zh-Hant': '繁體中文',
   pl: 'Polski', nl: 'Nederlands', uk: 'Українська', ru: 'Русский',
   id: 'Bahasa Indonesia', hi: 'हिन्दी', bn: 'বাংলা', 'pa-Guru': 'ਪੰਜਾਬੀ (ਗੁਰਮੁਖੀ)',
+  ar: 'العربية', ur: 'اردو', 'pa-Arab': 'پنجابی (شاہ مکھی)',
 };
 // These language-only catalogs cover one writing system. Unsupported explicit
 // scripts remain valid saved preferences, but must never select the wrong copy.
-const catalogScripts: Partial<Record<UiLocale, string>> = { pl: 'Latn', nl: 'Latn', uk: 'Cyrl', ru: 'Cyrl', id: 'Latn', hi: 'Deva', bn: 'Beng' };
+const catalogScripts: Partial<Record<UiLocale, string>> = { pl: 'Latn', nl: 'Latn', uk: 'Cyrl', ru: 'Cyrl', id: 'Latn', hi: 'Deva', bn: 'Beng', ar: 'Arab', ur: 'Arab' };
 export const LOCALE_HINT_KEY = 'voxloom.ui-language.v1';
 
 export function validLanguage(value: unknown): string {
@@ -48,11 +49,12 @@ export function resolveLocale(choice: string, languages: readonly string[] = sys
       continue;
     }
     if (base === 'pa') {
-      // Bare/Indian Punjabi infers Guru; Pakistani Punjabi infers Arab. An
-      // explicit script wins even with a conflicting region. Never borrow Guru
-      // for Arab (or any other unsupported script), including in System mode.
-      if (candidate.script && candidate.script !== 'Guru') continue;
-      if (candidate.maximize().script === 'Guru') return 'pa-Guru';
+      // Explicit script wins over region; reject unknown scripts before ICU
+      // maximize, which can treat an unknown script as absent on some engines.
+      if (candidate.script && !['Guru', 'Arab'].includes(candidate.script)) continue;
+      const script = candidate.script ?? candidate.maximize().script;
+      if (script === 'Guru') return 'pa-Guru';
+      if (script === 'Arab') return 'pa-Arab';
       continue;
     }
     if (supportedLocales.includes(base as UiLocale)) return base as UiLocale;
@@ -91,7 +93,7 @@ export function formattingLocale(): string {
     if (candidate.language !== catalog.language) return false;
     const script = catalog.script ?? catalogScripts[locale];
     if (script) {
-      if (candidate.maximize().script !== script) return false;
+      if ((candidate.script ?? candidate.maximize().script) !== script) return false;
     }
     // Regional catalogs retain their own region: pt-BR never borrows pt-PT.
     return !catalog.region || candidate.region === catalog.region;
@@ -101,7 +103,7 @@ export function formattingLocale(): string {
 function updateDocument() {
   if (typeof document === 'undefined') return;
   document.documentElement.lang = locale;
-  document.documentElement.dir = 'ltr';
+  document.documentElement.dir = ['ar', 'ur', 'pa-Arab'].includes(locale) ? 'rtl' : 'ltr';
 }
 
 /** Settings is authoritative; storage is only a validated first-paint hint. */

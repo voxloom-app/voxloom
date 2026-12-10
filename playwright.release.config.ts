@@ -9,7 +9,7 @@ export default defineConfig({
   reporter: [['html', { open: 'never', outputFolder:
     process.env.PW_REPORT_DIR ?? 'playwright-report-release' }], ['list']],
   testDir: 'tests/e2e',
-  testMatch: ['release.spec.ts', 'localization.spec.ts'],
+  testMatch: ['release.spec.ts', 'localization.spec.ts', 'localization-rtl.spec.ts', 'localization-rtl-public.spec.ts', 'localization-rtl-hud.spec.ts', 'localization-rtl-hud-width.spec.ts'],
   use: {
     baseURL: url,
     locale: 'en-US',

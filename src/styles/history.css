@@ -34,7 +34,7 @@
 .history-row.recent-row:first-child { padding-top: var(--row-y); }
 /* Each row and hour mark draws its piece of the thread, so it runs from the first knot to the last. */
 :is(.history-row.recent-row, .history-hour:not([data-first]))::before {
-  background: var(--thread); bottom: 0; content: ''; left: calc(var(--stamp-w) - 1px);
+  background: var(--thread); bottom: 0; content: ''; inset-inline-start: calc(var(--stamp-w) - 1px);
   pointer-events: none; position: absolute; top: 0; width: 2px;
 }
 .history-list > .history-row:first-of-type::before { top: var(--knot-y); }

@@ -29,7 +29,7 @@
   padding: 10px 12px;
 }
 
-.banner > :last-child:not(.banner__text) { margin-left: auto; }
+.banner > :last-child:not(.banner__text) { margin-inline-start: auto; }
 .banner--info { background: color-mix(in srgb, var(--info) 12%, transparent); color: var(--info); }
 .banner--ok { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); }
 .banner--warn { background: color-mix(in srgb, var(--warn) 13%, transparent); color: var(--warn); }

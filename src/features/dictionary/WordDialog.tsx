@@ -39,6 +39,7 @@ export function WordDialog({ editing, fallbackOpener, words, opener, onClose, on
             aria-describedby={error ? 'dictionary-word-error' : 'dictionary-word-hint'}
             aria-invalid={error ? true : undefined}
             autoComplete="off"
+            dir="auto"
             id="dictionary-word"
             onChange={(event) => setValue(event.target.value)}
             value={value}

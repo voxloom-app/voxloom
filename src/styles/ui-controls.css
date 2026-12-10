@@ -51,15 +51,15 @@
   box-shadow: 0 1px 2px rgba(0, 0, 0, .3);
   content: "";
   height: 16px;
-  left: 2px;
+  inset-inline-start: 2px;
   position: absolute;
   top: 2px;
-  transition: left 140ms ease;
+  transition: inset-inline-start 140ms ease;
   width: 16px;
 }
 
 .switch.on i { background: var(--switch-on, var(--brand)); box-shadow: none; }
-.switch.on i::after { left: 16px; }
+.switch.on i::after { inset-inline-start: 16px; }
 /* Disabled ON: the brand gradient, dimmed by the shared disabled opacity (not the olive solid). */
 .switch.on:disabled i { background: var(--brand); }
 
