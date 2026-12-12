@@ -123,6 +123,7 @@ impl TurboRuntime {
         runner: impl FnOnce(Arc<AtomicBool>) -> Result<T, SttErrorDto>,
     ) -> Result<T, SttErrorDto> {
         validate_id(id)?;
+        crate::stall::mark("TurboQueue");
         let job = {
             let mut reg = self.0.registry.lock().unwrap();
             if reg.epoch != epoch {
@@ -156,6 +157,7 @@ impl TurboRuntime {
             runtime: self.clone(),
             job,
         };
+        crate::stall::mark("TurboRun");
         let result = runner(reservation.job.cancel.clone());
         // Linearize final cancellation versus completion under the same lock.
         let mut reg = self.0.registry.lock().unwrap();

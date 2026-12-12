@@ -9,6 +9,7 @@ import type { PasteBinding } from '../delivery';
 import { beginCancelScope } from '../shortcut/cancelScope';
 import { errorText } from './dogfoodModel';
 import { prepareSttSession } from './prepareSession';
+import { trace, tracePhase } from './stallTrace';
 import type { DogfoodOrigin, DogfoodPhase, DogfoodViewActions } from './dogfoodPhase';
 import type { Cancellation, DogfoodLiveSession } from './dogfoodSessionState';
 import type { OwnFieldDeliveryGuard } from './dogfoodPath';
@@ -39,6 +40,7 @@ export function useDogfoodSession({
   actions, capture, disposeNativeEngine, ensureModel, live, lookupPasteBinding, phase, preferredDeviceId, selectedModelId, deliveryGuard,
 }: DogfoodSessionInput): DogfoodSessionControls {
   const captureRef = useRef(capture);
+  useEffect(() => tracePhase(phase), [phase]);
   captureRef.current = capture;
   const {
     announce, setHudReady, setHudResult, setIntendedTarget, setMessage,
@@ -54,6 +56,7 @@ export function useDogfoodSession({
     // First thing, before any await: the app in front at hold start is the
     // only terminal a paste may later go to.
     live.pasteBinding = lookupPasteBinding();
+    trace('Start');
     const previous = live.cancellation;
     // Superseded STT still owns its request and must finish for History.
     if (!previous.transcribing && !captureEnd) void previous.preparation?.release().catch(() => {});
@@ -185,6 +188,7 @@ export function useDogfoodSession({
   }, [live, startSession]);
 
   const stop = useCallback(async () => {
+    trace('Stop');
     const session = live.session;
     live.stopRequested = true;
     live.cancellation.stopRequested = true;
@@ -198,6 +202,7 @@ export function useDogfoodSession({
   }, [actions, capture, live]);
 
   const cancel = useCallback(() => {
+    trace('Cancel');
     live.active = false;
     setScopeReady(false);
     setHudReady(false);

@@ -134,6 +134,7 @@ pub fn overlay_show(
 
 #[tauri::command]
 pub fn overlay_hide(app: AppHandle, label: String) -> Result<(), String> {
+    let _trace = crate::stall::span("Hide", "HideExit");
     crate::cancel_scope::visible(false);
     if let Some(window) = app.get_webview_window(&label) {
         window.hide().map_err(|e| e.to_string())?;

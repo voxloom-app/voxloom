@@ -70,6 +70,7 @@ pub fn dictation_cancel_arm(app: tauri::AppHandle, session: String) -> Result<()
 
 #[tauri::command]
 pub fn dictation_cancel_finish(app: tauri::AppHandle, session: String) -> Result<bool, String> {
+    let _trace = crate::stall::span("FinishScope", "ScopeExit");
     #[cfg(target_os = "macos")]
     return macos::finish(&app, &session);
     #[cfg(not(target_os = "macos"))]

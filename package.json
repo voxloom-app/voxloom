@@ -6,10 +6,12 @@
   "type": "module",
   "scripts": {
     "build": "tsc -b && vite build",
+    "build:trace": "bash scripts/build-stall-trace.sh",
     "dev": "vite",
     "lint": "eslint .",
     "preview": "vite preview",
     "tauri": "tauri",
+    "trace": "node scripts/stall-report.mjs",
     "test:e2e": "PLAYWRIGHT_BROWSERS_PATH=.playwright-browsers playwright test",
     "test:e2e:release": "PLAYWRIGHT_BROWSERS_PATH=.playwright-browsers playwright test --config playwright.release.config.ts",
     "test:e2e:guided": "playwright test --config playwright.guided.config.ts",
