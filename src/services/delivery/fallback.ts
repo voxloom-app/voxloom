@@ -10,6 +10,7 @@ import {
 } from './messages';
 import type { DeliverOptions, DeliveryOutcome, InsertReport } from './types';
 import { ClipboardWriteSkippedError } from '../clipboard';
+import { trace } from '../stt/stallTrace';
 
 export function failOutcome(
   text: string,
@@ -63,6 +64,7 @@ export async function copyFallback(
 ): Promise<DeliveryOutcome> {
   try {
     if (isCurrent && !isCurrent()) throw new ClipboardWriteSkippedError();
+    trace('CopyWrite');
     if (isCurrent && platform.clipboardWriteIfCurrent) await platform.clipboardWriteIfCurrent(text, isCurrent);
     else await platform.clipboardWrite(text);
   } catch (error: unknown) {
@@ -77,6 +79,7 @@ export async function copyFallback(
   // Conflict check: confirm our text landed; if not, be honest.
   let conflict = false;
   try {
+    trace('CopyRead');
     const snap = await platform.clipboardRead();
     if (snap.ok && snap.text !== null && snap.text !== text) {
       conflict = true;

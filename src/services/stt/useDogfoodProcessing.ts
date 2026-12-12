@@ -20,6 +20,7 @@ import { dogfoodTranscribeAndCopy, type CaptureAudioMeta } from './dogfoodPath';
 import { hudResultFor, type DogfoodViewActions } from './dogfoodPhase';
 import { releaseStoppedPcm } from './prepareSession';
 import type { DogfoodCaptureSession, DogfoodLiveSession } from './dogfoodSessionState';
+import { trace } from './stallTrace';
 import type { UseDogfoodCaptureOptions } from './useDogfoodCapture';
 
 function resolvePlatform(
@@ -133,6 +134,7 @@ export function useDogfoodProcessing({
           if (processing.signal.aborted) resolve(null);
           else processing.signal.addEventListener('abort', stopWaitingForBinding, { once: true });
         })]);
+      trace('Binding');
       const pasteBinding = (await binding) ?? null;
       if (cancellation.cancelled) return;
       const dogfood = optionsRef.current.dogfood ?? dogfoodTranscribeAndCopy;
@@ -160,6 +162,7 @@ export function useDogfoodProcessing({
       });
       // A stale successful path skips beforeDelivery, but still needs the
       // saved cancellation decision before publishing History or a toast.
+      trace('Settling');
       await settleCancellation();
       if (cancellation.cancelled) return;
       const recordId = `dogfood-${audio.id}`;
@@ -169,6 +172,7 @@ export function useDogfoodProcessing({
         setHudResult(hudResultFor(result.delivery));
         setPhase('success');
       }
+      trace('Result');
       const provenance = await cleanup.provenance(result.cleanup);
       const record = createDogfoodRecord({
         cleanup: provenance,
@@ -184,6 +188,7 @@ export function useDogfoodProcessing({
       });
       if (record) {
         optionsRef.current.onHistoryRecord?.(record);
+        trace('RecordReady');
       }
       // Stale session: evidence still surfaces as a toast, phase untouched.
       // An empty message is a clean terminal paste: silent, no status line, no
@@ -194,6 +199,7 @@ export function useDogfoodProcessing({
       } else if (current()) announce(said);
       else toast(said);
     } catch (error: unknown) {
+      trace('Error');
       await settleCancellation();
       if (cancellation.cancelled) return;
       if (current()) {
@@ -204,10 +210,12 @@ export function useDogfoodProcessing({
         toast(errorText(error));
       }
     } finally {
+      trace('Dispose');
       if (stopWaitingForBinding) processing.signal.removeEventListener('abort', stopWaitingForBinding);
       await releaseStoppedPcm(audio.id, cancellation.preparation).catch(() => {});
       if (live.processing === processing) live.processing = null;
       await cancellation.scope?.dispose().catch(() => {});
+      trace('Done');
     }
   }, [actions, cleanupEngine, ensureModel, live]);
 
@@ -249,6 +257,7 @@ export function useDogfoodProcessing({
       return;
     }
     if (captureState.kind !== 'stopped') return;
+    trace('Captured');
     const audio = captureState.audio;
     if (!audio) {
       if (!current) return;

@@ -84,6 +84,31 @@ The ad-hoc signing identity (`"-"`) ensures Tauri embeds
 configuration and notarization are described in [macOS signing](docs/macos-signing.md).
 Changing signing identity can affect existing permission grants.
 
+### Opt-in macOS dictation trace
+
+For a local Whisper + cleanup diagnostic app (not Parakeet or a release),
+run `npm ci && npm run build:trace` on the build Mac. This builds an ad-hoc
+signed app, not an installer. It uses the usual app identity and local stores.
+If using your own signed build, export `VITE_STALL_TRACE=1` for both the
+frontend and native builds and include the cleanup worker. Unset the variable
+afterward. Launch-time environment changes do not enable tracing.
+
+Quit other copies and open the diagnostic app. Use a disposable text field.
+After one completed test, wait two seconds and run `npm run --silent trace`
+from this checkout. Look for a recent snapshot with both `Stt` and `SttEnter`.
+If processing sticks, leave the intended field focused for at least 20 seconds.
+Do not switch to a terminal that might receive a delayed paste. Once safe,
+run the same command, **before relaunching or recording again**. It works
+after quit too. Review the output before sharing; see [privacy](PRIVACY.md).
+
+The list is in observation order. Lowercase names are rendered phases;
+`Exit` and `DeliveryReturned` indicate returns, not successful writes.
+`CancelCleanup` also covers ordinary lease release. Main lag measures native
+main-loop callbacks; UI lag measures event arrivals from a two-second timer
+only during active phases. Main polling pauses five minutes after the last
+stage. Missing marks or old heartbeats are clues, not proof: IPC can stall,
+timers can throttle, stages can overlap and the bounded queue can drop marks.
+
 ### Complete release-style build
 
 Use the worker-aware scripts to include both cleanup and Parakeet helpers,

@@ -165,6 +165,7 @@ fn transcribe_with_whisper(
     with_loaded_model(
         cancel,
         || {
+            crate::stall::mark("Load");
             WhisperContext::new_with_params(
                 model_path
                     .to_str()
@@ -174,6 +175,7 @@ fn transcribe_with_whisper(
             .map_err(|e| SttErrorDto::new("transcribe-failed", format!("load model: {e}")))
         },
         |ctx| {
+            crate::stall::mark("State");
             let mut state = ctx
                 .create_state()
                 .map_err(|e| SttErrorDto::new("transcribe-failed", format!("create state: {e}")))?;
@@ -208,10 +210,12 @@ fn transcribe_with_whisper(
                 params.set_initial_prompt(prompt);
             }
 
+            crate::stall::mark("Infer");
             state
                 .full(params, samples)
                 .map_err(|e| SttErrorDto::new("transcribe-failed", format!("full: {e}")))?;
 
+            crate::stall::mark("Decoded");
             let n = state
                 .full_n_segments()
                 .map_err(|e| SttErrorDto::new("transcribe-failed", format!("segments: {e}")))?;

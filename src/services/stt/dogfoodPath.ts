@@ -25,6 +25,7 @@ import { audioHandleFromCapture } from './fromCapture';
 import { createSttEngine } from './factory';
 import { explainEmptyTranscript } from './noSpeech';
 import { resolveTranscriptionModelId } from './resolveModelId';
+import { trace } from './stallTrace';
 import type { Transcript } from './types';
 
 export interface CaptureAudioMeta {
@@ -145,13 +146,18 @@ export async function dogfoodTranscribeAndCopy(
     ? options.createEngine(modelId)
     : createSttEngine(modelId, options.requestId);
   const handle = audioHandleFromCapture(options.audio);
+  trace('Stt');
   const sttTranscript = withDictionary(
     await engine.transcribe(handle, {
       dictionary: newestFirst(options.dictionary ?? []),
     }),
     options.dictionary,
   );
+  trace('TextReady');
   const cleanup = await cleanUp(options, sttTranscript);
+  if (cleanup?.status === 'cleaned') trace('Cleaned');
+  else if (cleanup?.status === 'fallback') trace(cleanup.reason === 'timeout' ? 'Timeout' : 'Fallback');
+  else if (cleanup?.status !== 'cancelled') trace('Skipped');
   if (cleanup?.status === 'cancelled') {
     throw new DOMException('Dictation cancelled', 'AbortError');
   }
@@ -164,6 +170,7 @@ export async function dogfoodTranscribeAndCopy(
         text: cleanup.finalText,
       }, options.dictionary)
     : sttTranscript;
+  trace('Guard');
   if (options.isCurrent?.() ?? true) await options.beforeDelivery?.();
 
   const platform = resolvePlatform(
@@ -197,11 +204,13 @@ export async function dogfoodTranscribeAndCopy(
     let intended: TargetSnapshot | null = null;
     if (transcript.text.trim() && (options.isCurrent?.() ?? true)) {
       try {
+        trace('Target');
         intended = await (options.snapshotTarget ?? (() => platform.snapshotTarget()))();
       } catch {
         // Unavailable AX still delivers: deliverTranscript plans Copy for it.
       }
     }
+    trace('Delivery');
     const delivery = explainEmptyTranscript(
       await deliverTranscript({
         isCurrent: options.isCurrent,
@@ -212,6 +221,7 @@ export async function dogfoodTranscribeAndCopy(
       }),
       transcript,
     );
+    trace('DeliveryReturned');
     return {
       cleanup,
       copied: delivery.status === 'copied',
