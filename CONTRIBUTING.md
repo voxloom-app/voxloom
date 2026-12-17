@@ -84,22 +84,33 @@ The ad-hoc signing identity (`"-"`) ensures Tauri embeds
 configuration and notarization are described in [macOS signing](docs/macos-signing.md).
 Changing signing identity can affect existing permission grants.
 
-### Opt-in macOS dictation trace
+### macOS dictation trace
 
-For a local Whisper + cleanup diagnostic app (not Parakeet or a release),
-run `npm ci && npm run build:trace` on the build Mac. This builds an ad-hoc
-signed app, not an installer. It uses the usual app identity and local stores.
-If using your own signed build, export `VITE_STALL_TRACE=1` for both the
-frontend and native builds and include the cleanup worker. Unset the variable
-afterward. Launch-time environment changes do not enable tracing.
+**Test branch only. Do not merge or distribute.** Packaged macOS release-mode
+builds from this branch log timings by default, even with History off.
+Use your usual signed build, including your speech and cleanup workers.
+No special flags, terminal launch or development server needed. The separate
+`npm ci && npm run build:trace` helper is ad-hoc signed, not an installer,
+and includes Whisper and cleanup but not Parakeet. Both use the usual stores.
 
-Quit other copies and open the diagnostic app. Use a disposable text field.
-After one completed test, wait two seconds and run `npm run --silent trace`
-from this checkout. Look for a recent snapshot with both `Stt` and `SttEnter`.
-If processing sticks, leave the intended field focused for at least 20 seconds.
-Do not switch to a terminal that might receive a delayed paste. Once safe,
-run the same command, **before relaunching or recording again**. It works
-after quit too. Review the output before sharing; see [privacy](PRIVACY.md).
+Quit other copies and open the installed diagnostic app. Dictate into a
+disposable field. After a short test, check for a fresh `voxloom-stall-v1.json`
+in Finder (Go → Go to Folder → `~/Library/Caches/`). Look for both `Stt`
+and `SttEnter` to confirm the UI and native marks. Allow two seconds for writes.
+
+If processing sticks, keep the intended field focused for about 25 seconds.
+Don't switch to a terminal that could receive delayed input. Once safe, check
+the modification date and copy `voxloom-incident-v1.json` from that folder.
+This snapshot is saved on a capture or processing error, renderer termination,
+cleanup timeout or roughly 20 seconds after a stop without a completion mark.
+It survives a relaunch or quick successful dictation until another trigger or
+cache removal. A slow success can qualify. `Timeout` means cleanup fallback,
+not a recording limit. If there's no matching incident, copy the rolling
+`voxloom-stall-v1.json` **before recording again or relaunching**.
+
+Optional: `npm run --silent trace -- --incident` formats the saved file;
+`npm run --silent trace` formats the rolling file. Both read this Mac user's
+cache, not a process. Review before sharing privately; see [privacy](PRIVACY.md).
 
 The list is in observation order. Lowercase names are rendered phases;
 `Exit` and `DeliveryReturned` indicate returns, not successful writes.

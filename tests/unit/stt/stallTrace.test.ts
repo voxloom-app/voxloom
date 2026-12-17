@@ -5,6 +5,20 @@ import { createMockSttEngine } from '../../../src/services/stt/mockStt';
 import { tracePhase } from '../../../src/services/stt/stallTrace';
 
 vi.mock('@tauri-apps/api/event', () => ({ emit: vi.fn(async () => {}) }));
+vi.mock('@tauri-apps/api/core', () => ({ isTauri: () => true }));
+
+it('marks a packaged Mac dictation without a special build environment', async () => {
+  vi.stubEnv('VITE_STALL_TRACE', undefined);
+  vi.stubEnv('PROD', true);
+  vi.spyOn(window.navigator, 'platform', 'get').mockReturnValue('MacIntel');
+  try {
+    const stop = tracePhase('recording');
+    stop?.();
+    expect(emit).toHaveBeenCalledWith('stall:mark', 'recording');
+  } finally {
+    vi.restoreAllMocks();
+  }
+});
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.resetAllMocks();

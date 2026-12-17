@@ -7,7 +7,8 @@
     "transcribing", "cleaning", "success", "error", "cancelled"
   ],
   "native": [
-    "Boot", "Main", "CaptureStop", "CaptureStopped", "SttEnter", "SttTask", "SttExit",
+    "Boot", "Main", "CaptureStarted", "CaptureStop", "CaptureStopped", "CaptureError",
+    "CaptureCancelled", "SttEnter", "SttTask", "SttExit",
     "TurboQueue", "TurboRun", "Load", "State", "Infer", "Decoded",
     "Acquire", "AcquireExit", "Run", "WorkerAttempt", "RunExit", "CancelCleanup", "CancelExit",
     "FinishScope", "ScopeExit", "Snapshot", "SnapshotExit", "Validate", "ValidateExit",

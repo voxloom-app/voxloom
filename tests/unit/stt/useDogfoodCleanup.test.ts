@@ -18,6 +18,7 @@ import { createStubDeliveryAdapter } from '../../../src/services/delivery';
 import { parseSettingsJson } from '../../../src/services/settings';
 import { dogfoodTranscribeAndCopy } from '../../../src/services/stt/dogfoodPath';
 import { createMockSttEngine, createMockSttModelStore } from '../../../src/services/stt/mockStt';
+import * as stallTrace from '../../../src/services/stt/stallTrace';
 import {
   useDogfoodCapture,
   type UseDogfoodCaptureOptions,
@@ -162,13 +163,18 @@ describe('useDogfoodCapture cleanup', () => {
     });
   });
 
-  it('cancel during cleanup delivers nothing and records nothing', async () => {
+  it('cancel during cleanup delivers nothing and records nothing', async ({ onTestFinished }) => {
+    const trace = vi.spyOn(stallTrace, 'trace');
+    onTestFinished(() => { trace.mockRestore(); });
     const engine = fakeEngine(() => new Promise(() => {}));
     const { copy, hook, onHistoryRecord } = await setup({ cleanupActive: true, cleanupEngine: engine });
     await waitFor(() => expect(hook.result.current.phase).toBe('cleaning'));
     act(() => { hook.result.current.cancel(); });
     await waitFor(() => expect(engine.cancel).toHaveBeenCalledWith('cleanup-pcm-1'));
-    await act(async () => { await Promise.resolve(); });
+    await waitFor(() => expect(trace).toHaveBeenCalledWith('Done'));
+    expect(trace).toHaveBeenCalledWith('Cancel');
+    expect(trace).toHaveBeenCalledWith('Dispose');
+    expect(trace).not.toHaveBeenCalledWith('Error');
     expect(hook.result.current.phase).toBe('cancelled');
     expect(copy).not.toHaveBeenCalled();
     expect(onHistoryRecord).not.toHaveBeenCalled();

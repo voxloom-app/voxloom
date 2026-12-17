@@ -1,3 +1,4 @@
+import { isTauri } from '@tauri-apps/api/core';
 import { emit } from '@tauri-apps/api/event';
 import type { DogfoodPhase } from './dogfoodPhase';
 
@@ -25,15 +26,22 @@ async function send(mark: Mark) {
   }
 }
 
+// Diagnostic branch only. A normal packaged Mac build needs no shell flags.
+function enabled() {
+  const flag = import.meta.env.VITE_STALL_TRACE;
+  if (flag !== undefined) return flag === '1';
+  return import.meta.env.PROD && isTauri() && /Mac/.test(navigator.platform || navigator.userAgent);
+}
+
 // Never await diagnostics on the dictation path. Native accepts only fixed marks.
 export function trace(mark: Mark): void {
-  if (import.meta.env.VITE_STALL_TRACE !== '1') return;
+  if (!enabled()) return;
   void send(mark);
 }
 
 // One ping at a time: a blocked event bridge must not accumulate callbacks.
 export function tracePhase(phase: DogfoodPhase) {
-  if (import.meta.env.VITE_STALL_TRACE !== '1') return;
+  if (!enabled()) return;
   trace(phase);
   if (!['starting', 'recording', 'transcribing', 'cleaning'].includes(phase)) return;
   const timer = setInterval(() => trace('Pulse'), 2000);

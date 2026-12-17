@@ -7,8 +7,9 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import marks from './stall-marks.json' with { type: 'json' };
 
+const incident = process.argv[2] === '--incident';
 function report() {
-  const file = join(homedir(), 'Library', 'Caches', 'voxloom-stall-v1.json');
+  const file = join(homedir(), 'Library', 'Caches', incident ? 'voxloom-incident-v1.json' : 'voxloom-stall-v1.json');
   const fd = openSync(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
     const stat = fstatSync(fd);
@@ -27,7 +28,7 @@ function report() {
     const age = ms => ms === null ? 'none' : `${now - ms}ms`;
     const stale = Math.max(0, Math.floor((Date.now() - stat.mtimeMs) / 1000));
     return [
-      `Voxloom stall v1 | snapshot ${stale}s ago | main lag ${age(main)} | UI lag ${age(ui)}`,
+      `Voxloom ${incident ? 'incident' : 'stall'} v1 | snapshot ${stale}s ago | main lag ${age(main)} | UI lag ${age(ui)}`,
       `Last mark ${age(events.at(-1)[0])} before snapshot. Relative ms, not delivery receipts:`,
       ...events.map(([ms, name]) => `${ms - events[0][0]} ${name}`),
     ].join('\n');
@@ -38,6 +39,7 @@ let output;
 try { output = report(); } catch { /* no paths or parse errors */ }
 if (output) console.log(output);
 else {
-  console.error('No valid trace. Launch the macOS build compiled with VITE_STALL_TRACE=1 and wait a few seconds.');
+  console.error(incident ? 'No valid saved incident. Check the live trace instead.'
+    : 'No valid trace. Launch the packaged macOS diagnostic build and wait a few seconds.');
   process.exitCode = 1;
 }

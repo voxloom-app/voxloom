@@ -107,8 +107,12 @@ fn capture_start(
     };
     let app2 = app.clone();
     coordinator.start_session(request_id, selection, test_mode, move |event| {
-        if matches!(&event, SessionEvent::CaptureStopped { .. }) {
-            stall::mark("CaptureStopped");
+        match &event {
+            SessionEvent::CaptureStarted { .. } => stall::mark("CaptureStarted"),
+            SessionEvent::CaptureStopped { .. } => stall::mark("CaptureStopped"),
+            SessionEvent::CaptureError { .. } => stall::mark("CaptureError"),
+            SessionEvent::CaptureCancelled { .. } => stall::mark("CaptureCancelled"),
+            _ => {}
         }
         let _ = app2.emit("capture:event", event);
     })

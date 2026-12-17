@@ -1,4 +1,4 @@
-//! Opt-in timing only. Never block a command on disk, the UI or an earlier mark.
+//! Diagnostic branch: timing only. Never block a command on disk or the UI.
 use std::sync::mpsc::SyncSender;
 use std::sync::OnceLock;
 use std::time::Instant;
@@ -38,6 +38,8 @@ pub mod mac {
     use tauri::{AppHandle, Listener, Manager};
 
     const FILE: &str = "voxloom-stall-v1.json";
+    const INCIDENT: &str = "voxloom-incident-v1.json";
+    const SLOW_MS: u64 = 20_000;
     const MARKS: &str = include_str!("../../scripts/stall-marks.json");
     #[derive(Deserialize, Clone)]
     struct Catalog<'a> {
@@ -64,10 +66,31 @@ pub mod mac {
         main: Option<u64>,
         ui: Option<u64>,
         events: VecDeque<(u64, &'static str)>,
+        #[serde(skip)]
+        stopped: Option<u64>,
+        #[serde(skip)]
+        save_incident: bool,
     }
 
     impl Snapshot {
         fn push(&mut self, ms: u64, name: &'static str) {
+            // Never count time spent speaking. Check before terminal marks too:
+            // completion may arrive between the threshold and the next tick.
+            self.check_elapsed(ms);
+            match name {
+                "Stop" | "CaptureStop" | "CaptureStopped" => {
+                    self.stopped.get_or_insert(ms);
+                }
+                "Start" | "Done" | "Cancel" | "CaptureCancelled" | "cancelled" | "success" => {
+                    self.stopped = None;
+                }
+                "Timeout" => self.save_incident = true,
+                "CaptureError" | "Error" | "error" | "RendererTerminated" => {
+                    self.save_incident = true;
+                    self.stopped = None;
+                }
+                _ => {}
+            }
             match name {
                 "Main" => self.main = Some(ms),
                 "Pulse" => self.ui = Some(ms),
@@ -80,7 +103,25 @@ pub mod mac {
             }
         }
 
-        fn publish(&self, dir: &Path) -> io::Result<()> {
+        fn check_elapsed(&mut self, ms: u64) {
+            if self
+                .stopped
+                .is_some_and(|t| ms.saturating_sub(t) >= SLOW_MS)
+            {
+                self.save_incident = true;
+                self.stopped = None;
+            }
+        }
+
+        fn publish(&mut self, dir: &Path) -> io::Result<()> {
+            self.check_elapsed(self.now);
+            if self.save_incident && self.write_file(dir, INCIDENT).is_ok() {
+                self.save_incident = false;
+            }
+            self.write_file(dir, FILE)
+        }
+
+        fn write_file(&self, dir: &Path, name: &str) -> io::Result<()> {
             // An interrupted publish must not block every later snapshot (PID reuse).
             let temp = dir.join(format!(
                 ".voxloom-stall-{}-{}.tmp",
@@ -94,7 +135,7 @@ pub mod mac {
                 .open(&temp)?;
             let result = (|| {
                 file.write_all(&serde_json::to_vec(self)?)?;
-                fs::rename(&temp, dir.join(FILE))
+                fs::rename(&temp, dir.join(name))
             })();
             if result.is_err() {
                 let _ = fs::remove_file(temp);
@@ -104,7 +145,10 @@ pub mod mac {
     }
 
     pub fn start(app: &AppHandle) {
-        if option_env!("VITE_STALL_TRACE") != Some("1") {
+        // This branch is a diagnostic build, never a release candidate.
+        let enabled =
+            option_env!("VITE_STALL_TRACE").map_or(!cfg!(debug_assertions), |flag| flag == "1");
+        if !enabled {
             return;
         }
         let Ok(dir) = app.path().cache_dir() else {
@@ -167,6 +211,66 @@ pub mod mac {
     #[cfg(test)]
     mod tests {
         use super::*;
+        #[test]
+        fn preserves_a_slow_stop_across_a_fast_success_and_relaunch() {
+            use std::os::unix::fs::PermissionsExt;
+            let dir = std::env::temp_dir().join(format!("slow-stop-{}", std::process::id()));
+            fs::create_dir(&dir).unwrap();
+            let incident = dir.join("voxloom-incident-v1.json");
+            let mut s = Snapshot {
+                v: 1,
+                ..Default::default()
+            };
+            s.push(0, "Start");
+            s.push(500, "recording");
+            s.now = 61_000;
+            s.publish(&dir).unwrap();
+            assert!(!incident.exists(), "long recording alone isn't a stall");
+            s.push(62_000, "Stop");
+            s.push(62_004, "CaptureStopped");
+            s.push(62_100, "Infer");
+            s.now = 81_999;
+            s.publish(&dir).unwrap();
+            assert!(!incident.exists());
+            s.now = 82_000;
+            s.publish(&dir).unwrap();
+            assert!(incident.is_file(), "no saved post-stop stall");
+            assert_eq!(
+                fs::metadata(&incident).unwrap().permissions().mode() & 0o777,
+                0o600
+            );
+            let saved = fs::read(&incident).unwrap();
+            assert_eq!(saved, serde_json::to_vec(&s).unwrap());
+            s.push(83_000, "Start");
+            s.push(84_000, "Stop");
+            s.push(85_000, "Done");
+            s.now = 110_000;
+            s.publish(&dir).unwrap();
+            let mut reboot = Snapshot {
+                v: 1,
+                now: 1000,
+                ..Default::default()
+            };
+            reboot.push(0, "Boot");
+            reboot.publish(&dir).unwrap();
+            assert_eq!(fs::read(&incident).unwrap(), saved);
+            reboot.push(1100, "CaptureStop");
+            reboot.push(1200, "CaptureCancelled");
+            reboot.now = 25_000;
+            reboot.publish(&dir).unwrap();
+            assert_eq!(fs::read(&incident).unwrap(), saved);
+            for name in ["Timeout", "Error", "CaptureError", "RendererTerminated"] {
+                reboot.push(reboot.now, name);
+                reboot.now += 1000;
+                reboot.publish(&dir).unwrap();
+                assert_eq!(
+                    fs::read(&incident).unwrap(),
+                    serde_json::to_vec(&reboot).unwrap()
+                );
+            }
+            fs::remove_dir_all(dir).unwrap();
+        }
+
         #[test]
         fn publishes_private_replaceable_snapshots() {
             use std::os::unix::fs::PermissionsExt;

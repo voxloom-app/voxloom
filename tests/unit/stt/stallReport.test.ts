@@ -9,13 +9,22 @@ it('prints only the bounded timing schema, not arbitrary cache contents', () => 
   const home = mkdtempSync(join(tmpdir(), 'trace-test-'));
   const cache = join(home, 'Library', 'Caches');
   const file = join(cache, 'voxloom-stall-v1.json');
-  const read = () => spawnSync(process.execPath, ['scripts/stall-report.mjs'], {
+  const read = (...args: string[]) => spawnSync(process.execPath, ['scripts/stall-report.mjs', ...args], {
     env: { HOME: home, USERPROFILE: home }, encoding: 'utf8', timeout: 5000,
   });
   try {
     mkdirSync(cache, { recursive: true });
     const example = { v: 1, now: 30000, main: 29000, ui: 28000, events: [[500, 'Target']] };
     writeFileSync(file, JSON.stringify(example), { mode: 0o600 });
+    expect(read('--incident').status).toBe(1); // Never substitute the live snapshot.
+    const incident = join(cache, 'voxloom-incident-v1.json');
+    writeFileSync(incident, JSON.stringify({ ...example, events: [[500, 'CaptureError']] }), { mode: 0o600 });
+    const saved = read('--incident');
+    expect(saved.status).toBe(0);
+    expect(saved.stdout).toContain('CaptureError');
+    expect(saved.stdout).not.toContain('Target');
+    writeFileSync(incident, JSON.stringify({ ...example, events: [[500, 'private']] }));
+    expect(read('--incident').status).toBe(1);
     const ok = read();
     expect(ok.status).toBe(0);
     expect(ok.stdout).toContain('Target');

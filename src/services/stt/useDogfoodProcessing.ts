@@ -199,9 +199,9 @@ export function useDogfoodProcessing({
       } else if (current()) announce(said);
       else toast(said);
     } catch (error: unknown) {
-      trace('Error');
       await settleCancellation();
       if (cancellation.cancelled) return;
+      trace('Error');
       if (current()) {
         setHudResult('transcribe-failed');
         setPhase('error');

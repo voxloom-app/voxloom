@@ -10,14 +10,15 @@ SHA-256 before saving it; a mismatch saves nothing.
 
 ## Diagnostic builds only
 
-The [opt-in macOS trace](CONTRIBUTING.md#opt-in-macos-dictation-trace) keeps
-the last 96 stage labels, elapsed milliseconds and responsiveness timings in
-`~/Library/Caches/voxloom-stall-v1.json`, even with History off. This private,
-unencrypted snapshot can reveal when and how long you dictated, but the trace
-does not record speech, text, clipboard contents, destination names or error
-messages. It is replaced on the next diagnostic launch, not uploaded. After
-quitting, you can delete it and any interrupted `.voxloom-stall-*.tmp` writes
-in the same folder. Switch back to a regular build to stop tracing.
+This test branch enables [macOS tracing](CONTRIBUTING.md#macos-dictation-trace)
+by default in packaged release-mode builds, even with History off. In
+`~/Library/Caches/`, `voxloom-stall-v1.json` rolls over on launch and
+`voxloom-incident-v1.json` persists until another trigger or removal. Each
+holds up to 96 stage labels, elapsed milliseconds and responsiveness timings.
+These owner-only, unencrypted files can reveal when and how long you dictated.
+No audio, text, clipboard contents, destination names or raw errors are traced.
+Nothing is uploaded. Quit the app, delete both files and any interrupted
+`.voxloom-stall-*.tmp` writes, and return to a regular build to stop tracing.
 
 ## Transcript encryption on macOS and Windows
 
