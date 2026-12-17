@@ -1,0 +1,17 @@
+{
+  "ui": [
+    "Start", "Stop", "Cancel", "Captured", "Binding", "Stt", "TextReady",
+    "Cleaned", "Timeout", "Fallback", "Skipped", "Guard", "Target", "Delivery",
+    "DeliveryReturned", "CopyWrite", "CopyRead", "Settling", "Result", "RecordReady",
+    "Error", "Dispose", "Done", "Pulse", "idle", "starting", "recording",
+    "transcribing", "cleaning", "success", "error", "cancelled"
+  ],
+  "native": [
+    "Boot", "Main", "CaptureStarted", "CaptureStop", "CaptureStopped", "CaptureError",
+    "CaptureCancelled", "SttEnter", "SttTask", "SttExit",
+    "TurboQueue", "TurboRun", "Load", "State", "Infer", "Decoded",
+    "Acquire", "AcquireExit", "Run", "WorkerAttempt", "RunExit", "CancelCleanup", "CancelExit",
+    "FinishScope", "ScopeExit", "Snapshot", "SnapshotExit", "Validate", "ValidateExit",
+    "Insert", "InsertExit", "Paste", "PasteExit", "Hide", "HideExit", "RendererTerminated"
+  ]
+}

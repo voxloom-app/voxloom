@@ -17,6 +17,7 @@ mod overlay_placement;
 mod settings;
 mod settings_window;
 mod setup_permissions;
+mod stall;
 mod store_backup;
 mod store_read;
 mod stt;
@@ -106,6 +107,13 @@ fn capture_start(
     };
     let app2 = app.clone();
     coordinator.start_session(request_id, selection, test_mode, move |event| {
+        match &event {
+            SessionEvent::CaptureStarted { .. } => stall::mark("CaptureStarted"),
+            SessionEvent::CaptureStopped { .. } => stall::mark("CaptureStopped"),
+            SessionEvent::CaptureError { .. } => stall::mark("CaptureError"),
+            SessionEvent::CaptureCancelled { .. } => stall::mark("CaptureCancelled"),
+            _ => {}
+        }
         let _ = app2.emit("capture:event", event);
     })
 }
@@ -114,6 +122,7 @@ fn capture_start(
 /// Distinct from `capture_cancel`, which discards audio.
 #[tauri::command]
 fn capture_stop(coordinator: State<CaptureCoordinator>) {
+    stall::mark("CaptureStop");
     coordinator.stop_any();
 }
 
@@ -145,6 +154,8 @@ pub fn run() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .setup(|app| {
+            #[cfg(target_os = "macos")]
+            stall::mac::start(app.handle());
             let buffers = Arc::new(PcmBufferStore::new());
             let models = ModelStore::from_app(app.handle())
                 .unwrap_or_else(|_| ModelStore::new(std::env::temp_dir().join("voxloom-models")));
@@ -281,6 +292,9 @@ pub fn run() {
         });
     #[cfg(any(target_os = "macos", target_os = "ios"))]
     let builder = builder.on_web_content_process_terminate(|webview| {
+        if webview.label() == settings_window::MAIN_LABEL {
+            stall::mark("RendererTerminated");
+        }
         if let Some(cleanup) = webview.try_state::<cleanup::CleanupState>() {
             cleanup.retire_main(webview.label());
         }

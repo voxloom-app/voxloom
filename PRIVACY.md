@@ -8,6 +8,18 @@ or the optional local cleanup model (see
 immutable Hugging Face revision, and the app checks the file's exact size and
 SHA-256 before saving it; a mismatch saves nothing.
 
+## Diagnostic builds only
+
+This test branch enables [macOS tracing](CONTRIBUTING.md#macos-dictation-trace)
+by default in packaged release-mode builds, even with History off. In
+`~/Library/Caches/`, `voxloom-stall-v1.json` rolls over on launch and
+`voxloom-incident-v1.json` persists until another trigger or removal. Each
+holds up to 96 stage labels, elapsed milliseconds and responsiveness timings.
+These owner-only, unencrypted files can reveal when and how long you dictated.
+No audio, text, clipboard contents, destination names or raw errors are traced.
+Nothing is uploaded. Quit the app, delete both files and any interrupted
+`.voxloom-stall-*.tmp` writes, and return to a regular build to stop tracing.
+
 ## Transcript encryption on macOS and Windows
 
 The macOS and Windows apps encrypt the **whole saved history** with

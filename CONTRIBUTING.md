@@ -84,6 +84,42 @@ The ad-hoc signing identity (`"-"`) ensures Tauri embeds
 configuration and notarization are described in [macOS signing](docs/macos-signing.md).
 Changing signing identity can affect existing permission grants.
 
+### macOS dictation trace
+
+**Test branch only. Do not merge or distribute.** Packaged macOS release-mode
+builds from this branch log timings by default, even with History off.
+Use your usual signed build, including your speech and cleanup workers.
+No special flags, terminal launch or development server needed. The separate
+`npm ci && npm run build:trace` helper is ad-hoc signed, not an installer,
+and includes Whisper and cleanup but not Parakeet. Both use the usual stores.
+
+Quit other copies and open the installed diagnostic app. Dictate into a
+disposable field. After a short test, check for a fresh `voxloom-stall-v1.json`
+in Finder (Go → Go to Folder → `~/Library/Caches/`). Look for both `Stt`
+and `SttEnter` to confirm the UI and native marks. Allow two seconds for writes.
+
+If processing sticks, keep the intended field focused for about 25 seconds.
+Don't switch to a terminal that could receive delayed input. Once safe, check
+the modification date and copy `voxloom-incident-v1.json` from that folder.
+This snapshot is saved on a capture or processing error, renderer termination,
+cleanup timeout or roughly 20 seconds after a stop without a completion mark.
+It survives a relaunch or quick successful dictation until another trigger or
+cache removal. A slow success can qualify. `Timeout` means cleanup fallback,
+not a recording limit. If there's no matching incident, copy the rolling
+`voxloom-stall-v1.json` **before recording again or relaunching**.
+
+Optional: `npm run --silent trace -- --incident` formats the saved file;
+`npm run --silent trace` formats the rolling file. Both read this Mac user's
+cache, not a process. Review before sharing privately; see [privacy](PRIVACY.md).
+
+The list is in observation order. Lowercase names are rendered phases;
+`Exit` and `DeliveryReturned` indicate returns, not successful writes.
+`CancelCleanup` also covers ordinary lease release. Main lag measures native
+main-loop callbacks; UI lag measures event arrivals from a two-second timer
+only during active phases. Main polling pauses five minutes after the last
+stage. Missing marks or old heartbeats are clues, not proof: IPC can stall,
+timers can throttle, stages can overlap and the bounded queue can drop marks.
+
 ### Complete release-style build
 
 Use the worker-aware scripts to include both cleanup and Parakeet helpers,

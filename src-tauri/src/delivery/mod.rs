@@ -27,6 +27,7 @@ use stub as platform;
 /// (bounded, ~2.4 s) for the real field, which must never block the UI thread.
 #[tauri::command(async)]
 pub fn delivery_snapshot_target() -> Result<TargetSnapshotDto, String> {
+    let _trace = crate::stall::span("Snapshot", "SnapshotExit");
     platform::snapshot_target()
 }
 
@@ -34,6 +35,7 @@ pub fn delivery_snapshot_target() -> Result<TargetSnapshotDto, String> {
 /// Async: runs off the main thread so AX calls never stall the UI.
 #[tauri::command(async)]
 pub fn delivery_validate_target(intended: TargetSnapshotDto) -> Result<TargetSnapshotDto, String> {
+    let _trace = crate::stall::span("Validate", "ValidateExit");
     platform::validate_target(intended)
 }
 
@@ -50,6 +52,7 @@ pub fn delivery_insert_text(
     text: String,
     intended: TargetSnapshotDto,
 ) -> Result<decide::InsertReport, String> {
+    let _trace = crate::stall::span("Insert", "InsertExit");
     platform::insert_text(&text, &intended)
 }
 
@@ -65,6 +68,7 @@ pub fn delivery_paste_target(
     text: String,
     intended: TargetSnapshotDto,
 ) -> Result<decide::report::PasteReport, String> {
+    let _trace = crate::stall::span("Paste", "PasteExit");
     platform::paste_target(&text, &intended)
 }
 
@@ -84,6 +88,7 @@ pub fn delivery_paste_text(
     text: String,
     bound: PasteBindingDto,
 ) -> Result<decide::report::PasteReport, String> {
+    let _trace = crate::stall::span("Paste", "PasteExit");
     platform::paste_text(&text, &bound)
 }
 

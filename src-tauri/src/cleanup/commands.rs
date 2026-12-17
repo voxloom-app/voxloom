@@ -65,6 +65,7 @@ pub async fn cleanup_acquire<R: Runtime>(
     validate_request_id(&request_id)?;
     let owner = owner(&session_id)?;
     let requests = state.requests.clone();
+    let _trace = crate::stall::span("Acquire", "AcquireExit");
     let token = requests.begin_acquire(owner, &request_id)?;
     let models = Arc::clone(&state.models);
     tauri::async_runtime::spawn_blocking(move || {
@@ -83,6 +84,7 @@ pub async fn cleanup_run<R: Runtime>(
     on_started: tauri::ipc::Channel<CleanupAttempt>,
 ) -> Result<CleanupRunOutput, CleanupCommandError> {
     require_main(&webview)?;
+    let _trace = crate::stall::span("Run", "RunExit");
     validate_request_id(&request.request_id)?;
     // raw_text is the transcript bound (not forwarded to the worker). The
     // renderer also checks this; keep the native guard for defense in depth.
@@ -98,6 +100,7 @@ pub async fn cleanup_run<R: Runtime>(
         running.run_with_attempt(request.prompt, |attempt| {
             // Failure to reach a retired renderer does not erase evidence in
             // the final response; native cancellation owns process reclamation.
+            crate::stall::mark("WorkerAttempt");
             let _ = on_started.send(attempt);
         })
     })
@@ -130,6 +133,7 @@ pub async fn cleanup_cancel<R: Runtime>(
     validate_request_id(&request_id)?;
     let owner = owner(&session_id)?;
     let requests = state.requests.clone();
+    let _trace = crate::stall::span("CancelCleanup", "CancelExit");
     tauri::async_runtime::spawn_blocking(move || requests.settle(owner, &request_id))
         .await
         .map_err(|error| {

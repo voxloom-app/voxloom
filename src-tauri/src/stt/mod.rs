@@ -197,6 +197,7 @@ pub async fn stt_transcribe<R: Runtime>(
     request_id: Option<String>,
     dictionary: Option<Vec<String>>,
 ) -> Result<TranscriptDto, String> {
+    let _trace = crate::stall::span("SttEnter", "SttExit");
     require_main(&webview)?;
     let state = state.inner().clone();
     // Reserve renderer ownership before the async boundary. Reload retirement
@@ -209,6 +210,7 @@ pub async fn stt_transcribe<R: Runtime>(
     let buffers = state.buffers.clone();
     let error_buffer = buffer_id.clone();
     tauri::async_runtime::spawn_blocking(move || {
+        crate::stall::mark("SttTask");
         let dictionary = dictionary.unwrap_or_default();
         transcribe_buffer(
             &state,
