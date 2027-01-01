@@ -20,6 +20,7 @@
     },
     "windows": [
       {
+        "backgroundThrottling": "throttle",
         "height": 760,
         "label": "main",
         "minHeight": 620,

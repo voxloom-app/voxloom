@@ -315,3 +315,24 @@ fn close_taps() {
 pub(crate) fn app_context<R: tauri::Runtime>() -> tauri::Context<R> {
     tauri::generate_context!()
 }
+
+#[cfg(all(test, target_os = "macos"))]
+#[test]
+fn main_can_process_dictation_replies_while_hidden() {
+    use tauri::utils::config::BackgroundThrottlingPolicy;
+
+    // The main webview, not the visible overlay, awaits the native transcript.
+    // Allow WebKit to limit background CPU, but not suspend the reply handler.
+    let context = app_context::<tauri::test::MockRuntime>();
+    let main = context
+        .config()
+        .app
+        .windows
+        .iter()
+        .find(|window| window.label == settings_window::MAIN_LABEL)
+        .expect("configured main window");
+    assert_eq!(
+        main.background_throttling,
+        Some(BackgroundThrottlingPolicy::Throttle)
+    );
+}
