@@ -12,8 +12,8 @@ import type {
   Screen,
   Settings,
 } from '../domain/types';
-import type { SettingsTab } from '../features/settings/SettingsTabs';
-import type { AppAction } from './actions';
+
+import type { AppAction, SettingsDestination } from './actions';
 import { createInitialState } from './initialState';
 import {
   mergePreHydrateRecords,
@@ -41,7 +41,7 @@ export interface AppState {
   records: DictationRecord[];
   screen: Screen;
   /** Optional destination pane for a contextual Settings link; never persisted. */
-  settingsTab?: SettingsTab;
+  settingsTab?: SettingsDestination;
   settings: Settings;
   words: string[];
 }

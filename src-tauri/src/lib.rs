@@ -22,6 +22,10 @@ mod store_read;
 mod stt;
 mod tap_guard;
 mod tap_thread;
+#[cfg(target_os = "macos")]
+mod updater;
+#[cfg(target_os = "macos")]
+mod updates;
 
 use std::sync::Arc;
 
@@ -105,7 +109,24 @@ fn capture_start(
         _ => DeviceSelection::SystemDefault,
     };
     let app2 = app.clone();
+    #[cfg(target_os = "macos")]
+    let activity = updates::begin(&app)?;
     coordinator.start_session(request_id, selection, test_mode, move |event| {
+        #[cfg(target_os = "macos")]
+        if let (
+            Some(lease),
+            SessionEvent::CaptureStopped {
+                audio: Some(audio),
+                generation,
+                ..
+            },
+        ) = (&activity, &event)
+        {
+            lease.handoff(&audio.id, *generation, || {
+                app2.emit("capture:event", &event).is_ok()
+            });
+            return;
+        }
         let _ = app2.emit("capture:event", event);
     })
 }
@@ -125,7 +146,14 @@ fn capture_cancel(coordinator: State<CaptureCoordinator>, request_id: String) ->
 
 /// Return the exact active request, or null when idle.
 #[tauri::command]
-fn capture_status(coordinator: State<CaptureCoordinator>) -> Option<CaptureStatus> {
+fn capture_status(
+    _webview: tauri::Webview,
+    coordinator: State<CaptureCoordinator>,
+) -> Option<CaptureStatus> {
+    #[cfg(target_os = "macos")]
+    if _webview.label() == settings_window::MAIN_LABEL {
+        return updates::adopt(_webview.app_handle(), || coordinator.status());
+    }
     coordinator.status()
 }
 
@@ -145,6 +173,11 @@ pub fn run() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .setup(|app| {
+            #[cfg(target_os = "macos")]
+            if updater::register(app.handle())? {
+                updates::start(app.handle());
+            }
+
             let buffers = Arc::new(PcmBufferStore::new());
             let models = ModelStore::from_app(app.handle())
                 .unwrap_or_else(|_| ModelStore::new(std::env::temp_dir().join("voxloom-models")));
@@ -171,6 +204,11 @@ pub fn run() {
             Ok(())
         })
         .on_menu_event(|app, event| {
+            #[cfg(target_os = "macos")]
+            if event.id() == settings_window::UPDATES_MENU_ID {
+                updates::menu(app);
+                return;
+            }
             if event.id() == settings_window::SETTINGS_MENU_ID {
                 if let Err(error) = settings_window::open_settings_from_menu(app) {
                     eprintln!("Could not open Settings: {error}");
@@ -179,6 +217,10 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             app_menu::app_menu_set_locale,
+            #[cfg(target_os = "macos")]
+            updates::update_status,
+            #[cfg(target_os = "macos")]
+            updates::update_action,
             setup_permissions::setup_query_permissions,
             setup_permissions::setup_request_permission,
             setup_permissions::setup_open_permission_settings,
@@ -239,6 +281,8 @@ pub fn run() {
         ])
         .on_page_load(|webview, payload| {
             if payload.event() == tauri::webview::PageLoadEvent::Started {
+                #[cfg(target_os = "macos")]
+                updates::retire_main(webview.app_handle(), webview.label());
                 if let Some(cleanup) = webview.try_state::<cleanup::CleanupState>() {
                     cleanup.retire_main(webview.label());
                 }
@@ -250,6 +294,8 @@ pub fn run() {
         })
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::Destroyed = event {
+                #[cfg(target_os = "macos")]
+                updates::retire_main(window.app_handle(), window.label());
                 if let Some(cleanup) = window.try_state::<cleanup::CleanupState>() {
                     cleanup.retire_main(window.label());
                 }
@@ -263,6 +309,8 @@ pub fn run() {
                 return;
             }
             if let tauri::WindowEvent::CloseRequested { .. } = event {
+                #[cfg(target_os = "macos")]
+                updates::disarm(window.app_handle(), true);
                 cancel_scope::close();
                 if let Some(stt) = window.try_state::<SttState>() {
                     stt.parakeet.retire_main(window.label());
@@ -281,6 +329,8 @@ pub fn run() {
         });
     #[cfg(any(target_os = "macos", target_os = "ios"))]
     let builder = builder.on_web_content_process_terminate(|webview| {
+        #[cfg(target_os = "macos")]
+        updates::retire_main(webview.app_handle(), webview.label());
         if let Some(cleanup) = webview.try_state::<cleanup::CleanupState>() {
             cleanup.retire_main(webview.label());
         }
@@ -292,9 +342,15 @@ pub fn run() {
     let app = builder
         .build(app_context())
         .expect("failed to build Voxloom");
-    app.run(|_, event| {
+    app.run(|_app, event| {
+        #[cfg(target_os = "macos")]
+        if let tauri::RunEvent::ExitRequested { code, .. } = &event {
+            updates::exit_requested(_app, *code);
+        }
         if let tauri::RunEvent::Exit = event {
             close_taps();
+            #[cfg(target_os = "macos")]
+            updates::on_exit(_app);
         }
     });
 }

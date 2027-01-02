@@ -13,6 +13,7 @@ import { RailRun } from './RailRun';
 import { RailToday } from './RailToday';
 import { useShortcutActive } from '../../services/shortcut/activeShortcut';
 import { NO_SHORTCUT } from '../../features/settings/shortcutCopy';
+import { SidebarUpdate } from '../../features/updates/UpdateInterface';
 
 type Props = {
   screen: Screen;
@@ -73,6 +74,7 @@ export function Sidebar({ capture, screen, shortcut, status, phase = 'idle', onN
         ))}
       </nav>
       <RailToday onOpen={() => onNavigate('history')} />
+      <SidebarUpdate />
       <div className="rail-foot">
         {!active && (
           <p className="run-tag" data-tone="warn">

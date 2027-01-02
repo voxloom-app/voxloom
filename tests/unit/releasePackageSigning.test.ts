@@ -6,6 +6,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
   writeFileSync,
 } from 'fs';
@@ -74,6 +75,42 @@ afterEach(() => {
 });
 
 describe('package-macos.sh entitlements check env', () => {
+  it('never collects updater packages from ad-hoc builds', () => {
+    const r = runPackage('false', { VOXLOOM_UPDATER: 'true' });
+    expect(r.status).toBe(1);
+    expect(r.seen).toBeNull();
+    expect(r.stderr).toContain('signed universal');
+  });
+
+  it('requires both updater files and includes them in the universal checksums only on opt-in', () => {
+    const bundle = join(dir, 'src-tauri/target/universal-apple-darwin/release/bundle');
+    const archive = join(bundle, 'macos/Voxloom.app.tar.gz');
+    const out = join(dir, 'dist-release');
+    const base = 'Voxloom_0.1.0_macos_universal';
+    const env = {
+      ...SIGNING_ENV, PATH: `${dir}:/usr/bin:/bin`, APPLE_API_KEY: 'test',
+      APPLE_API_KEY_PATH: 'test', APPLE_API_ISSUER: 'test', VOXLOOM_UPDATER: 'true',
+    };
+    for (const name of ['macos/Voxloom.app', 'dmg']) mkdirSync(join(bundle, name), { recursive: true });
+    writeFileSync(join(bundle, 'dmg/test.dmg'), 'test dmg');
+    for (const command of ['scripts/macos-assert-entitlements.sh', 'scripts/release/check-sidecar.sh',
+      'xcrun', 'spctl', 'ditto']) {
+      const script = command === 'ditto' ? 'touch "$5"' : 'exit 0';
+      writeFileSync(join(dir, command), `#!/usr/bin/env bash\n${script}\n`, { mode: 0o755 });
+    }
+    writeFileSync(archive, 'synthetic update');
+    expect(runPackage('true', env).status).not.toBe(0);
+    writeFileSync(`${archive}.sig`, 'synthetic signature');
+    const r = runPackage('true', env);
+    expect(r.status, r.stderr).toBe(0);
+    const checksums = readFileSync(join(out, 'SHA256SUMS'), 'utf8');
+    for (const suffix of ['.dmg', '.app.zip', '.app.tar.gz', '.app.tar.gz.sig']) {
+      expect(checksums).toContain(`  ${base}${suffix}\n`);
+    }
+    expect(readFileSync(join(out, `${base}.app.tar.gz.sig`), 'utf8')).toBe('synthetic signature');
+    expect(runPackage('true', { ...env, VOXLOOM_UPDATER: 'false' }).status).toBe(0);
+    expect(readdirSync(out).sort()).toEqual(['SHA256SUMS', `${base}.app.zip`, `${base}.dmg`]);
+  });
   it('strips the signing identity and Team ID for unsigned builds', () => {
     const r = runPackage('false');
     expect(r.status).toBe(3);

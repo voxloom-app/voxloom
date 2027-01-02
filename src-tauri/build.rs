@@ -4,6 +4,8 @@
 // overlay: none.
 const COMMANDS: &[&str] = &[
     "app_menu_set_locale",
+    "update_status",
+    "update_action",
     "setup_query_permissions",
     "setup_request_permission",
     "setup_open_permission_settings",
@@ -72,7 +74,7 @@ fn main() {
         // tauri-build's resource is linked into app binaries, not the lib's
         // unit-test executable. Both need Common Controls v6 for TaskDialogIndirect.
         // Use the same manifest for every artifact rather than disabling native tests.
-        // windows-app-manifest.xml is a copy of tauri-build 2.6.3's default
+        // windows-app-manifest.xml is a copy of tauri-build 2.8.1's default
         // manifest (src/windows-app-manifest.xml in that crate). Re-check it
         // against the new default whenever tauri-build is bumped.
         let manifest = std::path::PathBuf::from(

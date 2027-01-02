@@ -102,8 +102,8 @@ pub fn app_menu_set_locale<R: Runtime>(
 // settings_window::app_menu. Verified against tauri 2.11.6/muda 0.19.3.
 // Keep this deliberately small and menu-only; do not translate native errors.
 #[cfg(any(target_os = "macos", test))]
-fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize], &'static str)> {
-    let column = match locale {
+fn column(locale: MenuLocale) -> usize {
+    match locale {
         MenuLocale::En => 0,
         MenuLocale::Fr => 1,
         MenuLocale::Es => 2,
@@ -125,7 +125,39 @@ fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize
         MenuLocale::Ar => 18,
         MenuLocale::Ur => 19,
         MenuLocale::PaArab => 20,
-    };
+    }
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn check_label(locale: MenuLocale) -> &'static str {
+    [
+        "Check for updates",
+        "Rechercher des mises à jour",
+        "Buscar actualizaciones",
+        "Nach Updates suchen",
+        "Cerca aggiornamenti",
+        "Buscar atualizações",
+        "アップデートを確認",
+        "업데이트 확인",
+        "检查更新",
+        "檢查更新",
+        "Sprawdź uaktualnienia",
+        "Zoek naar updates",
+        "Перевірити наявність оновлень",
+        "Проверить наличие обновлений",
+        "Periksa pembaruan",
+        "अपडेट की जाँच करें",
+        "আপডেট খুঁজুন",
+        "ਅੱਪਡੇਟ ਦੇਖੋ",
+        "التحقق من وجود تحديثات",
+        "اپ ڈیٹس دیکھیں",
+        "اپ ڈیٹ ویکھو",
+    ][column(locale)]
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn localized_labels(locale: MenuLocale) -> impl Iterator<Item = (&'static [usize], &'static str)> {
+    let column = column(locale);
     const LABELS: &[(&[usize], [&str; 21])] = &[
         (
             &[0, 0],
@@ -724,10 +756,23 @@ mod macos {
         {
             return Err(CHANGED.into());
         }
-        let children = submenus
+        let mut children = submenus
             .iter()
             .map(|submenu| submenu.items().map_err(|e| e.to_string()))
             .collect::<Result<Vec<_>, _>>()?;
+        // Normalize only our optional item in the local walk, not the live menu.
+        let check = if children[0].len() == 11 {
+            match children[0].remove(3) {
+                MenuItemKind::MenuItem(item)
+                    if item.id().as_ref() == crate::settings_window::UPDATES_MENU_ID =>
+                {
+                    Some(item)
+                }
+                _ => return Err(CHANGED.into()),
+            }
+        } else {
+            None
+        };
         if children.iter().map(Vec::len).collect::<Vec<_>>() != [10, 1, 7, 1, 4, 0]
             || children[0][2].id().as_ref() != crate::settings_window::SETTINGS_MENU_ID
         {
@@ -753,6 +798,11 @@ mod macos {
                 }
             })
             .collect::<Result<Vec<_>, _>>()?;
+        if let Some(check) = check {
+            check
+                .set_text(check_label(locale))
+                .map_err(|e| e.to_string())?;
+        }
         for (item, text) in updates {
             match item {
                 MenuItemKind::Submenu(item) => item.set_text(text),

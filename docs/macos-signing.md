@@ -125,9 +125,38 @@ set, even to an empty value, so the workflow doesn't map them at all, and
 `bundle-macos.sh` unsets every empty `APPLE_*` variable before
 `tauri bundle`.
 
+### Updater credentials
+
+The updater signing key is independent of the Apple certificate. Keep
+`VOXLOOM_UPDATER` unset while preparing credentials. Check the repository
+and its `release` environment first: required owner approval, administrator
+bypass disabled and a selected **tag** policy `v*`, not a branch pattern.
+Keep the release-tag ruleset active and check the tagged workflow and commit
+on `main` before granting access. Manual runs do not test these secrets.
+
+Only the key owner should provision the two **environment secrets** from a
+trusted machine after verifying the key pair. This entrusts both values to
+approved GitHub Actions jobs. Never use a repository or organization secret,
+an Actions variable, a command-line password or a pasted workflow log.
+Use the original Tauri private file as-is, not its `.pub` file or an extra
+Base64 encoding. Use the interactive password prompt for the second value.
+Check the account and environment first; `gh secret set` can replace a value.
+
+```sh
+gh secret list --repo github.com/voxloom-app/voxloom --env release
+gh secret set TAURI_SIGNING_PRIVATE_KEY --repo github.com/voxloom-app/voxloom --env release < ~/.tauri/voxloom-updater.key
+gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD --repo github.com/voxloom-app/voxloom --env release
+```
+
+Recheck names only. This does not prove the stored values match. Enabling
+the repository variable is a separate release decision. On the first opted-in
+tag, check the offline signature and signed-version result before approving
+the draft job. Review the draft and verify public bytes again before any
+[feed change](../CONTRIBUTING.md#optional-macos-updater-packages).
+
 ## f. How a release run uses them
 
-- **Tag on main:** a `v*` tag push first checks that the tagged commit is on
+- **Tag on main:** a protected, non-deleted `v*` tag push checks that the tagged commit is on
   `main` (`git merge-base --is-ancestor`). If it isn't, the run fails before
   any approval or secret. Tag only commits that are already on `main`.
 - **Two approvals:** the run then waits for **two** approvals in the
@@ -164,10 +193,8 @@ set, even to an empty value, so the workflow doesn't map them at all, and
   binaries and a rebuild isn't guaranteed to be byte-identical.
 - **After a timeout:** "Re-run jobs" on the old run won't help. A re-run
   uses the `release.yml` at the tagged commit, with that commit's time
-  limits, so it times out the same way. To get a new budget, either delete
-  the tag and tag again on a `main` commit that has the new limits (the
-  `protect-v-tags` ruleset lets only the repo owner, as admin, do this), or
-  bump the version and tag that.
+  limits. To use new limits, prepare a new version on `main` and tag that
+  commit. Do not move or delete the existing protected tag.
 
 ## g. Verify the first signed tag
 
@@ -186,7 +213,7 @@ spctl -a -vv -t open --context context:primary-signature \
 
 Finally, open the app from Finder. Gatekeeper should open it with no
 warning beyond the usual "downloaded from the internet" prompt. If any check
-fails, delete the draft release and the tag, and don't publish.
+fails, leave the draft unpublished and investigate. Keep the protected tag.
 
 ## h. Check a notarization from a Mac
 

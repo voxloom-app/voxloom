@@ -462,3 +462,65 @@ For an ad-hoc test artifact without creating a release, run the Release
 workflow manually. Manual runs do not receive release signing secrets.
 Website changes belong in the separate
 [voxloom-site repository](https://github.com/voxloom-app/voxloom-site).
+
+### Optional macOS updater packages
+
+Updater packaging is off by default. Opted-in macOS builds start the native
+daily scheduler; the offline release verifier only registers the plugin.
+Leave the repository variable `VOXLOOM_UPDATER` unset until the
+client flow, feed and private upgrade tests are ready. The owner keeps the
+updater key and backup. Only the public key goes in
+`src-tauri/tauri.updater.conf.json`; a missing key blocks opt-in builds.
+The protected `release` environment supplies `TAURI_SIGNING_PRIVATE_KEY` and
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` only to the bundle step of opted-in
+tag pushes. These are separate from Apple signing and notarization.
+Use the [protected signing checklist](docs/macos-signing.md#updater-credentials)
+before opting in. Adding credentials does not enable packaging.
+
+With `VOXLOOM_UPDATER=true`, use a stable universal release. Compile and
+bundle with the same worker and updater overlays. Tauri signs the version
+and archive. Keep the `.app.tar.gz` and `.app.tar.gz.sig` bytes unchanged.
+The workflow includes both in `SHA256SUMS` and runs an offline macOS
+verifier before upload. It checks the archive, signature sidecar and signed
+version with the pinned client plugin and the release overlay's public key.
+A mismatched signing key must fail here even if the bundler only warns.
+The build records the exact artifact ID and a digest of the validated
+`SHA256SUMS` as job outputs. The draft job takes only that artifact and
+rechecks every expected file against the build digest, rejecting missing,
+changed or extra files before it calls the GitHub release CLI.
+Neither a draft nor a published release changes the feed.
+
+To generate a candidate offline, set `VERSION` to the stable version without
+`v` and `URL` to the HTTPS package URL ending in
+`/v<VERSION>/Voxloom_<VERSION>_macos_universal.app.tar.gz`:
+
+```sh
+node scripts/release/updater-manifest.mjs dist-release "$VERSION" "$URL" > candidate.json
+cargo run --locked --manifest-path src-tauri/Cargo.toml --example verify-updater -- candidate.json dist-release
+```
+
+Run both commands from the matching release checkout. The generator checks
+labels only. The verifier checks the signed bytes locally, without fetching
+or installing the update. It does not check whether public downloads match
+those bytes or whether the release is newer than the currently offered one.
+For the in-app “What's new” disclosure, include the reviewed plain-text release
+summary in the candidate's top-level `notes` field before verification. Keep it
+under 4,096 characters; no HTML or links are rendered. The entire feed must fit
+in 256 KiB and the signed archive in 256 MiB. Run the verifier on the exact
+final JSON, including notes and whitespace. The feed must respond directly
+over HTTPS; the package can use HTTPS redirects. Neither notes nor the feed
+itself are authenticated by the package signature.
+
+Only an explicit **Restart now** uses the interactive Tauri installer. At
+Quit the client verifies the same signed bytes again, stages the regular
+files and directories of `Voxloom.app` in a private sibling directory and
+requires a single macOS atomic exchange. If staging or exchange fails, leave
+the installed app in place; never retry with privileges during shutdown.
+
+Before separately promoting the feed
+at `https://voxloom.app/updates/latest.json`, confirm the release is public,
+stable and newer. Fetch the archive and signature anonymously, compare to
+the reviewed assets and verify the package and signed version with the
+client's pinned public key on both architectures. A hosting change only
+requires a new candidate URL for the same signed bytes. Keep the feed out
+of site deployments and rollbacks.

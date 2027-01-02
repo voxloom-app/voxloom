@@ -1,0 +1,120 @@
+/* Let the notice, not the dictation controls below it, yield space in a short rail. */
+.update-card {
+  align-content: start;
+  align-items: center;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--navon) 80%, var(--panel)), var(--panel));
+  border: 1px solid color-mix(in srgb, var(--ok) 15%, var(--line));
+  border-radius: var(--r-card);
+  color: var(--fg);
+  display: grid;
+  font-size: var(--fs-label);
+  gap: var(--s-2) var(--s-5);
+  grid-auto-rows: max-content;
+  grid-template-columns: 20px minmax(0, 1fr);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  padding: var(--s-6) var(--s-7);
+}
+.sidebar > .update-card {
+  margin-inline: 3px;
+  /* A populated Today and large labels can leave less than 56px. Yield
+     the gap to Stop/Cancel instead of pushing them or Settings down. */
+  min-block-size: 0;
+  overflow-y: auto;
+  scroll-padding-block: var(--s-4);
+}
+@media (max-height: 700px) {
+  .sidebar > .update-card { scroll-padding-block: 2px; }
+}
+@media (min-height: 720px) {
+  .sidebar > .update-card { margin-block-end: var(--s-6); }
+}
+.update-card > .icon,
+.update-card__disclosure { color: color-mix(in srgb, var(--ok) 55%, var(--fg)); }
+.update-card__title { font-size: var(--fs-secondary); font-weight: 700; }
+.update-card > :is(span, progress, .update-card__notes, .update-card__actions) { grid-column: 1 / -1; }
+.update-card > progress { accent-color: var(--ok); width: 100%; }
+.update-card__error { color: var(--err); }
+.update-card__disclosure {
+  align-items: center;
+  border: none;
+  display: flex;
+  font-weight: 600;
+  gap: var(--s-1);
+  grid-column: 2;
+  justify-self: start;
+  min-height: 24px;
+  padding: 0;
+  text-align: start;
+}
+.update-card__disclosure:hover { text-decoration: underline; }
+.update-card__disclosure[aria-expanded="false"] .icon { transform: rotate(-90deg); }
+[dir="rtl"] .update-card__disclosure[aria-expanded="false"] .icon { transform: rotate(90deg); }
+.update-card__notes {
+  max-block-size: 6em;
+  overflow: auto;
+  padding: var(--s-2);
+  user-select: text;
+  white-space: pre-wrap;
+}
+.update-card__notes:focus-visible { outline: 2px solid var(--focus); }
+.update-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  justify-content: end;
+  margin-top: var(--s-4);
+}
+.update-card__actions button {
+  background: color-mix(in srgb, var(--panel) 55%, transparent);
+  border-color: color-mix(in srgb, var(--ctl-line) 45%, var(--line));
+  border-radius: var(--r-ctl);
+  font-weight: 600;
+  min-height: 30px;
+  padding: var(--s-2) var(--s-3);
+}
+/* Keep short labels together. Give longer translations a full row before
+   wrapping the text, so keyboard focus fits even in a short, busy rail. */
+.sidebar .update-card__actions button { flex: 1 1 auto; max-inline-size: 100%; overflow-wrap: anywhere; }
+.update-card__actions button:last-child {
+  background: color-mix(in srgb, var(--fg) 92%, var(--panel));
+  border-color: transparent;
+  color: var(--panel);
+}
+.update-card__actions button:disabled {
+  background: var(--seg);
+  color: var(--mut);
+  opacity: 1;
+}
+.update-card__actions button:enabled:hover { border-color: var(--accfg); box-shadow: 0 0 0 1px var(--accfg); }
+@media (max-width: 900px) {
+  .sidebar > .update-card { gap: var(--s-1) var(--s-3); margin-inline: 0; padding: var(--s-3) var(--s-4); }
+  .sidebar .update-card__actions { margin-top: var(--s-2); }
+  .sidebar .update-card__actions button { line-height: 1.3; padding-block: 3px; }
+  /* Long Stop/Cancel labels must fit even before an update arrives. Keep
+     both hit targets in the rail without changing them on notification. */
+  .sidebar .rail-run { min-inline-size: 0; }
+  .sidebar .rail-run > button {
+    flex: 1 1 auto;
+    font-size: var(--fs-secondary);
+    justify-content: center;
+    overflow-wrap: anywhere;
+    padding-inline: var(--s-2);
+  }
+}
+
+.update-settings { overflow-wrap: anywhere; }
+.update-settings__controls {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-4) var(--s-6);
+  justify-content: space-between;
+}
+.update-settings__controls button { max-width: 100%; text-align: start; }
+.update-settings__controls .btn { font-size: var(--fs-secondary); }
+.update-settings__controls .btn:enabled:hover { background: var(--navon); }
+.update-settings .frow__help { margin: var(--s-3) 0 0; }
+.update-settings > [role="status"]:not(:empty),
+.update-settings .update-card { font-size: var(--fs-secondary); margin-top: var(--s-5); }
+.update-settings .update-card__actions button { padding-inline: var(--s-6); }

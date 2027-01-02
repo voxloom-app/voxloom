@@ -108,6 +108,12 @@
 .nav-button { min-width: 0; }
 .nav-button > span { min-width: 0; overflow-wrap: anywhere; }
 .nav-button kbd { flex: none; color: var(--mut); font-size: var(--fs-micro); margin-left: auto; visibility: hidden; }
+/* Large translations can wrap both the nav and recording controls. Reserve
+   the space before notices arrive instead of moving Stop or Settings. */
+@media (max-height: 700px) {
+  html[data-textsize="large"] .sidebar { gap: var(--s-4); }
+  html[data-textsize="large"] .sidebar .nav-button { padding-block: var(--s-2); }
+}
 .nav-button:hover kbd,
 .nav-button:focus-visible kbd { visibility: visible; }
 .nav-button:hover { background: rgba(255, 255, 255, .05); }

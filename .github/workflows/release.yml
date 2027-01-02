@@ -38,10 +38,26 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
+          persist-credentials: false
+      - name: Require a protected release tag
+        env:
+          PROTECTED: ${{ github.ref_protected }}
+          DELETED: ${{ github.event.deleted }}
+          UPDATER: ${{ vars.VOXLOOM_UPDATER == 'true' && 'true' || 'false' }}
+        run: |
+          if [[ "$PROTECTED" != true || "$DELETED" != false ]]; then
+            echo '::error::Expected a protected, non-deleted release tag.'
+            exit 1
+          fi
+          stable='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          if [[ "$UPDATER" == true && ! "$GITHUB_REF_NAME" =~ $stable ]]; then
+            echo '::error::Updater releases require a stable vX.Y.Z tag.'
+            exit 1
+          fi
       - name: Require the tagged commit on main
         run: |
           if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
-            echo "::error::Tag $GITHUB_REF_NAME points at $GITHUB_SHA, which is not on main. Delete the tag and tag a commit that is on main."
+            echo "::error::Tag $GITHUB_REF_NAME points at $GITHUB_SHA, which is not on main. Use a new version on main."
             exit 1
           fi
           echo "OK: $GITHUB_REF_NAME ($GITHUB_SHA) is on main."
@@ -65,7 +81,12 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       signed: ${{ steps.package.outputs.signed }}
+      updater: ${{ env.VOXLOOM_UPDATER }}
+      checksums: ${{ steps.seal.outputs.sha256 }}
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
     env:
+      # Opt in only after the public key and protected signing secrets are ready.
+      VOXLOOM_UPDATER: ${{ github.event_name == 'push' && github.ref_type == 'tag' && vars.VOXLOOM_UPDATER == 'true' && 'true' || 'false' }}
       # Same as ci.yml's cleanup-worker (#139): the worker never uses
       # cpp-httplib's HTTPS, but llama.cpp's CMake still probes for OpenSSL,
       # and a restored rust-cache build dir keeps the old Homebrew Cellar path,
@@ -75,6 +96,8 @@ jobs:
       CMAKE_DISABLE_FIND_PACKAGE_OpenSSL: "ON"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '24'
@@ -120,6 +143,8 @@ jobs:
         # notarization in Package.
         timeout-minutes: 120
         env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ github.event_name == 'push' && github.ref_type == 'tag' && vars.VOXLOOM_UPDATER == 'true' && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ github.event_name == 'push' && github.ref_type == 'tag' && vars.VOXLOOM_UPDATER == 'true' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
           APPLE_CERTIFICATE: ${{ (github.event_name == 'push' && github.ref_type == 'tag') && secrets.APPLE_CERTIFICATE || '' }}
           APPLE_CERTIFICATE_PASSWORD: ${{ (github.event_name == 'push' && github.ref_type == 'tag') && secrets.APPLE_CERTIFICATE_PASSWORD || '' }}
           APPLE_SIGNING_IDENTITY: ${{ (github.event_name == 'push' && github.ref_type == 'tag') && secrets.APPLE_SIGNING_IDENTITY || '' }}
@@ -147,7 +172,25 @@ jobs:
         run: |
           if [[ -n "${APPLE_API_KEY_PATH:-}" ]]; then rm -f "$APPLE_API_KEY_PATH"; fi
           rm -f "$RUNNER_TEMP"/AuthKey_*.p8
+      # Fail closed even if the bundler only warned about mismatched keys.
+      # No secrets or feed publication. Promotion verifies public bytes again.
+      - name: Validate updater candidate
+        if: env.VOXLOOM_UPDATER == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/Voxloom_${VERSION}_macos_universal.app.tar.gz"
+          node scripts/release/updater-manifest.mjs dist-release "$VERSION" "$url" > "$RUNNER_TEMP/updater-candidate.json"
+          cargo run --locked --manifest-path src-tauri/Cargo.toml --example verify-updater -- "$RUNNER_TEMP/updater-candidate.json" dist-release
+      - name: Record release checksums
+        id: seal
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          SIGNED: ${{ steps.package.outputs.signed }}
+        run: node scripts/release/draft-checksums.mjs record >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        id: upload
         with:
           name: voxloom-macos-${{ env.TARGET }}
           path: dist-release/
@@ -164,10 +207,29 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      # An empty ID would ask download-artifact for every artifact in the run.
+      - name: Require one release artifact
+        env:
+          ARTIFACT_ID: ${{ needs.build-macos.outputs.artifact_id }}
+        run: |
+          if [[ ! "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ || -e dist-release || -L dist-release ]]; then
+            echo '::error::Expected one build artifact ID and a clean destination.'
+            exit 1
+          fi
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
+          artifact-ids: ${{ needs.build-macos.outputs.artifact_id }}
           path: dist-release
           merge-multiple: true
+      - name: Verify downloaded release files
+        env:
+          VERSION: ${{ needs.build-macos.outputs.version }}
+          SIGNED: ${{ needs.build-macos.outputs.signed }}
+          VOXLOOM_UPDATER: ${{ needs.build-macos.outputs.updater }}
+          EXPECTED_SHA256: ${{ needs.build-macos.outputs.checksums }}
+        run: node scripts/release/draft-checksums.mjs verify
       - name: Render release notes
         env:
           VERSION: ${{ needs.build-macos.outputs.version }}

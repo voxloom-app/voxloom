@@ -98,22 +98,28 @@ export function App() {
   const recall = useRef<RecallHandle>(null);
   const main = useRef<HTMLElement>(null);
   const [pageLanding, setPageLanding] = useState(0);
+  const [updateLanding, setUpdateLanding] = useState(0);
   const navigate = useCallback((screen: Screen) => dispatch({ screen, type: 'set-screen' }), [dispatch]);
   useEffect(() => {
-    let pending = false;
+    let pending: 'settings' | 'updates' | undefined;
     const openWhenUnblocked = () => {
       if (!pending || hasOpenModal()) return;
-      pending = false;
+      const updates = pending === 'updates';
+      pending = undefined;
       recall.current?.blur();
-      navigate('settings');
+      if (updates) {
+        setUpdateLanding(n => n + 1);
+        dispatch({ type: 'set-screen', screen: 'settings', settingsTab: 'updates' });
+      } else navigate('settings');
     };
     const unwatchModal = subscribeModal(openWhenUnblocked);
-    const unlisten = subscribe(() => listenSettingsOpen(() => {
-      pending = true;
+    const unlisten = subscribe(() => listenSettingsOpen(updates => {
+      pending = updates ? 'updates' : 'settings';
       openWhenUnblocked();
     }));
     return () => { unlisten(); unwatchModal(); };
-  }, [navigate]);
+  }, [dispatch, navigate]);
+
   const openHelp = useCallback((opener: HTMLElement) => {
     modalOpener.current = opener;
     setShortcutOpen(true);
@@ -209,7 +215,9 @@ export function App() {
         {state.screen === 'dictionary' && gated('Dictionary', <Dictionary />)}
         {state.screen === 'settings' && gated('Settings', <>
           {state.settingsError && <Banner tone="error">{state.settingsError}</Banner>}
-          <Settings focusOnOpen initialTab={state.settingsTab} onSetup={openSetup} onShortcutStatusVisible={noteShortcutStatusVisibility} />
+          <Settings key={updateLanding} focusOnOpen={state.settingsTab === 'updates' ? 'updates' : true}
+            initialTab={state.settingsTab === 'updates' ? 'transcripts' : state.settingsTab}
+            onSetup={openSetup} onShortcutStatusVisible={noteShortcutStatusVisibility} />
         </>)}
       </main>
     </div>

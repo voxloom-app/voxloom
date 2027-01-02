@@ -9,6 +9,8 @@ use tauri::{AppHandle, Emitter, Manager, Runtime, WebviewUrl, WebviewWindowBuild
 pub const SETTINGS_LABEL: &str = "settings";
 pub const MAIN_LABEL: &str = "main";
 pub const SETTINGS_MENU_ID: &str = "open-settings";
+#[cfg(target_os = "macos")]
+pub const UPDATES_MENU_ID: &str = "check-for-updates";
 pub const SETTINGS_OPEN_EVENT: &str = "settings:open";
 pub const SETTINGS_CHANGED_EVENT: &str = "settings:changed";
 pub const ONBOARDING_OPEN_EVENT: &str = "onboarding:open";
@@ -106,6 +108,16 @@ pub fn app_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     {
         let separator = PredefinedMenuItem::separator(app)?;
         app_submenu.insert_items(&[&separator, &item], 1)?;
+        if app.try_state::<crate::updates::Center>().is_some() {
+            let check = MenuItem::with_id(
+                app,
+                UPDATES_MENU_ID,
+                "Check for updates",
+                true,
+                None::<&str>,
+            )?;
+            app_submenu.insert(&check, 3)?;
+        }
     } else {
         menu.append(&item)?;
     }

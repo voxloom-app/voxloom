@@ -35,7 +35,7 @@ const literalAllowlist = new Set([
 
 describe('UI catalogs', () => {
   it.each(Object.entries({ fr, es, de, it: italian, 'pt-BR': ptBR, ja, ko, 'zh-Hans': zhHans, 'zh-Hant': zhHant, pl, nl, uk, ru, id, hi, bn, 'pa-Guru': paGuru, ar, ur, 'pa-Arab': paArab }))('has a nonempty %s translation with identical placeholders for every message', (_locale, catalog) => {
-    expect(Object.keys(catalog)).toHaveLength(725);
+    expect(Object.keys(catalog)).toHaveLength(745);
     expect(Object.keys(catalog).sort()).toEqual(Object.keys(fr).sort());
     for (const source of Object.keys(fr) as (keyof typeof fr)[]) {
       expect(catalog[source].trim(), source).not.toBe('');
@@ -64,7 +64,7 @@ describe('UI catalogs', () => {
       ts.forEachChild(node, visit);
     };
     visit(sf);
-    expect(entries).toHaveLength(725);
+    expect(entries).toHaveLength(745);
     expect(new Set(entries).size).toBe(entries.length);
     expect(entries.sort()).toEqual(Object.keys(fr).sort());
   });

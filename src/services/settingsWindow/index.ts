@@ -75,8 +75,9 @@ export function isForeignSave(payload: SettingsChangedPayload | null, ownLabel: 
 }
 
 /** The macOS app menu has brought main forward; open its Settings page. */
-export function listenSettingsOpen(handler: () => void) {
-  return listenTo<null>(SETTINGS_OPEN_EVENT, handler);
+export function listenSettingsOpen(handler: (updates: boolean) => void) {
+  // Navigation only. An event can never start an update check or download.
+  return listenTo<unknown>(SETTINGS_OPEN_EVENT, payload => handler(payload === 'updates'));
 }
 
 export function listenOnboardingOpen(handler: () => void) {

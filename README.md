@@ -40,7 +40,25 @@ Setup recommends Whisper Base English (about 148 MB). Models download only
 when you choose to start; they aren't bundled with the app. You don't need
 Input Monitoring permission.
 
-There is no automatic updater yet. Download new versions from the Releases page.
+## Updates
+
+If you don't see **App updates** in **Settings → Transcripts & privacy**
+(including in v0.6.0), install the next release manually using the steps above.
+
+On update-enabled Macs, Voxloom checks voxloom.app once a day while running.
+Turn off **Check automatically** there, or choose **Check for updates** there
+or in the Voxloom menu, even with automatic checks off. Checks send no
+dictation, analytics or device identifiers. See [Privacy](PRIVACY.md#app-updates).
+
+The sidebar shows the version and any release notes. **Not now** hides that
+version from automatic prompts; a manual check can show it again. Nothing
+downloads until you choose **Update**. Keep dictating during the download.
+After verification, choose **Restart now** when finished or **Restart later**
+to install on a clean quit, not when you hide or close the window. Voxloom
+won't ask for administrator access while quitting. If it can't replace the
+app quietly, it keeps the old version. Check again and choose **Restart now**
+or install manually. If you force quit or quit mid-dictation, you may need
+to check and download again.
 
 ## Dictate
 
