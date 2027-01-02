@@ -20,7 +20,7 @@
     "release:bump": "node scripts/release/bump.mjs"
   },
   "dependencies": {
-    "@tauri-apps/api": "2.11.0",
+    "@tauri-apps/api": "2.13.0",
     "@tauri-apps/plugin-clipboard-manager": "2.3.3",
     "@tauri-apps/plugin-global-shortcut": "2.3.2",
     "react": "19.3.0",
@@ -31,7 +31,7 @@
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.63.0",
     "@stylistic/eslint-plugin": "5.10.0",
-    "@tauri-apps/cli": "2.11.4",
+    "@tauri-apps/cli": "2.13.1",
     "@testing-library/jest-dom": "6.9.1",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.7",

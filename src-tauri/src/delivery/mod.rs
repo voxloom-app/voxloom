@@ -46,10 +46,13 @@ pub fn delivery_validate_target(intended: TargetSnapshotDto) -> Result<TargetSna
 /// AX error code. Partial dispatch returns an unverified report rather than
 /// inviting another transport.
 #[tauri::command(async)]
-pub fn delivery_insert_text(
+pub fn delivery_insert_text<R: tauri::Runtime>(
+    _app: tauri::AppHandle<R>,
     text: String,
     intended: TargetSnapshotDto,
 ) -> Result<decide::InsertReport, String> {
+    #[cfg(target_os = "macos")]
+    let _activity = crate::updates::begin(&_app)?;
     platform::insert_text(&text, &intended)
 }
 
@@ -61,10 +64,13 @@ pub fn retire_targets() {
 
 /// Paste using native retained completion app/window/observable-field authority.
 #[tauri::command(async)]
-pub fn delivery_paste_target(
+pub fn delivery_paste_target<R: tauri::Runtime>(
+    _app: tauri::AppHandle<R>,
     text: String,
     intended: TargetSnapshotDto,
 ) -> Result<decide::report::PasteReport, String> {
+    #[cfg(target_os = "macos")]
+    let _activity = crate::updates::begin(&_app)?;
     platform::paste_target(&text, &intended)
 }
 
@@ -80,10 +86,13 @@ pub fn delivery_paste_binding() -> Option<PasteBindingDto> {
 /// bindings; callers must supply retained completion authority to paste_target.
 /// Async so no platform delivery work can block the UI thread.
 #[tauri::command(async)]
-pub fn delivery_paste_text(
+pub fn delivery_paste_text<R: tauri::Runtime>(
+    _app: tauri::AppHandle<R>,
     text: String,
     bound: PasteBindingDto,
 ) -> Result<decide::report::PasteReport, String> {
+    #[cfg(target_os = "macos")]
+    let _activity = crate::updates::begin(&_app)?;
     platform::paste_text(&text, &bound)
 }
 

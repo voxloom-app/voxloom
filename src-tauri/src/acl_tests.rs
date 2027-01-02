@@ -12,6 +12,53 @@ use tauri::{WebviewUrl, WebviewWindowBuilder};
 const OVERLAY: &str = "dictation-overlay";
 
 #[tauri::command]
+fn update_status() -> bool {
+    true
+}
+
+#[tauri::command]
+fn update_action() -> bool {
+    true
+}
+
+#[test]
+fn update_controls_are_main_and_settings_only() {
+    let app = mock_builder()
+        .invoke_handler(tauri::generate_handler![update_status, update_action])
+        .build(crate::app_context())
+        .unwrap();
+    for (label, page, allowed) in [
+        ("main", "index.html", true),
+        ("settings", "settings.html", true),
+        (OVERLAY, "overlay.html", false),
+        ("unknown", "index.html", false),
+    ] {
+        let window = WebviewWindowBuilder::new(&app, label, WebviewUrl::App(page.into()))
+            .build()
+            .unwrap();
+        for cmd in ["update_status", "update_action"] {
+            let reply = get_ipc_response(
+                &window,
+                InvokeRequest {
+                    cmd: cmd.into(),
+                    callback: CallbackFn(0),
+                    error: CallbackFn(1),
+                    url: window.url().unwrap(),
+                    body: InvokeBody::Json(serde_json::json!({})),
+                    headers: Default::default(),
+                    invoke_key: INVOKE_KEY.to_string(),
+                },
+            );
+            if allowed {
+                assert!(reply.unwrap().deserialize::<bool>().unwrap());
+            } else {
+                assert!(reply.unwrap_err().as_str().unwrap().contains("not allowed"));
+            }
+        }
+    }
+}
+
+#[tauri::command]
 fn app_menu_set_locale(locale: String) -> String {
     locale
 }

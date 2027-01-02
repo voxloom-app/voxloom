@@ -10,7 +10,7 @@ import { VoicePath } from './VoicePath';
 interface SettingsProps {
   onSetup: (opener: HTMLElement) => void;
   initialTab?: SettingsTab;
-  focusOnOpen?: boolean;
+  focusOnOpen?: boolean | 'updates';
   onShortcutStatusVisible?: (visible: boolean) => void;
   /** In the native Settings window: name the window after the open pane. */
   onTabTitle?: (title: string) => void;
@@ -38,6 +38,16 @@ export function Settings({ onSetup, initialTab = 'shortcut', focusOnOpen, onShor
   }, [onShortcutStatusVisible, tab]);
   useEffect(() => { onTabTitle?.(title); }, [title, onTabTitle]);
   useEffect(() => {
+    // Only an explicit menu check should scroll to its result. Keep the
+    // normal selected-tab focus when the updater isn't available.
+    if (focusOnOpen === 'updates') {
+      const heading = section.current?.querySelector<HTMLElement>('.update-settings > h3');
+      if (heading) {
+        heading.focus({ preventScroll: true });
+        heading.scrollIntoView({ block: 'start' });
+        return;
+      }
+    }
     if (focusOnOpen) section.current?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')?.focus();
   }, [focusOnOpen]);
 

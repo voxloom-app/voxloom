@@ -8,6 +8,7 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from 'fs';
 import { tmpdir } from 'os';
@@ -24,7 +25,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const RECORD_STUB = `#!/usr/bin/env bash
 {
   echo "== $(basename "$0") $*"
-  env | grep '^APPLE_' | sort || true
+  env | grep -E '^(APPLE_|TAURI_(SIGNING_)?PRIVATE_KEY)' | sort || true
 } >> "$STUB_OUT"
 `;
 
@@ -87,6 +88,10 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'vx-secret-scope-'));
   mkdirSync(join(dir, 'scripts/release'), { recursive: true });
   mkdirSync(join(dir, 'bin'));
+  symlinkSync(process.execPath, join(dir, 'bin/node'));
+  mkdirSync(join(dir, 'src-tauri'));
+  copyFileSync(join(root, 'src-tauri/tauri.updater.conf.json'), join(dir, 'src-tauri/tauri.updater.conf.json'));
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ version: '1.2.3' }));
   for (const name of ['build-macos.sh', 'bundle-macos.sh', 'signing-env.sh']) {
     copyFileSync(
       resolve(root, 'scripts/release', name),
@@ -106,6 +111,43 @@ afterEach(() => {
 });
 
 describe('build-macos.sh (compile phase)', () => {
+  it('refuses to compile an updater release before the public key is set', () => {
+    writeFileSync(join(dir, 'src-tauri/tauri.updater.conf.json'), JSON.stringify({
+      plugins: { updater: { pubkey: '' } },
+    }));
+    const r = run('build-macos.sh', { VOXLOOM_UPDATER: 'true' });
+    expect(r.status).not.toBe(0);
+    expect(r.stderr).toContain('public key');
+    expect(r.seen).toBe('');
+  });
+  it('embeds the same updater configuration at compile and bundle time', () => {
+    const overlay = '--config src-tauri/tauri.worker.conf.json --config src-tauri/tauri.updater.conf.json';
+    writeFileSync(join(dir, 'src-tauri/tauri.updater.conf.json'), JSON.stringify({
+      plugins: { updater: { pubkey: 'synthetic' } },
+    }));
+    const env = {
+      VOXLOOM_UPDATER: 'true', TAURI_SIGNING_PRIVATE_KEY: 'synthetic',
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: 'synthetic-password', ...SIGNED_ENV,
+    };
+    const compile = run('build-macos.sh', env);
+    expect(compile.status, compile.stderr).toBe(0);
+    expect(compile.seen).toContain(overlay);
+    expect(compile.seen).not.toContain('TAURI_SIGNING');
+    const bundle = run('bundle-macos.sh', env);
+    expect(bundle.status, bundle.stderr).toBe(0);
+    expect(bundle.seen.slice(compile.seen.length)).toContain(overlay);
+    expect(bundle.seen).toContain('TAURI_SIGNING_PRIVATE_KEY=synthetic');
+    expect(bundle.githubEnv).not.toContain('TAURI_SIGNING');
+  });
+  it('never passes updater secrets into dependency or app builds', () => {
+    const r = run('build-macos.sh', {
+      TAURI_SIGNING_PRIVATE_KEY: 'synthetic', TAURI_SIGNING_PRIVATE_KEY_PASSWORD: 'also synthetic',
+      TAURI_SIGNING_PRIVATE_KEY_PATH: 'test-path', TAURI_PRIVATE_KEY: 'legacy',
+      TAURI_PRIVATE_KEY_PASSWORD: 'legacy-password', TAURI_PRIVATE_KEY_PATH: 'legacy-path',
+    });
+    expect(r.status).toBe(0);
+    expect(r.seen).not.toMatch(/TAURI_(SIGNING_)?PRIVATE_KEY/);
+  });
   it('builds the worker and app with no APPLE_* variable at all', () => {
     const r = run('build-macos.sh', { ...SECRETS, ...IDENTITY });
     expect(r.status).toBe(0);
@@ -135,6 +177,22 @@ describe('build-macos.sh (compile phase)', () => {
 });
 
 describe('bundle-macos.sh (sign and notarize phase)', () => {
+  it('refuses updater packaging without both Apple and updater signing', () => {
+    const key = { TAURI_SIGNING_PRIVATE_KEY: 'synthetic' };
+    for (const env of [{}, { ...key, TAURI_SIGNING_PRIVATE_KEY_PASSWORD: 'test' },
+      SIGNED_ENV, { ...SIGNED_ENV, ...key }]) {
+      const r = run('bundle-macos.sh', { ...env, VOXLOOM_UPDATER: 'true' });
+      expect(r.status).not.toBe(0);
+      expect(r.seen).toBe('');
+    }
+  });
+  it('drops exported updater secrets when the updater is disabled', () => {
+    const r = run('bundle-macos.sh', { ...SIGNED_ENV, TAURI_SIGNING_PRIVATE_KEY: 'synthetic',
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: 'also synthetic' });
+    expect(r.status).toBe(0);
+    expect(r.seen).not.toContain('TAURI_SIGNING');
+    expect(r.seen).not.toContain('tauri.updater.conf');
+  });
   it('only bundles, with the signing secrets and the key as a file', () => {
     const keyPath = join(dir, 'AuthKey_KEYID12345.p8');
     // A stale, world-readable key from an earlier run is replaced, not reused.

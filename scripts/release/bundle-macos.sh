@@ -13,7 +13,20 @@ TARGET="${1:?usage: bundle-macos.sh <rust-target>}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
 
-SIGNED="$(bash scripts/release/signing-env.sh)"
+unset TAURI_SIGNING_PRIVATE_KEY_PATH TAURI_PRIVATE_KEY TAURI_PRIVATE_KEY_PASSWORD TAURI_PRIVATE_KEY_PATH
+SIGNED="$(env -u TAURI_SIGNING_PRIVATE_KEY -u TAURI_SIGNING_PRIVATE_KEY_PASSWORD bash scripts/release/signing-env.sh)"
+configs=(--config src-tauri/tauri.worker.conf.json)
+if [[ "${VOXLOOM_UPDATER:-false}" == true ]]; then
+  if [[ "$SIGNED" != true || "$TARGET" != universal-apple-darwin ]]; then
+    echo 'error: updates require a signed universal build' >&2
+    exit 1
+  fi
+  : "${TAURI_SIGNING_PRIVATE_KEY:?Missing updater signing key}"
+  : "${TAURI_SIGNING_PRIVATE_KEY_PASSWORD:?Missing updater signing password}"
+  configs+=(--config src-tauri/tauri.updater.conf.json)
+else
+  unset TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+fi
 to_env() { [[ -z "${GITHUB_ENV:-}" ]] || echo "$1=$2" >> "$GITHUB_ENV"; }
 to_env SIGNED "$SIGNED"
 
@@ -48,4 +61,4 @@ else
 fi
 
 npm run tauri -- bundle --target "$TARGET" --bundles app,dmg \
-  --config src-tauri/tauri.worker.conf.json --features whisper
+  "${configs[@]}" --features whisper

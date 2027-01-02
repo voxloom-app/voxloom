@@ -1,12 +1,29 @@
 # Privacy and local data
 
 Voxloom transcribes on your Mac. Nothing you dictate is sent to a remote
-service. The only network traffic is a model download from Hugging Face, and
-only when you start it: a Whisper model (see `src-tauri/src/stt/catalog.rs`)
+service. Apart from app updates, Voxloom uses the network for downloads
+you start from Hugging Face: a Whisper model (see `src-tauri/src/stt/catalog.rs`)
 or the optional local cleanup model (see
 `src-tauri/src/cleanup/model_store/pin.rs`). Each URL is pinned to one
 immutable Hugging Face revision, and the app checks the file's exact size and
 SHA-256 before saving it; a mismatch saves nothing.
+
+## App updates
+
+Update-enabled macOS builds request `https://voxloom.app/updates/latest.json`
+at most once every 24 hours automatically, starting on first launch. Turn this
+off in **Settings → Transcripts & privacy → App updates**. A manual check
+works either way. Version comparison happens locally. Checks send no audio,
+transcripts, dictionary, analytics, device identifier or installed version.
+As with any web request, the server can see the IP address, time and standard
+HTTP headers. The request does not include an account or a tracking token.
+
+Only **Update** requests the signed package from the release host (initially
+GitHub Releases and its download servers). That host can also see which file
+you requested. Voxloom verifies the signature and version before offering to
+restart and again before installing. Pending package bytes stay in memory;
+force quitting discards them. A dismissed version stays hidden from automatic
+prompts, not from manual checks.
 
 ## Transcript encryption on macOS and Windows
 
@@ -28,6 +45,8 @@ history.json.encrypted-*.tmp   encrypted leftovers of an interrupted save
 history.lock                   transaction lock; no transcripts or keys
 dictionary.json                custom words, not encrypted
 settings.json                  preferences, not encrypted
+updates-v1.json                automatic checks, last check time, dismissed versions
+updates.lock                   update coordination only; no dictation data
 *.json.unreadable-*.bak        settings/dictionary backups, not encrypted
 models/                        downloaded Whisper models
 cleanup-models/                downloaded cleanup model; no user data

@@ -155,7 +155,8 @@ describe('accessibility-only key taps', () => {
     expect(esc).toContain('.is_some_and(AccessWatch::trusted)');
     expect(esc).toContain('tap.access=Some(crate::tap_guard::watch_access()?);');
     const lib = code(read('src-tauri/src/lib.rs'));
-    expect(lib).toContain('iflettauri::RunEvent::Exit=event{close_taps();}');
+    expect(lib).toContain('iflettauri::RunEvent::Exit=event{close_taps();#[cfg(target_os="macos")]updates::on_exit(_app);}');
+    expect(lib.match(/updates::on_exit\(/g)).toHaveLength(1);
     const close = lib.slice(lib.indexOf('fnclose_taps()'));
     for (const call of ['cancel_scope::close()', 'lone_key_disarm()', 'hold_release_disarm()']) {
       expect(close).toContain(call);

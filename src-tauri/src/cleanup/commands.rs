@@ -93,8 +93,13 @@ pub async fn cleanup_run<R: Runtime>(
             attempt: None,
         });
     }
+    #[cfg(target_os = "macos")]
+    let activity = crate::updates::begin(tauri::Manager::app_handle(&webview))
+        .map_err(CleanupCommandError::runtime)?;
     let running = start_run(&state.requests, &session_id, &request)?;
     tauri::async_runtime::spawn_blocking(move || {
+        #[cfg(target_os = "macos")]
+        let _activity = activity;
         running.run_with_attempt(request.prompt, |attempt| {
             // Failure to reach a retired renderer does not erase evidence in
             // the final response; native cancellation owns process reclamation.

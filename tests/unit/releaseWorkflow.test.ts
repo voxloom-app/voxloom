@@ -12,6 +12,7 @@ import { parse } from 'yaml';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 interface Step {
+  id?: string;
   name?: string;
   uses?: string;
   run?: string;
@@ -22,6 +23,8 @@ interface Step {
   'timeout-minutes'?: number;
 }
 interface Job {
+  outputs?: Record<string, string>;
+  permissions?: Record<string, string>;
   needs?: string | string[];
   if?: string;
   env?: Record<string, string>;
@@ -31,6 +34,7 @@ interface Job {
   steps: Step[];
 }
 interface Workflow {
+  permissions?: Record<string, string>;
   env?: Record<string, string>;
   jobs: Record<string, Job>;
 }
@@ -66,6 +70,40 @@ describe('release.yml secret scope (BUS-119)', () => {
       job.steps.filter(usesSecrets).map((s) => s.name),
     );
     expect(withSecrets).toEqual([BUNDLE, PACKAGE]);
+  });
+
+  it('limits updater signing to the bundle step of an opted-in tag push', () => {
+    expect(build.env?.VOXLOOM_UPDATER).toBe(
+      `\${{ ${TAG_PUSH} && vars.VOXLOOM_UPDATER == 'true' && 'true' || 'false' }}`,
+    );
+    for (const job of Object.values(jobs)) {
+      for (const step of job.steps) {
+        if (step !== stepNamed(BUNDLE).step) {
+          expect(JSON.stringify(step)).not.toContain('TAURI_SIGNING_PRIVATE_KEY');
+        }
+      }
+    }
+    for (const key of ['TAURI_SIGNING_PRIVATE_KEY', 'TAURI_SIGNING_PRIVATE_KEY_PASSWORD']) {
+      expect(stepNamed(BUNDLE).step.env?.[key]).toBe(
+        `\${{ ${TAG_PUSH} && vars.VOXLOOM_UPDATER == 'true' && secrets.${key} || '' }}`,
+      );
+    }
+  });
+
+  it('checks a candidate after packaging, outside the draft asset directory', () => {
+    const check = stepNamed('Validate updater candidate');
+    expect(check.index).toBeGreaterThan(stepNamed('Remove App Store Connect key').index);
+    expect(check.step.if).toBe('env.VOXLOOM_UPDATER == \'true\'');
+    expect(check.step.run).toContain('node scripts/release/updater-manifest.mjs dist-release');
+    expect(check.step.run).toContain('> "$RUNNER_TEMP/updater-candidate.json"');
+    const verify = 'cargo run --locked --manifest-path src-tauri/Cargo.toml --example verify-updater --';
+    expect(check.step.run).toContain(`${verify} "$RUNNER_TEMP/updater-candidate.json" dist-release`);
+    expect(check.step.run!.indexOf(verify)).toBeGreaterThan(check.step.run!.indexOf('node scripts/'));
+    expect(check.step['continue-on-error']).toBeUndefined();
+    expect(usesSecrets(check.step)).toBe(false);
+    const upload = build.steps.findIndex(s => s.uses?.startsWith('actions/upload-artifact@'));
+    expect(check.index).toBeLessThan(upload);
+    expect(build.steps[upload].with?.path).toBe('dist-release/');
   });
 
   // Only these exist in the 'release' Environment. Mapping any other name
@@ -162,6 +200,74 @@ describe('release.yml tag-on-main gate', () => {
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
+  });
+});
+
+describe('protected handoff to a draft', () => {
+  const publish = jobs.publish;
+  it('requires protected tag pushes for signing and keeps write access in the draft job', () => {
+    expect(build.environment).toBe(`\${{ ${TAG_PUSH} && 'release' || '' }}`);
+    expect(publish.environment).toBe('release');
+    expect(workflow.permissions).toEqual({ contents: 'read' });
+    expect(publish.permissions).toEqual({ contents: 'write' });
+    for (const job of Object.values(jobs)) {
+      if (job !== publish) expect(job.permissions).toBeUndefined();
+      const checkout = job.steps.find(s => s.uses?.startsWith('actions/checkout@'));
+      expect(checkout?.with?.['persist-credentials']).toBe(false);
+    }
+    const guard = jobs['tag-on-main'].steps.find(s => s.name === 'Require a protected release tag');
+    expect(guard?.env?.PROTECTED).toBe('${{ github.ref_protected }}');
+    expect(guard?.env?.DELETED).toBe('${{ github.event.deleted }}');
+    expect(guard?.env?.UPDATER).toBe('${{ vars.VOXLOOM_UPDATER == \'true\' && \'true\' || \'false\' }}');
+    expect(guard?.if).toBeUndefined();
+    expect(guard?.['continue-on-error']).toBeUndefined();
+    const check = (tag: string, extra = {}) => spawnSync('bash', ['-e', '-c', guard!.run!], {
+      env: { PROTECTED: 'true', DELETED: 'false', UPDATER: 'true', GITHUB_REF_NAME: tag, ...extra },
+    }).status;
+    expect(check('v1.2.3')).toBe(0);
+    expect(check('v1.2.3-rc.1', { UPDATER: 'false' })).toBe(0);
+    for (const tag of ['v1.2.3-rc.1', 'v1.2.3+metadata', 'v01.2.3', 'vlatest']) {
+      expect(check(tag)).toBe(1);
+    }
+    expect(check('v1.2.3', { PROTECTED: 'false' })).toBe(1);
+    expect(check('v1.2.3', { DELETED: 'true' })).toBe(1);
+  });
+
+  it('downloads only one build artifact and checks it before the draft step', () => {
+    const seal = stepNamed('Record release checksums');
+    const upload = build.steps.findIndex(s => s.uses?.startsWith('actions/upload-artifact@'));
+    expect(seal.index).toBeGreaterThan(stepNamed('Validate updater candidate').index);
+    expect(seal.index).toBeLessThan(upload);
+    expect(seal.step.if).toBe(TAG_PUSH);
+    expect(seal.step.run).toContain('node scripts/release/draft-checksums.mjs');
+    expect(build.outputs?.checksums).toBe(`\${{ steps.${seal.step.id}.outputs.sha256 }}`);
+    expect(build.outputs?.artifact_id).toBe(`\${{ steps.${build.steps[upload].id}.outputs.artifact-id }}`);
+    const guard = publish.steps.findIndex(s => s.name === 'Require one release artifact');
+    const download = publish.steps.findIndex(s => s.uses?.startsWith('actions/download-artifact@'));
+    const verify = publish.steps.findIndex(s => s.name === 'Verify downloaded release files');
+    const draft = publish.steps.findIndex(s => s.name === 'Create draft release');
+    expect(guard).toBeGreaterThan(-1);
+    expect(guard).toBeLessThan(download);
+    expect(download).toBeLessThan(verify);
+    expect(verify).toBeLessThan(draft);
+    const id = '${{ needs.build-macos.outputs.artifact_id }}';
+    expect(publish.steps[guard].env?.ARTIFACT_ID).toBe(id);
+    expect(publish.steps[download].with).toEqual({
+      'artifact-ids': id, path: 'dist-release', 'merge-multiple': true,
+    });
+    for (const id of ['', '0', '12,34', '12a', '123']) {
+      expect(spawnSync('bash', ['-e', '-c', publish.steps[guard].run!], {
+        env: { ARTIFACT_ID: id },
+      }).status).toBe(id === '123' ? 0 : 1);
+    }
+    for (const step of [publish.steps[guard], publish.steps[download], publish.steps[verify]]) {
+      expect(step.if).toBeUndefined();
+      expect(step['continue-on-error']).toBeUndefined();
+      expect(usesSecrets(step)).toBe(false);
+    }
+    expect(publish.steps[verify].env?.EXPECTED_SHA256).toBe('${{ needs.build-macos.outputs.checksums }}');
+    expect(publish.steps[verify].run).toContain('node scripts/release/draft-checksums.mjs');
+    expect(publish.steps[draft].env?.GH_TOKEN).toBe('${{ github.token }}');
   });
 });
 

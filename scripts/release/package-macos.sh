@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Collect release assets: <name>.dmg, zipped .app and SHA256SUMS in dist-release/.
+# Collect the dmg, zip, optional updater archive and checksums in dist-release/.
 # Verifies entitlements (no repair) and, for signed builds, notarization.
 # Usage: scripts/release/package-macos.sh <rust-target> <version> <signed:true|false>
 set -euo pipefail
+unset TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+unset TAURI_SIGNING_PRIVATE_KEY_PATH TAURI_PRIVATE_KEY TAURI_PRIVATE_KEY_PASSWORD TAURI_PRIVATE_KEY_PATH
 
 TARGET="${1:?target}"
 VERSION="${2:?version}"
@@ -21,6 +23,17 @@ esac
 SUFFIX=""
 [[ "$SIGNED" == "true" ]] || SUFFIX="-unsigned"
 NAME="Voxloom_${VERSION}_macos_${ARCH}${SUFFIX}"
+
+if [[ "${VOXLOOM_UPDATER:-false}" == true ]]; then
+  if [[ "$SIGNED" != true || "$TARGET" != universal-apple-darwin ]]; then
+    echo 'error: updates require a signed universal build' >&2
+    exit 1
+  fi
+  if [[ ! -s "$APP.tar.gz" || ! -s "$APP.tar.gz.sig" ]]; then
+    echo 'error: missing Tauri updater archive or signature' >&2
+    exit 1
+  fi
+fi
 
 # Fails the build if the mic entitlement is missing; never repairs in CI.
 # Signed builds are also checked for the Developer ID signature and Team ID
@@ -64,5 +77,12 @@ rm -rf "$OUT"
 mkdir -p "$OUT"
 cp "$DMG" "$OUT/$NAME.dmg"
 ditto -c -k --keepParent "$APP" "$OUT/$NAME.app.zip"
-(cd "$OUT" && shasum -a 256 ./*.dmg ./*.zip | sed 's# \./# #' > SHA256SUMS)
+assets=("$NAME.dmg" "$NAME.app.zip")
+if [[ "${VOXLOOM_UPDATER:-false}" == true ]]; then
+  # Copy the signed bytes, never re-archive the .app.
+  cp "$APP.tar.gz" "$OUT/$NAME.app.tar.gz"
+  cp "$APP.tar.gz.sig" "$OUT/$NAME.app.tar.gz.sig"
+  assets+=("$NAME.app.tar.gz" "$NAME.app.tar.gz.sig")
+fi
+(cd "$OUT" && shasum -a 256 "${assets[@]}" > SHA256SUMS)
 cat "$OUT/SHA256SUMS"

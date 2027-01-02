@@ -6,6 +6,7 @@ import type { UseCaptureStateResult } from '../../src/services/capture/useCaptur
 import { useDogfoodCapture } from '../../src/services/stt/useDogfoodCapture';
 import { createMockSttModelStore } from '../../src/services/stt/mockStt';
 import { createStubDeliveryAdapter } from '../../src/services/delivery';
+import { releaseStoppedPcm } from '../../src/services/stt/prepareSession';
 
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock('@tauri-apps/api/core', () => ({ invoke, isTauri: () => true }));
@@ -37,7 +38,39 @@ function releases() {
   return invoke.mock.calls.filter(([command, args]) => command === 'stt_release' && args.bufferId === audio.id);
 }
 
+it('repeats only a finished buffer’s disposal if the IPC reply never arrives', async () => {
+  vi.useFakeTimers();
+  try {
+    invoke.mockReturnValueOnce(new Promise(() => {}));
+    const done = releaseStoppedPcm(audio.id);
+    expect(releases()).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(releases()).toHaveLength(2);
+    expect(releases()[1]).toEqual(releases()[0]);
+    await done;
+    expect(vi.getTimerCount()).toBe(0);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 describe.each(models)('stopped PCM disposal for %s', (modelId) => {
+  it('retries only disposal after a lost final acknowledgement', async () => {
+    const h = await setup(modelId);
+    await act(async () => { await h.result.current.start(); });
+    let lost = true;
+    invoke.mockImplementation(async (command, args) => {
+      if (command === 'stt_release' && args.bufferId === audio.id && lost) {
+        lost = false;
+        throw new Error('Synthetic IPC loss');
+      }
+    });
+    h.rerender({ state: { kind: 'stopped', audio } });
+    await waitFor(() => expect(releases()).toHaveLength(2));
+    expect(releases()[1][1]).toEqual({ bufferId: audio.id, requestId: `pcm-${audio.id}` });
+    expect(h.dogfood).toHaveBeenCalledTimes(1);
+    expect(h.history).not.toHaveBeenCalled();
+  });
   it.each(['cancelled', 'unowned', 'pre-invoke-failure'] as const)('releases exactly the stopped buffer after %s', async (ending) => {
     const h = await setup(modelId, ending === 'unowned');
     if (ending !== 'unowned') await act(async () => { await h.result.current.start(); });

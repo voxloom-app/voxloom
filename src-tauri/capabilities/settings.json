@@ -7,6 +7,8 @@
   ],
   "permissions": [
     "allow-app-menu-set-locale",
+    "allow-update-status",
+    "allow-update-action",
     "core:event:allow-listen",
     "core:event:allow-unlisten",
     "core:event:allow-emit",

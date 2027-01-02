@@ -2,6 +2,24 @@ use super::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[test]
+fn every_update_menu_label_matches_its_settings_catalog() {
+    assert_eq!(check_label(MenuLocale::En), "Check for updates");
+    for name in [
+        "fr", "es", "de", "it", "pt-BR", "ja", "ko", "zh-Hans", "zh-Hant", "pl", "nl", "uk", "ru",
+        "id", "hi", "bn", "pa-Guru", "ar", "ur", "pa-Arab",
+    ] {
+        let locale = serde_json::from_value::<MenuLocale>(serde_json::json!(name)).unwrap();
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join(format!("../src/i18n/locales/{name}.ts"));
+        let catalog = std::fs::read_to_string(path).unwrap();
+        assert!(
+            catalog.contains(&format!("'Check for updates': '{}'", check_label(locale))),
+            "{name}"
+        );
+    }
+}
+
+#[test]
 fn resolved_menu_locales_are_fixed_and_reject_label_or_command_injection() {
     for value in [
         "en", "fr", "es", "de", "it", "pt-BR", "ja", "ko", "zh-Hans", "zh-Hant", "pl", "nl", "uk",

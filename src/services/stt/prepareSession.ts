@@ -15,8 +15,22 @@ export interface PreparedSttSession {
  * so releasing unowned PCM cannot cancel a successor's worker.
  */
 export async function releaseStoppedPcm(bufferId: string, preparation?: PreparedSttSession): Promise<void> {
-  if (preparation) return preparation.release(bufferId);
-  if (isTauri()) await invoke('stt_release', { requestId: `pcm-${bufferId}`, bufferId });
+  const discard = () => invoke<void>('stt_release', { requestId: `pcm-${bufferId}`, bufferId });
+  if (!preparation && !isTauri()) return;
+  // Processing has already finished. A missing IPC reply can trigger one
+  // retry of disposal, never authorise restart or expire a native worker.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const release = preparation ? preparation.release(bufferId) : discard();
+    const missingReply = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Missing disposal reply')), 5_000);
+    });
+    await Promise.race([release, missingReply]);
+  } catch {
+    return discard();
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export function prepareSttSession(modelId: string): PreparedSttSession | undefined {

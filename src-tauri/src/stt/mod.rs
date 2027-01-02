@@ -179,6 +179,8 @@ pub fn stt_release<R: Runtime>(
     // model selection, cancellation). Dispose that opaque buffer explicitly.
     if let Some(id) = buffer_id {
         state.buffers.discard(&id);
+        #[cfg(target_os = "macos")]
+        crate::updates::finish(tauri::Manager::app_handle(&webview), &id);
     }
     stt_cancel(webview, state, request_id)
 }
@@ -208,7 +210,11 @@ pub async fn stt_transcribe<R: Runtime>(
     };
     let buffers = state.buffers.clone();
     let error_buffer = buffer_id.clone();
+    #[cfg(target_os = "macos")]
+    let activity = crate::updates::begin(tauri::Manager::app_handle(&webview))?;
     tauri::async_runtime::spawn_blocking(move || {
+        #[cfg(target_os = "macos")]
+        let _activity = activity;
         let dictionary = dictionary.unwrap_or_default();
         transcribe_buffer(
             &state,

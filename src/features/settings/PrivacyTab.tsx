@@ -6,6 +6,7 @@ import { audioRetentions, parseChoice } from '../../domain/settings';
 import type { Settings } from '../../domain/types';
 import { isTauriEnv } from '../../services/capture/captureService';
 import { ThirdPartyNotices } from './ThirdPartyNotices';
+import { UpdateSettings } from '../updates/UpdateInterface';
 
 const transcriptOptions: { value: Settings['transcriptRetention']; label: string }[] = [
   { value: '30-days', label: '30 days' },
@@ -78,6 +79,7 @@ export function PrivacyTab({ transcriptRetentionEditable = true }: { transcriptR
           </select>
         </div>
       </div>
+      <UpdateSettings />
       <div className="callout">
         <Icon name="check" size={18} />
         <div>

@@ -65,6 +65,16 @@ function expectSettings(pane = 'Shortcut') {
 }
 
 describe('desktop Settings in the main shell', () => {
+  it('opens Transcripts & privacy for the native update check even from another pane', async () => {
+    const user = await start();
+    await user.click(rail('Settings'));
+    expectSettings();
+    await act(() => emit('settings:open', 'updates'));
+    expectSettings('Transcripts');
+    expect(screen.getByRole('heading', { level: 2, name: 'Transcripts & privacy' })).toBeVisible();
+    expect(vi.mocked(invoke).mock.calls.filter(([cmd]) => cmd === 'update_action')).toHaveLength(0);
+  });
+
   it('routes the rail, keyboard, Recall and the native menu to the same page', async () => {
     const user = await start();
     await user.click(rail('Settings'));

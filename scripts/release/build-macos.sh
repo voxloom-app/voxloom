@@ -12,9 +12,25 @@ TARGET="${1:?usage: build-macos.sh <rust-target>}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
 
+unset TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+unset TAURI_SIGNING_PRIVATE_KEY_PATH TAURI_PRIVATE_KEY TAURI_PRIVATE_KEY_PASSWORD TAURI_PRIVATE_KEY_PATH
 while IFS= read -r var; do
   unset "$var"
 done < <(compgen -e | grep '^APPLE_' || true)
+
+configs=(--config src-tauri/tauri.worker.conf.json)
+if [[ "${VOXLOOM_UPDATER:-false}" == true ]]; then
+  if [[ "$TARGET" != universal-apple-darwin ]]; then
+    echo 'error: updater releases must be universal' >&2
+    exit 1
+  fi
+  node -e '
+    const { pubkey } = require("./src-tauri/tauri.updater.conf.json").plugins.updater;
+    if (!pubkey.trim()) throw new Error("Missing updater public key");
+    if (/[-+]/.test(require("./package.json").version)) throw new Error("Stable versions only");
+  '
+  configs+=(--config src-tauri/tauri.updater.conf.json)
+fi
 
 # BUS-16 3c-2b: the cleanup worker sidecar. Its externalBin entry lives in a
 # merge config, not tauri.conf.json, because tauri-build fails any cargo
@@ -22,7 +38,7 @@ done < <(compgen -e | grep '^APPLE_' || true)
 bash scripts/release/build-worker.sh "$TARGET"
 bash scripts/release/build-parakeet-worker.sh "$TARGET"
 npm run tauri -- build --no-bundle --target "$TARGET" \
-  --config src-tauri/tauri.worker.conf.json -- --locked --features whisper
+  "${configs[@]}" -- --locked --features whisper
 
 # A universal app must carry both arches before it is bundled and signed.
 if [[ "$TARGET" == universal-apple-darwin ]]; then
